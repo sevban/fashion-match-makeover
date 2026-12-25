@@ -11,13 +11,16 @@ npm install
 npm run dev     # play at the address it prints
 npm test        # check the rules
 npm run build   # one self-contained page in dist/index.html
+npm run difficulty  # how often a casual player beats each level
 ```
 
 ## How it is laid out
 
 - `src/core/`: the rules, with no drawing. `Board.swap()` settles the whole board and returns the steps it took.
 - `src/view/`: PixiJS. `BoardView` plays those steps back, `effects.ts` draws blasts and sparkles, and `art.ts` holds the placeholder art.
-- `src/main.ts`, `src/storage.ts`: the score, buttons and saved game.
+- `src/core/level.ts`: goals, move limits, winning and losing. `src/core/levels.ts` is the list of levels.
+- `src/main.ts`, `src/ui.ts`, `src/storage.ts`: the level map, dialogs and saved game.
+- `tools/`: a simulated casual player, used to set the move limits.
 
 ## Special pieces
 

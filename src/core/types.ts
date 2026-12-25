@@ -22,6 +22,7 @@ export type Rng = () => number;
 /** Times are milliseconds from the start of the step. */
 export interface Clear {
   id: number;
+  kind: number;
   cell: number;
   delay: number;
   /** Set when the piece merges into a new special piece at this cell. */

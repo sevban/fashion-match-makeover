@@ -50,11 +50,51 @@ main {
   margin: 0 auto;
   padding: 18px 12px calc(12px + env(safe-area-inset-bottom, 0px));
 }
-#till { display: flex; align-items: end; gap: 18px; padding-inline: 4px; }
-#till p { display: grid; }
-#till span { font-size: 14px; }
-#till b { font-size: 26px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-#till div { display: flex; gap: 8px; margin-left: auto; }
+body[data-screen=loading] :is(main, #map), body[data-screen=map] main, body[data-screen=game] #map { display: none; }
+#loading { flex: 1; display: grid; place-items: center; padding: 24px; text-align: center; font-weight: 700; }
+body:not([data-screen=loading]) #loading { display: none; }
+
+#till { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding-inline: 4px; }
+#level { grid-column: 1; font: 400 20px/1.1 Shrikhand, Georgia, serif; white-space: nowrap; }
+#till p { grid-area: 2 / 1; display: flex; align-items: baseline; gap: 6px; font-size: 14px; white-space: nowrap; }
+#moves { font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.few #moves { color: #b3002d; }
+#till #goals { grid-area: 1 / 2 / 3 / 3; }
+#till div { grid-area: 1 / 3 / 3 / 4; display: grid; gap: 6px; }
+.goals { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; padding: 0; list-style: none; }
+.goals li { display: grid; justify-items: center; font-size: 18px; line-height: 1; }
+.goals svg { display: block; width: 44px; height: 44px; }
+.goals b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.goals .done b { color: #0b6b3a; }
+
+#map { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+#progress { text-align: center; font-size: 18px; font-weight: 700; }
+#path { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 400px; margin: 12px auto 0; padding: 0; list-style: none; }
+#path li { position: relative; grid-area: var(--r3) / var(--c3); display: grid; place-items: center; aspect-ratio: 1; --turn: var(--t3); }
+/* The dotted path to the next level. */
+#path li:not(:last-child)::before { content: ''; position: absolute; top: calc(50% - 4px); left: 50%; width: 100%; height: 8px; background: radial-gradient(circle, var(--cream) 3.5px, #0000 4px) 0 0 / 16px 8px; transform-origin: 0 50%; transform: rotate(var(--turn)); }
+#path button { position: relative; width: 68px; height: 68px; padding: 0; border: 5px solid var(--cream); border-radius: 50%; background: var(--red); font: 400 26px/1 Shrikhand, Georgia, serif; box-shadow: 0 5px 0 #c9557f; }
+#path .locked button { background: #d9668f; opacity: 1; color: #ffe3ec; cursor: default; }
+#path .next button { width: 82px; height: 82px; background: var(--gold); color: var(--wine); font-size: 32px; }
+#path .last button { width: 88px; height: 88px; border-color: var(--gold); font-size: 34px; }
+#path .stars { position: absolute; bottom: calc(50% - 54px); }
+.stars { display: flex; justify-content: center; gap: 2px; }
+.stars i { width: 20px; height: 20px; }
+.stars svg { display: block; fill: #fff4ec; stroke: var(--wine); stroke-width: 2; stroke-linejoin: round; }
+.stars .on svg { fill: var(--gold); }
+
+dialog { width: min(340px, calc(100% - 32px)); margin: auto; padding: 26px 22px 22px; border: 6px solid var(--gold); border-radius: 26px; background: var(--cream); color: var(--wine); text-align: center; }
+dialog::backdrop { background: rgb(74 16 48 / .6); }
+#dialog-body { display: grid; gap: 12px; margin-bottom: 20px; font-size: 17px; }
+#dialog-body h2 { font: 400 32px/1.1 Shrikhand, Georgia, serif; }
+dialog .goals svg { width: 64px; height: 64px; }
+dialog .goals li { font-size: 22px; }
+dialog .stars i { width: 60px; height: 60px; }
+dialog button { display: block; width: 100%; }
+#dialog-yes { min-height: 54px; background: var(--red); font-size: 20px; }
+#dialog-no { background: none; color: var(--wine); margin-top: 6px; }
+[hidden] { display: none !important; }
+
 button {
   min-height: 44px;
   padding: 0 14px;
@@ -74,7 +114,6 @@ button:disabled { opacity: .5; }
 #board { position: absolute; inset: 0; display: grid; place-items: center; outline: none; }
 #board canvas { display: block; border-radius: 4%; box-shadow: 0 0 0 5px var(--cream), 0 10px 0 5px #c9557f; cursor: pointer; }
 #board:focus-visible canvas { box-shadow: 0 0 0 5px var(--gold), 0 10px 0 5px #c9557f; }
-#loading { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-weight: 700; }
 #guide { display: grid; gap: 8px; padding-top: 10px; }
 #message { text-align: center; font-weight: 700; min-height: 1.35em; }
 #guide ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0; list-style: none; }
@@ -91,9 +130,13 @@ button:disabled { opacity: .5; }
     padding: 30px 28px 26px;
   }
   #stage { height: 100%; }
-  #till { display: grid; gap: 18px; padding: 24px; border-radius: 20px; background: var(--cream); }
-  #till b { font-size: 44px; }
-  #till div { display: grid; margin: 0; }
+  #till { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 24px; border-radius: 20px; background: var(--cream); }
+  #till > * { grid-area: auto !important; }
+  #level { font-size: 30px; }
+  #moves { font-size: 56px; }
+  #goals { justify-content: start; }
+  #goals svg { width: 56px; height: 56px; }
+  #goals li { font-size: 22px; }
   #hint { background: var(--gold); }
   #guide { gap: 14px; }
   #message { text-align: left; font-size: 20px; line-height: 1.25; min-height: 3.75em; }
@@ -109,12 +152,19 @@ button:disabled { opacity: .5; }
   h1 { padding: 4px 16px; font-size: 20px; }
   main { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 210px; gap: 8px 20px; padding-top: 12px; padding-bottom: 14px; }
   #stage { grid-area: 1 / 1 / 3 / 2; }
-  #till { grid-area: 1 / 2; display: grid; align-content: center; }
-  #till div { margin: 0; }
+  #till { grid-area: 1 / 2; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 10px; }
+  #level { grid-area: 1 / 1; }
+  #till p { grid-area: 1 / 2; }
+  #till #goals { grid-area: 2 / 1 / 3 / 3; }
+  #till div { grid-area: 3 / 1 / 4 / 3; grid-template-columns: 1fr 1fr; }
   #guide { grid-area: 2 / 2; }
 }
 /* Short phones keep the board big and drop the explanations. */
 @media (max-width: 899px) and (max-height: 700px) {
   body { background: var(--wall); }
   #guide ul { display: none; }
+}
+@media (min-width: 640px) {
+  #path { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 760px; }
+  #path li { grid-area: var(--r5) / var(--c5); --turn: var(--t5); }
 }

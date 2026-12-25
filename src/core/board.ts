@@ -1,7 +1,7 @@
 import { canPlay, findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
 import {
   COLS, KINDS, ROWS, cellAt, colOf, rowOf,
-  type Clear, type Grid, type Piece, type Rng, type Special, type Step, type Turn,
+  type Grid, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
 const SWEEP_MS = 32;
@@ -24,11 +24,14 @@ export interface SavedBoard {
 export class Board {
   grid: Grid = [];
   score = 0;
+  /** Kinds that wings should fly to first: whatever the level still needs. */
+  wanted: number[] = [];
   private nextId = 1;
   /** Cells already cleared, or being flown to, in the step being worked out. */
   private taken = new Set<number>();
 
-  constructor(private rng: Rng = Math.random, saved?: SavedBoard) {
+  /** `kinds` are the items in play. Fewer kinds make an easier board. */
+  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k)) {
     if (saved) {
       this.grid = saved.cells.map(([kind, special]) => this.make(kind, special));
       this.score = saved.score;
@@ -75,7 +78,7 @@ export class Board {
     return { valid: true, steps, shuffle: canPlay(this.grid) ? null : this.rearrange() };
   }
 
-  private make(kind = Math.floor(this.rng() * KINDS.length), special: Special = 'none'): Piece {
+  private make(kind = this.kinds[Math.floor(this.rng() * this.kinds.length)], special: Special = 'none'): Piece {
     return { id: this.nextId++, kind, special };
   }
 
@@ -91,7 +94,7 @@ export class Board {
           this.grid[cell - 1]!.kind === this.grid[cell - COLS]!.kind && this.grid[cell - 1]!.kind === this.grid[cell - COLS - 1]!.kind ? this.grid[cell - 1]!.kind : -1,
           rowOf(cell) >= 2 && this.grid[cell - COLS]!.kind === this.grid[cell - 2 * COLS]!.kind ? this.grid[cell - COLS]!.kind : -1,
         ];
-        const allowed = KINDS.map((_, k) => k).filter((k) => !banned.includes(k));
+        const allowed = this.kinds.filter((k) => !banned.includes(k));
         this.grid.push(this.make(allowed[Math.floor(this.rng() * allowed.length)]));
       }
     } while (!findMoves(this.grid).length);
@@ -189,8 +192,7 @@ export class Board {
       if (!piece || done.has(cell)) continue;
       done.add(cell);
       this.taken.add(cell);
-      const clear: Clear = { id: piece.id, cell, delay };
-      step.clears.push(clear);
+      step.clears.push({ id: piece.id, kind: piece.kind, cell, delay });
       if (piece.special === 'none' || used.has(piece.id)) continue;
       this.fire(step, queue, piece.special, cell, delay, piece.special === 'box' ? 1 : 0);
     }
@@ -202,7 +204,9 @@ export class Board {
     // Special pieces are left alone, so wings never use up something the player is saving.
     const free = this.grid.flatMap((p, c) => (p && p.special === 'none' && c !== from && !this.taken.has(c) && !queue.some((h) => h.cell === c) ? [c] : []));
     if (!free.length) return null;
-    const cell = free[Math.floor(this.rng() * free.length)];
+    const useful = free.filter((c) => this.wanted.includes(this.grid[c]!.kind));
+    const choice = useful.length ? useful : free;
+    const cell = choice[Math.floor(this.rng() * choice.length)];
     this.taken.add(cell);
     queue.push({ cell, delay: delay + FLY_MS });
     step.blasts.push({ type: 'wings', cell: from, delay, reach: 0, targets: [cell] });

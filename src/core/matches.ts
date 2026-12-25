@@ -81,6 +81,21 @@ const isCombo = (grid: Grid, a: number, b: number) => {
   return p.special === 'ball' || q.special === 'ball' || (p.special !== 'none' && q.special !== 'none');
 };
 
+/** Whether the piece at this cell is part of a line of three or a 2x2. Much cheaper than findMatches. */
+function matchesAt(grid: Grid, cell: number): boolean {
+  const kind = grid[cell]!.kind;
+  if (kind < 0) return false;
+  const [row, col] = [rowOf(cell), colOf(cell)];
+  const same = (r: number, c: number) => r >= 0 && r < ROWS && c >= 0 && c < COLS && grid[cellAt(r, c)]?.kind === kind;
+  const reach = (dr: number, dc: number) => {
+    let n = 0;
+    while (n < 2 && same(row + dr * (n + 1), col + dc * (n + 1))) n++;
+    return n;
+  };
+  if (reach(0, 1) + reach(0, -1) >= 2 || reach(1, 0) + reach(-1, 0) >= 2) return true;
+  return [-1, 1].some((dr) => [-1, 1].some((dc) => same(row + dr, col) && same(row, col + dc) && same(row + dr, col + dc)));
+}
+
 /** What a swap is worth: 0 when it does nothing. */
 export function swapValue(grid: Grid, a: number, b: number): number {
   if (!adjacent(a, b) || !grid[a] || !grid[b]) return 0;
@@ -88,6 +103,7 @@ export function swapValue(grid: Grid, a: number, b: number): number {
   if (grid[a].kind === grid[b].kind) return 0;
   const next = grid.slice();
   [next[a], next[b]] = [next[b], next[a]];
+  if (!matchesAt(next, a) && !matchesAt(next, b)) return 0;
   const bonus = { none: 0, wings: 2, row: 3, col: 3, box: 5, ball: 10 };
   return findMatches(next).reduce((sum, m) => sum + m.cells.length + bonus[m.earns], 0);
 }

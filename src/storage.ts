@@ -1,29 +1,41 @@
-import type { SavedBoard } from './core/board';
+import { LEVELS } from './core/levels';
+import type { SavedRun } from './core/level';
 import { COLS, KINDS, ROWS } from './core/types';
 
-const KEY = 'fashion-match:v1';
+const KEY = 'match-3-dating:v1';
 
 export interface Save {
-  best: number;
-  board: SavedBoard | null;
+  /** Best stars for each level beaten so far, in order. The next level is the one to play. */
+  stars: number[];
+  /** A level left half way. */
+  run: SavedRun | null;
 }
 
-const validBoard = (b: SavedBoard | null | undefined): b is SavedBoard =>
-  !!b &&
-  Number.isFinite(b.score) &&
-  Array.isArray(b.cells) &&
-  b.cells.length === COLS * ROWS &&
-  b.cells.every(([kind, special]) =>
-    special === 'ball' ? kind === -1 : ['none', 'row', 'col', 'box', 'wings'].includes(special) && Number.isInteger(kind) && kind >= 0 && kind < KINDS.length,
+const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
+
+function validRun(run: SavedRun | null | undefined, unlocked: number): run is SavedRun {
+  const level = run && LEVELS[run.level - 1];
+  if (!level || run.level > unlocked || !count(run.movesLeft) || run.movesLeft < 1 || run.movesLeft > level.moves) return false;
+  if (!Array.isArray(run.done) || run.done.length !== level.goals.length || !run.done.every(count)) return false;
+  const cells = run.board?.cells;
+  return (
+    count(run.board?.score) &&
+    Array.isArray(cells) &&
+    cells.length === COLS * ROWS &&
+    cells.every(([kind, special]) =>
+      special === 'ball' ? kind === -1 : ['none', 'row', 'col', 'box', 'wings'].includes(special) && count(kind) && kind < KINDS.length,
+    )
   );
+}
 
 /** Storage can be blocked or hold something old, and the game must still start. */
 export function load(): Save {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return { best: Number.isFinite(raw.best) ? raw.best : 0, board: validBoard(raw.board) ? raw.board : null };
+    const stars = Array.isArray(raw.stars) ? raw.stars.filter((s: unknown) => count(s) && s >= 1 && s <= 3).slice(0, LEVELS.length) : [];
+    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null };
   } catch {
-    return { best: 0, board: null };
+    return { stars: [], run: null };
   }
 }
 

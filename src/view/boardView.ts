@@ -19,7 +19,9 @@ interface Node {
 }
 
 interface Callbacks {
-  onScore: (points: number) => void;
+  /** A move was accepted. Its steps are about to be played. */
+  onTurn: (turn: Turn) => void;
+  onStep: (step: Step) => void;
   onSettled: () => void;
   onMessage: (text: string) => void;
 }
@@ -34,6 +36,8 @@ export class BoardView {
   private effects!: Effects;
   private board!: Board;
   private busy = false;
+  private locked = false;
+  private waiting: (() => void)[] = [];
   private selected: number | null = null;
   private press: { cell: number; x: number; y: number; wasSelected: boolean } | null = null;
   private focus: number | null = null;
@@ -74,8 +78,9 @@ export class BoardView {
 
   /** Show a board, dropping its pieces in from above. */
   async show(board: Board) {
-    if (this.busy) return;
+    await this.whenIdle();
     this.busy = true;
+    this.locked = false;
     this.board = board;
     this.select(null);
     this.wake();
@@ -93,15 +98,28 @@ export class BoardView {
         });
       }),
     );
-    this.busy = false;
+    this.free();
   }
 
-  get isBusy() {
-    return this.busy;
+  /** Resolves once nothing is moving. */
+  async whenIdle() {
+    while (this.busy) await new Promise<void>((done) => this.waiting.push(done));
+  }
+
+  /** Ignore input, for example once the level has ended. */
+  lock() {
+    this.locked = true;
+    this.select(null);
+    this.wake();
+  }
+
+  private free() {
+    this.busy = false;
+    for (const done of this.waiting.splice(0)) done();
   }
 
   showHint() {
-    if (this.busy) return;
+    if (this.busy || this.locked) return;
     const move = this.board.hint();
     this.hint = move && [move.a, move.b];
   }
@@ -117,7 +135,7 @@ export class BoardView {
       return { x: (e.clientX - box.left) * unit - PAD, y: (e.clientY - box.top) * unit - PAD };
     };
     canvas.addEventListener('pointerdown', (e) => {
-      if (this.busy || !e.isPrimary) return;
+      if (this.busy || this.locked || !e.isPrimary) return;
       const { x, y } = at(e);
       const [row, col] = [Math.floor(y / CELL), Math.floor(x / CELL)];
       if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return;
@@ -161,7 +179,7 @@ export class BoardView {
       const arrow = arrows[e.key];
       if (!arrow && !['Enter', ' ', 'Escape'].includes(e.key)) return;
       e.preventDefault();
-      if (this.busy) return;
+      if (this.busy || this.locked) return;
       this.wake();
       if (e.key === 'Escape') return this.select(null);
       if (this.focus === null) {
@@ -195,6 +213,10 @@ export class BoardView {
     return this.board.grid[cell]!.special !== 'none';
   }
 
+  praise(word: string) {
+    this.effects.praise(word);
+  }
+
   private wake() {
     this.idle = 0;
     this.hint = null;
@@ -218,7 +240,7 @@ export class BoardView {
     if (!turn.valid) {
       await this.tweens.to(170, (t) => slide(1 - t), { ease: easeInOut });
       this.on.onMessage('That swap doesn’t line up three. Try another.');
-      this.busy = false;
+      this.free();
       return;
     }
     await this.finishTurn(turn, b);
@@ -231,12 +253,13 @@ export class BoardView {
   }
 
   private async finishTurn(turn: Turn, cell: number) {
+    this.on.onTurn(turn);
     for (const step of turn.steps) await this.play(step, cell);
     const longest = turn.steps.length;
     if (longest >= 3) this.effects.praise(PRAISE[Math.min(longest - 3, PRAISE.length - 1)]);
     if (turn.shuffle) await this.rearrange(turn.shuffle);
     this.idle = 0;
-    this.busy = false;
+    this.free();
     this.on.onSettled();
   }
 
@@ -282,7 +305,7 @@ export class BoardView {
 
     const middle = step.clears.find((c) => c.cell === swapCell) ?? step.clears[Math.floor(step.clears.length / 2)];
     this.effects.points(middle.cell, step.points);
-    this.on.onScore(step.points);
+    this.on.onStep(step);
 
     if (step.created.length) {
       await Promise.all(
@@ -357,7 +380,7 @@ export class BoardView {
   private frame(dt: number) {
     if (!this.board) return;
     this.clock += dt;
-    if (!this.busy) {
+    if (!this.busy && !this.locked) {
       this.idle += dt;
       if (this.idle > HINT_AFTER_MS && !this.hint) this.showHint();
     }
