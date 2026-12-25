@@ -1,7 +1,8 @@
 import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
+import { FLY_MS } from '../core/board';
 import { COLS, ROWS, colOf, rowOf, type Blast } from '../core/types';
-import { starTexture } from './art';
-import { backOut, easeOut, type Tweens } from './tween';
+import { flyerTexture, starTexture } from './art';
+import { backOut, easeInOut, easeOut, type Tweens } from './tween';
 
 export const CELL = 100;
 export const centerX = (cell: number) => (colOf(cell) + 0.5) * CELL;
@@ -68,6 +69,8 @@ export class Effects {
         bar(half, GOLD, 0.75);
         bar(half * 0.45, 0xffffff, 1);
       });
+    } else if (b.type === 'wings') {
+      this.fly(b.cell, b.targets[0], b.delay);
     } else if (b.type === 'ball') {
       for (const [i, target] of b.targets.entries()) {
         this.flash(b.delay + i * 22, 380, (g, t) => {
@@ -89,6 +92,24 @@ export class Effects {
         g.circle(x, y, size * easeOut(t)).stroke({ width: 26 * (1 - t), color: GOLD });
       });
     }
+  }
+
+  /** Wings loop up and over to the item they are going to clear. */
+  private fly(from: number, to: number, wait: number) {
+    const sprite = new Sprite({ texture: flyerTexture(), anchor: 0.5, visible: false });
+    this.layer.addChild(sprite);
+    const [x0, y0, x1, y1] = [centerX(from), centerY(from), centerX(to), centerY(to)];
+    const lift = 130 + Math.hypot(x1 - x0, y1 - y0) * 0.3;
+    void this.tweens
+      .to(FLY_MS, (t) => {
+        sprite.visible = true;
+        const arc = this.calm() ? 0 : 4 * t * (1 - t);
+        sprite.position.set(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * arc);
+        sprite.rotation = arc * 0.25 * Math.sign(x1 - x0);
+        // Narrowing and widening reads as flapping.
+        sprite.scale.set(0.5 * (1 + 0.35 * arc) * (this.calm() ? 1 : 0.85 + 0.15 * Math.cos(t * 28)), 0.5 * (1 + 0.35 * arc));
+      }, { wait, ease: easeInOut })
+      .then(() => sprite.destroy());
   }
 
   points(cell: number, amount: number) {

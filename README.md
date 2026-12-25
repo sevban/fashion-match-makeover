@@ -1,6 +1,6 @@
 # Match 3 Dating
 
-A match-3 game with a dating story, for ages 16+. Match fashion items to beat levels and
+A match-3 game with a dating story, for ages 16+. Match dating items to beat levels and
 earn gold for power-ups. Every 15 levels is a chapter about meeting someone new, dating
 and having fun together. Every character is an adult.
 
@@ -23,11 +23,13 @@ npm run build   # one self-contained page in dist/index.html
 
 | Match | Earns | Clears |
 | --- | --- | --- |
-| 4 in a line | Zipper | A whole row or column |
+| 2x2 square | Wings | One item elsewhere, by flying to it |
+| 4 in a line | Arrow | A whole row or column |
 | L or T | Gift box | The 3x3 around it |
-| 5 in a line | Disco ball | Every item of the kind it is swapped with |
+| 5 in a line | Disco ball | Every item of the kind it is swapped with, or the commonest when tapped |
 
-Swap two special pieces together for a bigger blast.
+Tap a special piece to set it off where it is, or swap two together for a bigger blast. Wings swapped with
+an arrow or a gift box carry its power to where they land.
 
 ## Branches
 

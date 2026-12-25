@@ -14,7 +14,7 @@ const validBoard = (b: SavedBoard | null | undefined): b is SavedBoard =>
   Array.isArray(b.cells) &&
   b.cells.length === COLS * ROWS &&
   b.cells.every(([kind, special]) =>
-    special === 'ball' ? kind === -1 : ['none', 'row', 'col', 'box'].includes(special) && Number.isInteger(kind) && kind >= 0 && kind < KINDS.length,
+    special === 'ball' ? kind === -1 : ['none', 'row', 'col', 'box', 'wings'].includes(special) && Number.isInteger(kind) && kind >= 0 && kind < KINDS.length,
   );
 
 /** Storage can be blocked or hold something old, and the game must still start. */

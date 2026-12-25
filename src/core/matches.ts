@@ -12,26 +12,33 @@ export interface Match {
 interface Run {
   kind: number;
   cells: number[];
-  horizontal: boolean;
+  shape: 'across' | 'down' | 'square';
 }
 
 function findRuns(grid: Grid): Run[] {
   const runs: Run[] = [];
-  const scan = (line: number[], horizontal: boolean) => {
+  const scan = (line: number[], shape: Run['shape']) => {
     let start = 0;
     for (let i = 1; i <= line.length; i++) {
       const kind = grid[line[start]]?.kind ?? -1;
       if (i < line.length && kind >= 0 && grid[line[i]]?.kind === kind) continue;
-      if (kind >= 0 && i - start >= 3) runs.push({ kind, cells: line.slice(start, i), horizontal });
+      if (kind >= 0 && i - start >= 3) runs.push({ kind, cells: line.slice(start, i), shape });
       start = i;
     }
   };
-  for (let r = 0; r < ROWS; r++) scan(Array.from({ length: COLS }, (_, c) => cellAt(r, c)), true);
-  for (let c = 0; c < COLS; c++) scan(Array.from({ length: ROWS }, (_, r) => cellAt(r, c)), false);
+  for (let r = 0; r < ROWS; r++) scan(Array.from({ length: COLS }, (_, c) => cellAt(r, c)), 'across');
+  for (let c = 0; c < COLS; c++) scan(Array.from({ length: ROWS }, (_, r) => cellAt(r, c)), 'down');
+  for (let r = 0; r < ROWS - 1; r++) {
+    for (let c = 0; c < COLS - 1; c++) {
+      const cells = [cellAt(r, c), cellAt(r, c + 1), cellAt(r + 1, c), cellAt(r + 1, c + 1)];
+      const kind = grid[cells[0]]?.kind ?? -1;
+      if (kind >= 0 && cells.every((cell) => grid[cell]?.kind === kind)) runs.push({ kind, cells, shape: 'square' });
+    }
+  }
   return runs;
 }
 
-/** Runs of three or more, with runs that cross joined into a single match. */
+/** Lines of three or more and 2x2 squares, with any that share a cell joined into a single match. */
 export function findMatches(grid: Grid): Match[] {
   const groups: Run[][] = [];
   for (const run of findRuns(grid)) {
@@ -40,15 +47,18 @@ export function findMatches(grid: Grid): Match[] {
     groups.push([...touching.flat(), run]);
   }
   return groups.map((runs) => {
-    const longest = runs.reduce((a, b) => (b.cells.length > a.cells.length ? b : a));
-    const across = runs.filter((r) => r.horizontal);
-    const down = runs.filter((r) => !r.horizontal);
+    const across = runs.filter((r) => r.shape === 'across');
+    const down = runs.filter((r) => r.shape === 'down');
+    const square = runs.find((r) => r.shape === 'square');
+    const lines = [...across, ...down];
+    const longest = lines.length ? lines.reduce((a, b) => (b.cells.length > a.cells.length ? b : a)) : square!;
     const cross = across.flatMap((h) => h.cells).find((c) => down.some((v) => v.cells.includes(c)));
     let earns: Special = 'none';
     if (longest.cells.length >= 5) earns = 'ball';
     else if (cross !== undefined) earns = 'box';
-    // A row of four earns a zipper that runs down the column, and the other way round.
-    else if (longest.cells.length === 4) earns = longest.horizontal ? 'col' : 'row';
+    // Four across earns an arrow that runs down the column, and the other way round.
+    else if (longest !== square && longest.cells.length === 4) earns = longest.shape === 'across' ? 'col' : 'row';
+    else if (square) earns = 'wings';
     return {
       kind: longest.kind,
       cells: [...new Set(runs.flatMap((r) => r.cells))],
@@ -78,7 +88,7 @@ export function swapValue(grid: Grid, a: number, b: number): number {
   if (grid[a].kind === grid[b].kind) return 0;
   const next = grid.slice();
   [next[a], next[b]] = [next[b], next[a]];
-  const bonus = { none: 0, row: 3, col: 3, box: 5, ball: 10 };
+  const bonus = { none: 0, wings: 2, row: 3, col: 3, box: 5, ball: 10 };
   return findMatches(next).reduce((sum, m) => sum + m.cells.length + bonus[m.earns], 0);
 }
 
@@ -95,5 +105,8 @@ export function findMoves(grid: Grid): Move[] {
   }
   return moves;
 }
+
+/** False when there is no swap to make and no special piece to tap. */
+export const canPlay = (grid: Grid) => grid.some((p) => p && p.special !== 'none') || findMoves(grid).length > 0;
 
 export { isCombo };

@@ -1,7 +1,7 @@
 import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
 import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import type { Board } from '../core/board';
-import { COLS, ROWS, adjacent, cellAt, colOf, rowOf, type Piece, type Step } from '../core/types';
+import { COLS, ROWS, adjacent, cellAt, colOf, rowOf, type Piece, type Step, type Turn } from '../core/types';
 import { TEXTURE_UNITS, colorOf, textureFor } from './art';
 import { CELL, Effects, centerX, centerY } from './effects';
 import { Tweens, backOut, easeInOut, fall } from './tween';
@@ -9,7 +9,7 @@ import { Tweens, backOut, easeInOut, fall } from './tween';
 const PAD = 14;
 const SPAN = COLS * CELL + PAD * 2;
 const HINT_AFTER_MS = 7000;
-const PRAISE = ['Chic!', 'Fabulous!', 'Iconic!', 'Showstopper!'];
+const PRAISE = ['Sweet!', 'Charming!', 'Smitten!', 'Swept away!'];
 
 interface Node {
   sprite: Sprite;
@@ -124,7 +124,8 @@ export class BoardView {
       const cell = cellAt(row, col);
       this.wake();
       this.focus = null;
-      if (this.selected !== null && adjacent(this.selected, cell)) {
+      // Pressing a special piece never completes a swap, because a tap has to set it off.
+      if (this.selected !== null && adjacent(this.selected, cell) && !this.isSpecial(cell)) {
         void this.trySwap(this.selected, cell);
         return;
       }
@@ -144,8 +145,11 @@ export class BoardView {
       else this.select(null);
     });
     canvas.addEventListener('pointerup', () => {
-      if (this.press?.wasSelected) this.select(null);
+      const press = this.press;
       this.press = null;
+      if (!press || this.busy) return;
+      if (this.isSpecial(press.cell)) void this.setOff(press.cell);
+      else if (press.wasSelected) this.select(null);
     });
     canvas.addEventListener('pointercancel', () => (this.press = null));
 
@@ -164,7 +168,12 @@ export class BoardView {
         this.focus = this.selected ?? cellAt(3, 3);
         return;
       }
-      if (!arrow) return this.select(this.selected === this.focus ? null : this.focus);
+      if (!arrow) {
+        if (this.selected !== this.focus) this.select(this.focus);
+        else if (this.isSpecial(this.focus)) void this.setOff(this.focus);
+        else this.select(null);
+        return;
+      }
       const to = this.neighbour(this.focus, ...arrow);
       if (to === null) return;
       if (this.selected !== null) void this.trySwap(this.selected, to);
@@ -180,6 +189,10 @@ export class BoardView {
 
   private select(cell: number | null) {
     this.selected = cell;
+  }
+
+  private isSpecial(cell: number) {
+    return this.board.grid[cell]!.special !== 'none';
   }
 
   private wake() {
@@ -208,7 +221,17 @@ export class BoardView {
       this.busy = false;
       return;
     }
-    for (const step of turn.steps) await this.play(step, b);
+    await this.finishTurn(turn, b);
+  }
+
+  private async setOff(cell: number) {
+    this.busy = true;
+    this.select(null);
+    await this.finishTurn(this.board.activate(cell), cell);
+  }
+
+  private async finishTurn(turn: Turn, cell: number) {
+    for (const step of turn.steps) await this.play(step, cell);
     const longest = turn.steps.length;
     if (longest >= 3) this.effects.praise(PRAISE[Math.min(longest - 3, PRAISE.length - 1)]);
     if (turn.shuffle) await this.rearrange(turn.shuffle);
@@ -282,8 +305,8 @@ export class BoardView {
   }
 
   private async rearrange(moves: { id: number; to: number }[]) {
-    this.on.onMessage('No moves left, so the rack was rearranged.');
-    this.effects.praise('New rack!');
+    this.on.onMessage('No moves left, so the items were shuffled.');
+    this.effects.praise('Shuffle!');
     await this.tweens.after(500);
     await Promise.all(
       moves.map(({ id, to }) => {

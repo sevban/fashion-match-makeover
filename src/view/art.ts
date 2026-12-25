@@ -16,78 +16,86 @@ interface Item {
   art: string;
 }
 
+/** A heart centred on 0,0, about 2 units wide. */
+const HEART = 'M0 .95C-1.25 .1-1.05-.85-.5-.85-.2-.85 0-.62 0-.4 0-.62 .2-.85 .5-.85 1.05-.85 1.25 .1 0 .95z';
+const heart = (x: number, y: number, size: number, attrs: string) =>
+  `<path transform="translate(${x} ${y}) scale(${size})" d="${HEART}" ${attrs}/>`;
+
 export const ITEMS: Record<KindName, Item> = {
-  hat: {
-    color: 0xffc533,
-    outline: '<ellipse cx="50" cy="65" rx="43" ry="15"/><path d="M25 64C24 32 34 21 50 21s26 11 25 43z"/>',
-    art: `<ellipse cx="50" cy="65" rx="43" ry="15" fill="#f0a312"/><ellipse cx="50" cy="62.5" rx="43" ry="14" fill="#ffc933"/>
-      <ellipse cx="50" cy="63" rx="30" ry="8" fill="#e8980c"/>
-      <path d="M25 62C24 32 34 21 50 21s26 11 25 41c-12 6-38 6-50 0z" fill="#ffd34d"/>
-      <path d="M60 22.5C71 27 75 40 75 62c-4 2-8 3-13 3.6C66 48 65 33 60 22.5z" fill="#f7b526"/>
-      <path d="M25 51c12 6 38 6 50 0v11c-12 6-38 6-50 0z" fill="#d92b4b"/>
-      <path d="M68 57l15-8-3 10 5 8-15-3z" fill="#f0476a"/><circle cx="68" cy="58" r="4.5" fill="#b31d3b"/>
-      <path d="M33 41c1-7 4-11 9-13" stroke="#fff3c4" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  rose: {
+    color: 0xf5365c,
+    outline: '<circle cx="50" cy="35" r="28"/><path d="M46 55h8v40h-8z"/><path d="M50 82C34 84 22 76 20 62c16-2 28 6 30 20zM50 76c2-14 12-22 30-20 0 14-12 24-30 20z"/>',
+    art: `<path d="M50 58v35" stroke="#1d8a4a" stroke-width="7" stroke-linecap="round"/>
+      <path d="M50 82C34 84 22 76 20 62c16-2 28 6 30 20z" fill="#35b765"/><path d="M50 76c2-14 12-22 30-20 0 14-12 24-30 20z" fill="#259a52"/>
+      <path d="M22 32c0 20 12 31 28 31s28-11 28-31c-8-4-16-2-28 2-12-4-20-6-28-2z" fill="#d81f45"/>
+      <path d="M50 63c16 0 28-11 28-31-14 0-28 10-28 31z" fill="#b01235"/>
+      <circle cx="50" cy="29" r="21" fill="#f5365c"/>
+      <path d="M33 26c2-11 14-17 24-12 9 4 11 15 4 21-6 5-15 2-15-5 0-5 6-7 9-3" stroke="#9c0f30" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M29 42c4 8 12 13 21 14" stroke="#ff94aa" stroke-width="4" fill="none" stroke-linecap="round"/>`,
   },
-  skirt: {
-    color: 0xff5aa5,
-    outline: '<path d="M31 17h38l3 12 17 47q-8 11-15 4-7 9-12 2-6 8-12 1-6 7-12-1-6 7-12-2-8 7-15-4l17-47z"/>',
-    art: `<path d="M29 27h42l18 49q-8 11-15 4-7 9-12 2-6 8-12 1-6 7-12-1-6 7-12-2-8 7-15-4z" fill="#ff6bb0"/>
-      <path d="M62 27h9l18 49q-8 11-15 4z" fill="#e63f8e"/>
-      <path d="M36 29L26 79M45 29l-7 52M54 29l-4 53M62 29l0 52" stroke="#d92f80" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M31 33L18 71" stroke="#ffc2de" stroke-width="4" fill="none" stroke-linecap="round"/>
-      <rect x="30" y="17" width="40" height="13" rx="4" fill="#a3165a"/><rect x="44" y="16" width="13" height="15" rx="3" fill="#ffd34d"/>
-      <rect x="47.5" y="20" width="6" height="7" rx="1.5" fill="#a3165a"/>`,
-  },
-  shoe: {
-    color: 0xff5a2e,
-    outline: '<path d="M8 72C9 60 26 60 38 52 49 45 57 34 64 22c6-6 19-6 25-1 5 14 3 26-1 36l-4 27h-9l-3-22C61 64 54 80 40 82H16Q7 82 8 72z"/>',
-    art: `<path d="M72 60l16-4-5 28h-7z" fill="#a82410"/>
-      <path d="M8 71C9 60 26 60 38 52 49 45 57 34 64 22c6-6 19-6 25-1 5 14 3 26-1 36C74 57 64 62 56 71 50 78 46 80 38 80H16Q7 80 8 71z" fill="#f4431f"/>
-      <path d="M9 75q18 3 31-1C54 68 60 54 88 53l-1 6C68 59 62 70 54 76 49 81 45 83 38 83H16Q9 83 9 75z" fill="#c22c10"/>
-      <path d="M66 23c6-4 15-4 21-1-2 8-8 14-17 17-9 4-17 11-25 13 9-8 15-18 21-29z" fill="#8f1a0b"/>
-      <path d="M16 68c5-4 12-5 17-8" stroke="#ffb59c" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-      <circle cx="42" cy="58" r="5" fill="#ffd34d"/><circle cx="40.5" cy="56.5" r="1.7" fill="#fff"/>`,
-  },
-  bag: {
-    color: 0x2fc27a,
-    outline: '<path d="M26 42C26 4 74 4 74 42h-9C65 16 35 16 35 42z"/><path d="M20 38h60q5 0 6 5l4 33q0 9-9 9H19q-9 0-9-9l4-33q1-5 6-5z"/>',
-    art: `<path d="M30.5 44C30.5 10 69.5 10 69.5 44" stroke="#0f7a48" stroke-width="7" fill="none"/>
-      <path d="M20 38h60q5 0 6 5l4 33q0 9-9 9H19q-9 0-9-9l4-33q1-5 6-5z" fill="#2fc27a"/>
-      <path d="M76 38h4q5 0 6 5l4 33q0 9-9 9H67q9-2 10-12z" fill="#1c9c5d"/>
-      <path d="M15 40q2-2 5-2h60q3 0 5 2C83 57 66 62 50 62S17 57 15 40z" fill="#5fdf9f"/>
-      <path d="M15 40C17 57 34 62 50 62s33-5 35-22" stroke="#15894f" stroke-width="2.5" fill="none"/>
-      <rect x="42" y="53" width="16" height="15" rx="4" fill="#ffd34d"/><circle cx="50" cy="60" r="3" fill="#b9780a"/>
-      <path d="M24 45h22" stroke="#d3ffe6" stroke-width="4" stroke-linecap="round"/>`,
-  },
-  glasses: {
+  coffee: {
     color: 0x2f9bff,
-    outline: '<path d="M3 30q18-7 38 1 9-4 18 0 20-8 38-1 2 6-3 11c1 21-8 32-22 32-13 0-18-9-19-24q-3-3-6 0c-1 15-6 24-19 24C14 73 5 62 6 41 1 36 1 34 3 30z"/>',
-    art: `<path d="M3 30q18-7 38 1 9-4 18 0 20-8 38-1 2 6-3 11c1 21-8 32-22 32-13 0-18-9-19-24q-3-3-6 0c-1 15-6 24-19 24C14 73 5 62 6 41 1 36 1 34 3 30z" fill="#1668d6"/>
-      <path d="M13 38q12-4 27 1c1 18-3 27-12 27-11 0-16-10-15-28z" fill="#5cc4ff"/><path d="M87 38q-12-4-27 1c-1 18 3 27 12 27 11 0 16-10 15-28z" fill="#5cc4ff"/>
-      <path d="M13 52c4 5 18 6 26-1-1 10-5 15-11 15-8 0-14-5-15-14zM87 52c-4 5-18 6-26-1 1 10 5 15 11 15 8 0 14-5 15-14z" fill="#2487ea"/>
-      <path d="M19 49l8-9M66 49l8-9" stroke="#eaf8ff" stroke-width="4.5" stroke-linecap="round"/>
-      <circle cx="7" cy="33" r="2.6" fill="#ffd34d"/><circle cx="93" cy="33" r="2.6" fill="#ffd34d"/>`,
+    outline: '<path d="M10 28h64v6c30-4 30 38-2 36-3 10-9 17-18 17H30C16 87 10 76 10 60z"/><ellipse cx="42" cy="28" rx="32" ry="12"/>',
+    art: `<path d="M70 42c20-5 20 22-1 20" stroke="#1668d6" stroke-width="9" fill="none"/>
+      <path d="M10 28h64v32c0 16-6 27-20 27H30C16 87 10 76 10 60z" fill="#3fa4ff"/>
+      <path d="M60 28h14v32c0 16-6 27-20 27h-8c10-8 14-30 14-59z" fill="#1f7de6"/>
+      <ellipse cx="42" cy="28" rx="32" ry="12" fill="#d5ecff"/><ellipse cx="42" cy="29" rx="26" ry="8.5" fill="#8a4a22"/>
+      <path d="M42 36c-14-4-12-11-6-11 3 0 5 1 6 3 1-2 3-3 6-3 6 0 8 7-6 11z" fill="#ffeeda"/>
+      ${heart(40, 62, 12, 'fill="#fff"')}
+      <path d="M17 46v16" stroke="#c4e4ff" stroke-width="5" stroke-linecap="round"/>`,
   },
-  dress: {
+  letter: {
+    color: 0xffc533,
+    outline: '<rect x="8" y="20" width="84" height="62" rx="8"/>',
+    art: `<rect x="8" y="20" width="84" height="62" rx="8" fill="#ffd045"/>
+      <path d="M10 79l32-30h16l32 30q-2 3-6 3H16q-4 0-6-3z" fill="#ffe07d"/>
+      <path d="M92 28v46q0 8-8 8h-9q10-20 9-60 8 0 8 6z" fill="#eda50f" fill-opacity=".55"/>
+      <path d="M9 25q2-5 7-5h68q5 0 7 5L56 55q-6 5-12 0z" fill="#ffe99f"/>
+      <path d="M9 25l35 30q6 5 12 0l35-30" stroke="#d18a06" stroke-width="3.5" fill="none" stroke-linejoin="round"/>
+      ${heart(50, 53, 14, 'fill="#e0284f"')}${heart(46, 48, 3, 'fill="#ff9db3"')}`,
+  },
+  chocolates: {
     color: 0xa45cff,
-    outline: '<path d="M30 9h9q3 11 11 11T61 9h9q0 16 1 22-1 8-6 14l22 36q-18 10-37 10T13 81l22-36q-5-6-6-14 1-6 1-22z"/>',
-    art: `<path d="M35 45h30l22 36q-18 10-37 10T13 81z" fill="#a765ff"/>
-      <path d="M57 45h8l22 36q-9 5-19 7.5z" fill="#8240dd"/>
-      <path d="M43 50L31 83M50 50v37" stroke="#7634cf" stroke-width="3" stroke-linecap="round"/>
-      <path d="M30 9h9q3 11 11 11T61 9h9q0 16 1 22-1 8-6 14H35q-5-6-6-14 1-6 1-22z" fill="#b981ff"/>
-      <path d="M61 9h9q0 16 1 22-1 8-6 14h-9q6-14 5-36z" fill="#9250ee"/>
-      <rect x="33" y="42" width="34" height="8" rx="3" fill="#ffd34d"/>
-      <path d="M36 55L24 76" stroke="#e2cbff" stroke-width="4" stroke-linecap="round"/>`,
+    // The heart is scaled up 43 times, so its edge is thinned to match the other items.
+    outline: heart(50, 51, 43, 'stroke-width=".19"'),
+    art: `${heart(50, 53, 43, 'fill="#6a2bbd"')}${heart(50, 48, 42, 'fill="#a765ff"')}
+      <path d="M50 88C75 71 92 54 89 34 87 18 74 11 64 13c14 14 6 50-14 75z" fill="#8443e0"/>
+      <path d="M14 47C35 58 65 58 87 45" stroke="#ffd34d" stroke-width="9" fill="none"/>
+      <path d="M50 52C34 34 24 44 28 52s16 6 22 0zM50 52c16-18 26-8 22 0s-16 6-22 0z" fill="#ffe07d" stroke="#d18a06" stroke-width="2.5"/>
+      <circle cx="50" cy="52" r="6" fill="#ffc21f" stroke="#d18a06" stroke-width="2.5"/>
+      <path d="M19 33c1-7 5-11 11-12" stroke="#e2cbff" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  },
+  teddy: {
+    color: 0xff8a2b,
+    outline: '<circle cx="50" cy="54" r="36"/><circle cx="22" cy="25" r="15"/><circle cx="78" cy="25" r="15"/>',
+    art: `<circle cx="22" cy="25" r="15" fill="#e8731a"/><circle cx="78" cy="25" r="15" fill="#c9590c"/><circle cx="22" cy="25" r="8" fill="#ffd0a3"/><circle cx="78" cy="25" r="8" fill="#f5b683"/>
+      <circle cx="50" cy="54" r="36" fill="#ff9440"/><path d="M66 22a36 36 0 0 1-32 64c30 2 44-34 32-64z" fill="#e8731a"/>
+      <ellipse cx="50" cy="67" rx="18" ry="14" fill="#ffe3c7"/><path d="M43 59h14q1 7-7 8-8-1-7-8z" fill="#5a2410"/>
+      <path d="M50 67v4M42 72q8 6 16 0" stroke="#5a2410" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="48" r="5.5" fill="#5a2410"/><circle cx="65" cy="48" r="5.5" fill="#5a2410"/><circle cx="33.5" cy="46" r="1.8" fill="#fff"/><circle cx="63.5" cy="46" r="1.8" fill="#fff"/>
+      <path d="M24 42c3-7 8-11 14-13" stroke="#ffc899" stroke-width="4.5" fill="none" stroke-linecap="round"/>`,
+  },
+  ticket: {
+    color: 0x2fc27a,
+    outline: '<path transform="rotate(-20 50 50)" d="M4 27h92v15a8 8 0 0 0 0 16v15H4V58a8 8 0 0 0 0-16z"/>',
+    art: `<g transform="rotate(-20 50 50)"><path d="M4 27h92v15a8 8 0 0 0 0 16v15H4V58a8 8 0 0 0 0-16z" fill="#2fc27a"/>
+      <path d="M4 64h92v9H4z" fill="#1c9c5d"/><path d="M70 27h26v15a8 8 0 0 0 0 16v15H70z" fill="#5fdf9f"/><path d="M70 64h26v9H70z" fill="#37bd7c"/>
+      <path d="M70 30v42" stroke="#0f7a48" stroke-width="3.5" stroke-dasharray="5 4.5"/>
+      <path d="M40 32l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffe07d"/>
+      <path d="M9 32h14" stroke="#c4ffe0" stroke-width="4" stroke-linecap="round"/>${heart(84, 49, 7, 'fill="#fff"')}</g>`,
   },
 };
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
-/** A gold zipper across the item, with an arrow at each end to show which way it clears. */
-const ZIPPER = `<g><rect x="-2" y="40" width="104" height="20" rx="4" fill="#5a1236"/>
-  <path d="M8 46h84M8 54h84" stroke="#ffd34d" stroke-width="6" stroke-dasharray="4 4"/>
-  <path d="M8 36L-7 50 8 64zM92 36l15 14-15 14z" fill="#ffd34d" stroke="#5a1236" stroke-width="3" stroke-linejoin="round"/>
-  <rect x="42" y="38" width="16" height="24" rx="5" fill="#fff" stroke="#5a1236" stroke-width="3"/><rect x="47" y="44" width="6" height="12" rx="3" fill="#5a1236"/></g>`;
+/** Cupid's arrow across the item, with a heart at each end to show which way it clears. */
+const ARROW = `<path d="M6 50h88" stroke="#5a1236" stroke-width="15" stroke-linecap="round"/><path d="M6 50h88" stroke="#ffd34d" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#ff3d6e" stroke="#5a1236" stroke-width=".2"><path transform="translate(3 50) rotate(90) scale(14)" d="${HEART}"/><path transform="translate(97 50) rotate(-90) scale(14)" d="${HEART}"/></g>`;
+
+/** Wings behind the item. Also what flies across the board. */
+const wing = `<path d="M46 60C30 66 14 60 8 50c6 1 9 0 11-2C6 44-4 32-5 16c8 7 14 8 19 7C8 17 6 8 8-1 18 18 42 20 50 46z" fill="#fff" stroke="#5a1236" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M10 26c8 10 18 14 30 20M20 48c8 3 14 3 22 4" stroke="#a9c8f0" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+const WINGS = `${wing}<g transform="translate(100 0) scale(-1 1)">${wing}</g>`;
 
 const BALL = (() => {
   const colors = [...KINDS.map((k) => hex(ITEMS[k].color)), '#ffffff'];
@@ -114,8 +122,9 @@ export function pieceSvg(kind: number, special: Special, px = TEXTURE_PX): strin
     const item = ITEMS[KINDS[kind]];
     const sticker = `<g fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round">${item.outline}</g>${item.art}`;
     if (special === 'none') body = sticker;
-    else if (special === 'row') body = sticker + ZIPPER;
-    else if (special === 'col') body = `${sticker}<g transform="rotate(90 50 50)">${ZIPPER}</g>`;
+    else if (special === 'row') body = sticker + ARROW;
+    else if (special === 'col') body = `${sticker}<g transform="rotate(90 50 50)">${ARROW}</g>`;
+    else if (special === 'wings') body = `${WINGS}<g transform="translate(17 27) scale(.66)">${sticker}</g>`;
     else {
       const c = hex(item.color);
       body = `<rect x="-4" y="-2" width="108" height="107" rx="16" fill="#fff"/><rect x="0" y="2" width="100" height="99" rx="13" fill="${c}"/>
@@ -125,8 +134,11 @@ export function pieceSvg(kind: number, special: Special, px = TEXTURE_PX): strin
         <path d="M50 12C40-6 20-4 24 8c2 8 16 8 26 4zM50 12C60-6 80-4 76 8c-2 8-16 8-26 4z" fill="#d92b4b" stroke="#fff" stroke-width="3"/><circle cx="50" cy="11" r="6" fill="#ffd34d" stroke="#fff" stroke-width="2"/>`;
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="-10 -10 120 120">${body}</svg>`;
+  return wrap(body, px);
 }
+
+const wrap = (body: string, px: number) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="-10 -10 120 120">${body}</svg>`;
 
 const STAR = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 2l5 17 17 5-17 5-5 17-5-17-17-5 17-5z" fill="#fff"/></svg>';
 
@@ -135,6 +147,7 @@ const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `
 
 export const textureFor = (p: Pick<Piece, 'kind' | 'special'>) => textures.get(key(p.kind, p.special))!;
 export const starTexture = () => textures.get('star')!;
+export const flyerTexture = () => textures.get('flyer')!;
 export const colorOf = (kind: number) => (kind < 0 ? 0xffffff : ITEMS[KINDS[kind]].color);
 
 async function rasterise(svg: string): Promise<Texture> {
@@ -155,8 +168,9 @@ export async function loadTextures() {
   const jobs: [string, string][] = [
     ['star', STAR],
     ['ball', pieceSvg(-1, 'ball')],
+    ['flyer', wrap(`${WINGS}${heart(50, 54, 25, 'fill="#fff" stroke="#fff" stroke-width=".35"')}${heart(50, 54, 24, 'fill="#ff3d6e"')}`, TEXTURE_PX)],
     ...KINDS.flatMap((_, kind) =>
-      (['none', 'row', 'col', 'box'] as Special[]).map((s): [string, string] => [key(kind, s), pieceSvg(kind, s)]),
+      (['none', 'row', 'col', 'box', 'wings'] as Special[]).map((s): [string, string] => [key(kind, s), pieceSvg(kind, s)]),
     ),
   ];
   await Promise.all(jobs.map(async ([name, svg]) => textures.set(name, await rasterise(svg))));

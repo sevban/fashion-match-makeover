@@ -7,7 +7,7 @@ import { loadTextures, pieceSvg } from './view/art';
 import { BoardView } from './view/boardView';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const TIP = 'Swap neighbours to match three.';
+const TIP = 'Swap to match three. Tap a special piece to use it.';
 
 const saved = load();
 let best = saved.best;
@@ -46,7 +46,7 @@ function begin(next: Board) {
 
 for (const el of document.querySelectorAll<HTMLElement>('[data-piece]')) {
   const [kind, special] = el.dataset.piece!.split(' ');
-  el.innerHTML = pieceSvg(Number(kind), special as 'row' | 'box' | 'ball', 120);
+  el.innerHTML = pieceSvg(Number(kind), special as 'row' | 'box' | 'ball' | 'wings', 120);
 }
 
 // Starting over throws a score away, so it takes a second tap.
