@@ -1,7 +1,8 @@
-# Fashion Match Makeover
+# Match 3 Dating
 
-A match-3 game with fashion items. Match skirts, hats, shoes and bags, earn gold,
-buy clothes and dress your character.
+A match-3 game with a dating story, rated 13+. Match fashion items to beat levels and
+earn gold for power-ups. Every 15 levels is a chapter about meeting someone new, dating
+and having fun together. Every character is an adult.
 
 ## Run it
 
