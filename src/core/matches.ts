@@ -1,0 +1,99 @@
+import { COLS, ROWS, adjacent, cellAt, colOf, rowOf, type Grid, type Special } from './types';
+
+export interface Match {
+  kind: number;
+  cells: number[];
+  /** The special piece this shape earns. */
+  earns: Special;
+  /** Where the special piece appears unless the player's swap decides it. */
+  center: number;
+}
+
+interface Run {
+  kind: number;
+  cells: number[];
+  horizontal: boolean;
+}
+
+function findRuns(grid: Grid): Run[] {
+  const runs: Run[] = [];
+  const scan = (line: number[], horizontal: boolean) => {
+    let start = 0;
+    for (let i = 1; i <= line.length; i++) {
+      const kind = grid[line[start]]?.kind ?? -1;
+      if (i < line.length && kind >= 0 && grid[line[i]]?.kind === kind) continue;
+      if (kind >= 0 && i - start >= 3) runs.push({ kind, cells: line.slice(start, i), horizontal });
+      start = i;
+    }
+  };
+  for (let r = 0; r < ROWS; r++) scan(Array.from({ length: COLS }, (_, c) => cellAt(r, c)), true);
+  for (let c = 0; c < COLS; c++) scan(Array.from({ length: ROWS }, (_, r) => cellAt(r, c)), false);
+  return runs;
+}
+
+/** Runs of three or more, with runs that cross joined into a single match. */
+export function findMatches(grid: Grid): Match[] {
+  const groups: Run[][] = [];
+  for (const run of findRuns(grid)) {
+    const touching = groups.filter((g) => g.some((o) => o.cells.some((c) => run.cells.includes(c))));
+    for (const g of touching) groups.splice(groups.indexOf(g), 1);
+    groups.push([...touching.flat(), run]);
+  }
+  return groups.map((runs) => {
+    const longest = runs.reduce((a, b) => (b.cells.length > a.cells.length ? b : a));
+    const across = runs.filter((r) => r.horizontal);
+    const down = runs.filter((r) => !r.horizontal);
+    const cross = across.flatMap((h) => h.cells).find((c) => down.some((v) => v.cells.includes(c)));
+    let earns: Special = 'none';
+    if (longest.cells.length >= 5) earns = 'ball';
+    else if (cross !== undefined) earns = 'box';
+    // A row of four earns a zipper that runs down the column, and the other way round.
+    else if (longest.cells.length === 4) earns = longest.horizontal ? 'col' : 'row';
+    return {
+      kind: longest.kind,
+      cells: [...new Set(runs.flatMap((r) => r.cells))],
+      earns,
+      center: cross ?? longest.cells[Math.floor(longest.cells.length / 2)],
+    };
+  });
+}
+
+export interface Move {
+  a: number;
+  b: number;
+  value: number;
+}
+
+const isCombo = (grid: Grid, a: number, b: number) => {
+  const p = grid[a];
+  const q = grid[b];
+  if (!p || !q) return false;
+  return p.special === 'ball' || q.special === 'ball' || (p.special !== 'none' && q.special !== 'none');
+};
+
+/** What a swap is worth: 0 when it does nothing. */
+export function swapValue(grid: Grid, a: number, b: number): number {
+  if (!adjacent(a, b) || !grid[a] || !grid[b]) return 0;
+  if (isCombo(grid, a, b)) return 20;
+  if (grid[a].kind === grid[b].kind) return 0;
+  const next = grid.slice();
+  [next[a], next[b]] = [next[b], next[a]];
+  const bonus = { none: 0, row: 3, col: 3, box: 5, ball: 10 };
+  return findMatches(next).reduce((sum, m) => sum + m.cells.length + bonus[m.earns], 0);
+}
+
+export function findMoves(grid: Grid): Move[] {
+  const moves: Move[] = [];
+  for (let a = 0; a < grid.length; a++) {
+    const near = [];
+    if (colOf(a) < COLS - 1) near.push(a + 1);
+    if (rowOf(a) < ROWS - 1) near.push(a + COLS);
+    for (const b of near) {
+      const value = swapValue(grid, a, b);
+      if (value > 0) moves.push({ a, b, value });
+    }
+  }
+  return moves;
+}
+
+export { isCombo };

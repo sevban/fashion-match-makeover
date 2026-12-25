@@ -1,0 +1,364 @@
+import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
+import { Application, Container, Graphics, Sprite } from 'pixi.js';
+import type { Board } from '../core/board';
+import { COLS, ROWS, adjacent, cellAt, colOf, rowOf, type Piece, type Step } from '../core/types';
+import { TEXTURE_UNITS, colorOf, textureFor } from './art';
+import { CELL, Effects, centerX, centerY } from './effects';
+import { Tweens, backOut, easeInOut, fall } from './tween';
+
+const PAD = 14;
+const SPAN = COLS * CELL + PAD * 2;
+const HINT_AFTER_MS = 7000;
+const PRAISE = ['Chic!', 'Fabulous!', 'Iconic!', 'Showstopper!'];
+
+interface Node {
+  sprite: Sprite;
+  piece: Piece;
+  /** Multiplies the resting size. */
+  scale: number;
+}
+
+interface Callbacks {
+  onScore: (points: number) => void;
+  onSettled: () => void;
+  onMessage: (text: string) => void;
+}
+
+export class BoardView {
+  readonly app = new Application();
+  private world = new Container();
+  private pieces = new Container();
+  private cursor = new Graphics();
+  private nodes = new Map<number, Node>();
+  private tweens!: Tweens;
+  private effects!: Effects;
+  private board!: Board;
+  private busy = false;
+  private selected: number | null = null;
+  private press: { cell: number; x: number; y: number; wasSelected: boolean } | null = null;
+  private focus: number | null = null;
+  private hint: [number, number] | null = null;
+  private idle = 0;
+  private clock = 0;
+  private motion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  constructor(private host: HTMLElement, private on: Callbacks) {}
+
+  async start() {
+    await this.app.init({
+      backgroundAlpha: 0,
+      antialias: true,
+      autoDensity: true,
+      resolution: Math.min(window.devicePixelRatio || 1, 3),
+      preference: 'webgl',
+    });
+    this.host.append(this.app.canvas);
+    this.tweens = new Tweens(this.app.ticker);
+    this.effects = new Effects(this.app.ticker, this.tweens, () => this.motion.matches);
+
+    const tiles = new Graphics().roundRect(-PAD, -PAD, SPAN, SPAN, 34).fill(0x4a1030);
+    for (let cell = 0; cell < COLS * ROWS; cell++) {
+      const dark = (rowOf(cell) + colOf(cell)) % 2;
+      tiles.roundRect(colOf(cell) * CELL + 2, rowOf(cell) * CELL + 2, CELL - 4, CELL - 4, 18).fill(dark ? 0x6b1c47 : 0x7a2553);
+    }
+    const mask = new Graphics().roundRect(-PAD / 2, -PAD / 2, COLS * CELL + PAD, ROWS * CELL + PAD, 24).fill(0xffffff);
+    this.pieces.mask = mask;
+    this.world.addChild(tiles, mask, this.cursor, this.pieces, this.effects.layer);
+    this.app.stage.addChild(this.world);
+
+    new ResizeObserver(() => this.resize()).observe(this.host);
+    this.resize();
+    this.app.ticker.add((t) => this.frame(t.deltaMS));
+    this.listen();
+  }
+
+  /** Show a board, dropping its pieces in from above. */
+  async show(board: Board) {
+    if (this.busy) return;
+    this.busy = true;
+    this.board = board;
+    this.select(null);
+    this.wake();
+    for (const node of this.nodes.values()) node.sprite.destroy();
+    this.nodes.clear();
+    await Promise.all(
+      board.grid.map((piece, cell) => {
+        const node = this.add(piece!, cell);
+        if (this.motion.matches) return;
+        const y = centerY(cell);
+        node.sprite.y = y - ROWS * CELL - 80;
+        return this.tweens.to(480, (t) => (node.sprite.y = y - (ROWS * CELL + 80) * (1 - t)), {
+          ease: fall,
+          wait: (ROWS - rowOf(cell)) * 35 + colOf(cell) * 22,
+        });
+      }),
+    );
+    this.busy = false;
+  }
+
+  get isBusy() {
+    return this.busy;
+  }
+
+  showHint() {
+    if (this.busy) return;
+    const move = this.board.hint();
+    this.hint = move && [move.a, move.b];
+  }
+
+  // Input ------------------------------------------------------------------
+
+  private listen() {
+    const canvas = this.app.canvas;
+    canvas.style.touchAction = 'none';
+    const at = (e: PointerEvent) => {
+      const box = canvas.getBoundingClientRect();
+      const unit = SPAN / box.width;
+      return { x: (e.clientX - box.left) * unit - PAD, y: (e.clientY - box.top) * unit - PAD };
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (this.busy || !e.isPrimary) return;
+      const { x, y } = at(e);
+      const [row, col] = [Math.floor(y / CELL), Math.floor(x / CELL)];
+      if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return;
+      const cell = cellAt(row, col);
+      this.wake();
+      this.focus = null;
+      if (this.selected !== null && adjacent(this.selected, cell)) {
+        void this.trySwap(this.selected, cell);
+        return;
+      }
+      this.press = { cell, x, y, wasSelected: this.selected === cell };
+      this.select(cell);
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!this.press || this.busy) return;
+      const { x, y } = at(e);
+      const [dx, dy] = [x - this.press.x, y - this.press.y];
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < CELL * 0.38) return;
+      const from = this.press.cell;
+      this.press = null;
+      const to = Math.abs(dx) > Math.abs(dy) ? this.neighbour(from, 0, Math.sign(dx)) : this.neighbour(from, Math.sign(dy), 0);
+      if (to !== null) void this.trySwap(from, to);
+      else this.select(null);
+    });
+    canvas.addEventListener('pointerup', () => {
+      if (this.press?.wasSelected) this.select(null);
+      this.press = null;
+    });
+    canvas.addEventListener('pointercancel', () => (this.press = null));
+
+    const arrows: Record<string, [number, number]> = {
+      ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
+    };
+    this.host.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const arrow = arrows[e.key];
+      if (!arrow && !['Enter', ' ', 'Escape'].includes(e.key)) return;
+      e.preventDefault();
+      if (this.busy) return;
+      this.wake();
+      if (e.key === 'Escape') return this.select(null);
+      if (this.focus === null) {
+        this.focus = this.selected ?? cellAt(3, 3);
+        return;
+      }
+      if (!arrow) return this.select(this.selected === this.focus ? null : this.focus);
+      const to = this.neighbour(this.focus, ...arrow);
+      if (to === null) return;
+      if (this.selected !== null) void this.trySwap(this.selected, to);
+      this.focus = to;
+    });
+    this.host.addEventListener('blur', () => (this.focus = null));
+  }
+
+  private neighbour(cell: number, dRow: number, dCol: number): number | null {
+    const [row, col] = [rowOf(cell) + dRow, colOf(cell) + dCol];
+    return row < 0 || row >= ROWS || col < 0 || col >= COLS ? null : cellAt(row, col);
+  }
+
+  private select(cell: number | null) {
+    this.selected = cell;
+  }
+
+  private wake() {
+    this.idle = 0;
+    this.hint = null;
+  }
+
+  // Playing a turn -----------------------------------------------------------
+
+  private async trySwap(a: number, b: number) {
+    this.busy = true;
+    this.press = null;
+    this.select(null);
+    const one = this.nodes.get(this.board.grid[a]!.id)!;
+    const two = this.nodes.get(this.board.grid[b]!.id)!;
+    this.pieces.addChild(one.sprite);
+    const slide = (t: number) => {
+      one.sprite.position.set(centerX(a) + (centerX(b) - centerX(a)) * t, centerY(a) + (centerY(b) - centerY(a)) * t);
+      two.sprite.position.set(centerX(b) + (centerX(a) - centerX(b)) * t, centerY(b) + (centerY(a) - centerY(b)) * t);
+    };
+    const turn = this.board.swap(a, b);
+    await this.tweens.to(170, slide, { ease: easeInOut });
+    if (!turn.valid) {
+      await this.tweens.to(170, (t) => slide(1 - t), { ease: easeInOut });
+      this.on.onMessage('That swap doesn’t line up three. Try another.');
+      this.busy = false;
+      return;
+    }
+    for (const step of turn.steps) await this.play(step, b);
+    const longest = turn.steps.length;
+    if (longest >= 3) this.effects.praise(PRAISE[Math.min(longest - 3, PRAISE.length - 1)]);
+    if (turn.shuffle) await this.rearrange(turn.shuffle);
+    this.idle = 0;
+    this.busy = false;
+    this.on.onSettled();
+  }
+
+  private async play(step: Step, swapCell: number) {
+    if (step.transforms.length) {
+      await Promise.all(
+        step.transforms.map(({ id, piece }, i) => {
+          const node = this.nodes.get(id)!;
+          return this.tweens.to(220, (t) => {
+            if (t > 0 && node.piece !== piece) this.dress(node, piece);
+            node.scale = 0.5 + 0.5 * t;
+          }, { wait: i * 30, ease: backOut });
+        }),
+      );
+    }
+
+    for (const blast of step.blasts) this.effects.blast(blast);
+    if (step.blasts.some((b) => b.reach > 0 || b.type === 'all')) this.shake(step.blasts.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8);
+
+    await Promise.all(
+      step.clears.map((c) => {
+        const node = this.nodes.get(c.id)!;
+        this.nodes.delete(c.id);
+        const { sprite } = node;
+        const [x, y] = [centerX(c.cell), centerY(c.cell)];
+        let popped = false;
+        return this.tweens
+          .to(c.into === undefined ? 210 : 190, (t) => {
+            if (!popped) {
+              popped = true;
+              this.effects.burst(c.cell, colorOf(node.piece.kind), step.clears.length > 20 ? 4 : 7);
+            }
+            if (c.into !== undefined) {
+              sprite.position.set(x + (centerX(c.into) - x) * t, y + (centerY(c.into) - y) * t);
+              node.scale = 1 - 0.35 * t;
+            } else {
+              node.scale = t < 0.3 ? 1 + 0.6 * t : 1.18 * (1 - (t - 0.3) / 0.7);
+            }
+          }, { wait: c.delay, ease: (t) => t })
+          .then(() => sprite.destroy());
+      }),
+    );
+
+    const middle = step.clears.find((c) => c.cell === swapCell) ?? step.clears[Math.floor(step.clears.length / 2)];
+    this.effects.points(middle.cell, step.points);
+    this.on.onScore(step.points);
+
+    if (step.created.length) {
+      await Promise.all(
+        step.created.map(({ piece, cell }) => {
+          const node = this.add(piece, cell);
+          this.effects.burst(cell, 0xffd34d, 10);
+          return this.tweens.to(260, (t) => (node.scale = t), { ease: backOut });
+        }),
+      );
+    }
+
+    const drop = (node: Node, fromY: number, toY: number) => {
+      const cells = (toY - fromY) / CELL;
+      return this.tweens.to(150 + 95 * Math.sqrt(cells) + cells * 14, (t) => (node.sprite.y = fromY + (toY - fromY) * t), { ease: fall });
+    };
+    await Promise.all([
+      ...step.falls.map((f) => drop(this.nodes.get(f.id)!, centerY(f.from), centerY(f.to))),
+      ...step.spawns.map((s) => drop(this.add(s.piece, s.to), centerY(s.to) - s.drop * CELL, centerY(s.to))),
+    ]);
+  }
+
+  private async rearrange(moves: { id: number; to: number }[]) {
+    this.on.onMessage('No moves left, so the rack was rearranged.');
+    this.effects.praise('New rack!');
+    await this.tweens.after(500);
+    await Promise.all(
+      moves.map(({ id, to }) => {
+        const { sprite } = this.nodes.get(id)!;
+        const { x, y } = sprite;
+        // Kinds can change in the rare case that the old set had no valid layout.
+        this.dress(this.nodes.get(id)!, this.board.grid[to]!);
+        return this.tweens.to(450, (t) => sprite.position.set(x + (centerX(to) - x) * t, y + (centerY(to) - y) * t), { ease: easeInOut });
+      }),
+    );
+  }
+
+  private shake(size: number) {
+    if (this.motion.matches) return;
+    void this.tweens.to(320, (t) => {
+      const left = size * (1 - t);
+      this.world.pivot.set(Math.sin(t * 34) * left, Math.cos(t * 41) * left);
+      if (t === 1) this.world.pivot.set(0, 0);
+    }, { ease: (t) => t });
+  }
+
+  // Drawing ------------------------------------------------------------------
+
+  private add(piece: Piece, cell: number): Node {
+    const sprite = new Sprite({ anchor: 0.5 });
+    sprite.position.set(centerX(cell), centerY(cell));
+    const node: Node = { sprite, piece, scale: 1 };
+    this.dress(node, piece);
+    this.pieces.addChild(sprite);
+    this.nodes.set(piece.id, node);
+    return node;
+  }
+
+  private dress(node: Node, piece: Piece) {
+    node.piece = piece;
+    node.sprite.texture = textureFor(piece);
+  }
+
+  private resize() {
+    const size = Math.floor(Math.min(this.host.clientWidth, this.host.clientHeight));
+    if (size < 10) return;
+    this.app.renderer.resize(size, size);
+    const scale = size / SPAN;
+    this.world.scale.set(scale);
+    this.world.position.set(PAD * scale);
+  }
+
+  private frame(dt: number) {
+    if (!this.board) return;
+    this.clock += dt;
+    if (!this.busy) {
+      this.idle += dt;
+      if (this.idle > HINT_AFTER_MS && !this.hint) this.showHint();
+    }
+    const beat = this.motion.matches ? 0 : Math.sin(this.clock / 170);
+    const at = (cell: number | null) => (cell === null || this.busy ? null : this.board.grid[cell]!.id);
+    const picked = at(this.selected);
+    const hinted = this.hint?.map(at) ?? [];
+    // Pieces are drawn inside the cell with a small gap round them.
+    const base = (CELL * 0.86) / 100 * (TEXTURE_UNITS / 240);
+    for (const [id, node] of this.nodes) {
+      let size = node.scale;
+      let turn = 0;
+      if (id === picked) size *= 1.1 + 0.03 * beat;
+      else if (hinted.includes(id)) turn = this.motion.matches ? 0.12 : 0.13 * beat;
+      else if (node.piece.special !== 'none' && !this.motion.matches) size *= 1 + 0.025 * Math.sin(this.clock / 260 + id);
+      node.sprite.scale.set(base * size);
+      node.sprite.rotation = turn;
+    }
+    this.cursor.clear();
+    const ring = (cell: number, color: number, width: number) =>
+      this.cursor.roundRect(colOf(cell) * CELL + 4, rowOf(cell) * CELL + 4, CELL - 8, CELL - 8, 16).stroke({ color, width });
+    if (this.busy) return;
+    if (this.selected !== null) ring(this.selected, 0xffd34d, 7);
+    if (this.focus !== null && this.focus !== this.selected) ring(this.focus, 0xffffff, 5);
+    if (this.motion.matches) for (const cell of this.hint ?? []) ring(cell, 0xffffff, 5);
+  }
+}
