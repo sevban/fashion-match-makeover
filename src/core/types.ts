@@ -16,8 +16,9 @@ export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
  * gift: a box round an item, unwrapped a layer at a time in the same way. The item stays when the last layer goes.
  * ivy: fills a square until a match beside it, or a blast, clears it. After any move that clears none, it takes over the item next to it.
  * dark: hides whatever is on its square until a match beside it, or anything that clears the square, lights it up.
+ * door: shuts a square, and nothing can hit it. Clearing an item that carries a key opens the nearest doors, all that join up.
  */
-export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark';
+export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door';
 /** The kind of a stone wall. It never matches or falls, and items drop past behind it. */
 export const WALL = -2;
 /** The kind of a gap: a square that isn't part of the board. It holds nothing, and items drop past it. */
@@ -26,27 +27,31 @@ export const GAP = -3;
 export const BOUQUET = -4;
 /** The kind of ivy. It stays put like a wall, and spreads. */
 export const IVY = -5;
+/** The kind of a shut door. It stays put, and only a key opens it. */
+export const DOOR = -6;
 
 export interface Piece {
   id: number;
-  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL, GAP, BOUQUET or IVY. */
+  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL, GAP, BOUQUET, IVY or DOOR. */
   kind: number;
   special: Special;
   /** Set on a firework that has exploded once: how far its second explosion reaches. */
   primed?: number;
   /** Hits left on a wall or ivy, or on the lock or gift box round an item. A piece with any cannot be swapped. */
   layers?: number;
+  /** Set on an item that carries a key. */
+  key?: boolean;
   /** Set while the item is in a gift box. It matches nothing and stays put until the box is open. */
   gift?: boolean;
 }
 
 /** What is stopping a piece from being swapped. */
 export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle' | 'dark'> | null =>
-  p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.gift ? 'gift' : p.layers ? 'lock' : null;
+  p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.kind === DOOR ? 'door' : p.gift ? 'gift' : p.layers ? 'lock' : null;
 export const isBouquet = (p: Piece) => p.kind === BOUQUET;
 export const isGap = (p: Piece) => p.kind === GAP;
-/** Walls, ivy and gift boxes never fall, and are hit by matches beside them. Gaps never fall either. */
-export const isFixed = (p: Piece) => p.kind === WALL || p.kind === IVY || p.kind === GAP || !!p.gift;
+/** Walls, ivy and gift boxes never fall, and are hit by matches beside them. Gaps and doors never fall either. */
+export const isFixed = (p: Piece) => p.kind === WALL || p.kind === IVY || p.kind === GAP || p.kind === DOOR || !!p.gift;
 
 export type Grid = (Piece | null)[];
 export type Rng = () => number;
@@ -63,7 +68,7 @@ export interface Clear {
 
 export interface Break {
   type: Obstacle;
-  /** The wall or ivy, or the item in the lock or gift box. Puddles and dark squares are known by their cell. */
+  /** The wall, ivy or door, or the item in the lock or gift box. Puddles and dark squares are known by their cell. */
   id?: number;
   cell: number;
   delay: number;

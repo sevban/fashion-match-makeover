@@ -1,5 +1,5 @@
 import { Texture } from 'pixi.js';
-import { BOUQUET, IVY, WALL, KINDS, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
+import { BOUQUET, DOOR, IVY, WALL, KINDS, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
 import { GOLD_EVERY } from '../core/portals';
 import { PUCKERED, RELAXED } from './lips';
 
@@ -141,6 +141,16 @@ const wallSvg = (layers: number) => {
     ${layers > 1 ? '' : `<path d="${crack}" stroke="#2a2540" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`}`;
 };
 
+/** A shut door, with a heart for a keyhole. */
+const DOOR_ART = `<rect width="100" height="100" rx="9" fill="#5a2413"/><rect x="5" y="4" width="90" height="92" rx="7" fill="#b45a2c"/><path d="M12 9h76" stroke="#e08a4f" stroke-width="6" stroke-linecap="round"/>
+  <path d="M14 18h32v64H14zM54 18h32v64H54z" fill="#8f4320" stroke="#5a2413" stroke-width="3"/><path d="M18 22h24M58 22h24" stroke="#c66d3a" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="50" cy="52" r="23" fill="#ffc21f" stroke="#5a2413" stroke-width="4.500"/><path d="M33 47q4-11 15-12" stroke="#fff3c4" stroke-width="5" fill="none" stroke-linecap="round"/>${heart(50, 50, 11, 'fill="#5a2413"')}<path d="M50 52v13" stroke="#5a2413" stroke-width="6" stroke-linecap="round"/>`;
+/** The key an item carries, over its corner. */
+const KEY_ART = (() => {
+  const shape = 'M60 60l26 26M78 78l9-9M68 68l7-7';
+  return `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${shape}" stroke="#4a1030" stroke-width="17"/><circle cx="50" cy="50" r="13" stroke="#4a1030" stroke-width="18"/><path d="${shape}" stroke="#ffd34d" stroke-width="8.500"/><circle cx="50" cy="50" r="13" stroke="#ffd34d" stroke-width="9"/><path d="M39 46q3-7 10-8" stroke="#fff6d0" stroke-width="4"/></g>`;
+})();
+
 /** A square with its light off. It covers whatever is on it. */
 const DARK = `<rect width="100" height="100" rx="14" fill="#1b1033"/><path d="M5 22Q5 5 22 5h56q17 0 17 17-6-8-18-8H23Q11 14 5 22z" fill="#3a2a63"/>
   <path d="M50 24a24 24 0 0 0-14 43q4 4 4 9h20q0-5 4-9a24 24 0 0 0-14-43z" fill="#33255a" stroke="#8d7cc4" stroke-width="4.500" stroke-linejoin="round"/>
@@ -206,6 +216,7 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
     gift: giftSvg('', 3),
     ivy: IVY_ART,
     dark: DARK,
+    door: DOOR_ART,
   };
   return wrap(shadowed(alone[type]), px);
 }
@@ -291,8 +302,8 @@ const GLOW = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><
 const textures = new Map<string, Texture>();
 const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `${kind}-${special}`);
 
-export const textureFor = ({ kind, special, layers, gift }: Pick<Piece, 'kind' | 'special' | 'layers' | 'gift'>) =>
-  textures.get(kind === BOUQUET ? 'bouquet' : kind === IVY ? 'ivy' : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
+export const textureFor = ({ kind, special, layers, gift, key: carries }: Pick<Piece, 'kind' | 'special' | 'layers' | 'gift' | 'key'>) =>
+  textures.get(kind === BOUQUET ? 'bouquet' : kind === IVY ? 'ivy' : kind === DOOR ? 'door' : carries ? `${kind}-key` : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
 export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
 export const beltTexture = () => textures.get('belt')!;
@@ -346,6 +357,8 @@ export async function loadTextures() {
         [`portal-${pair}-${end}-rim`, wrap(portalRim(color, end === 'out'), TEXTURE_PX)],
       ]),
     ),
+    ['door', wrap(shadowed(DOOR_ART), TEXTURE_PX)],
+    ...KINDS.map((name, kind): [string, string] => [`${kind}-key`, wrap(shadowed(`${ITEMS[name].art}<g transform="translate(14 14)">${KEY_ART}</g>`), TEXTURE_PX)]),
     ['dark', wrap(DARK, TEXTURE_PX)],
     ['ivy', wrap(shadowed(IVY_ART), TEXTURE_PX)],
     ['wall-1', wrap(shadowed(wallSvg(1)), TEXTURE_PX)],
