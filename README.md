@@ -73,8 +73,8 @@ fall through in order, which are the columns when a level has no portals.
 Every level ends with a picture, and beating a chapter's last level unlocks the next girl. The Photos button on the map keeps the pictures.
 
 - `src/story/girls.ts`: the 20 girls, one a chapter, with their ages, jobs, looks and clothes. Everyone is an adult, and the pictures stay romantic and never sexual.
-- `src/story/scenes.ts`: the scene after each level. Chapters 1 and 2 are written. A level without a scene shows no picture.
-- `src/story/figure.ts`, `places.ts`, `props.ts`: the drawings, made in code in a comic-book style. `ink.ts` has the ink lines and brush strokes they share. To use finished art for a level, add `src/story/pictures/7.webp` (or `.jpg`, `.png`) at 6:5, named by level number.
+- `src/story/scenes.ts`: the scene after each level. Chapters 1 and 2 have drawings, and `later.ts` has the words for chapters 3 to 20, which show alone until they get a picture.
+- `src/story/figure.ts`, `places.ts`, `props.ts`: the drawings, made in code in a comic-book style. `ink.ts` has the ink lines and brush strokes they share. To use finished art for a level, add `src/story/pictures/7.webp` (or `.jpg`, `.png`, `.svg`) at 6:5, named by level number.
 
 The story knows levels only by number, so levels can change without touching it.
 

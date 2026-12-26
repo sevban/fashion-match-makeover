@@ -3,11 +3,11 @@ import { figure } from './figure';
 import { GIRLS, type Girl } from './girls';
 import { place } from './places';
 import { PROPS } from './props';
-import { SCENES, type Scene } from './scenes';
+import { SCENES, type Drawing, type Scene } from './scenes';
 
 /**
  * The story knows levels only by their number, so levels can change without touching it.
- * A level with no scene yet simply has no picture.
+ * A scene with no drawing yet shows its words alone.
  */
 export const chapterOf = (level: number) => Math.ceil(level / CHAPTER);
 export const girlFor = (level: number): Girl | undefined => GIRLS[chapterOf(level) - 1];
@@ -17,7 +17,7 @@ export const sceneFor = (level: number): Scene | undefined => SCENES[chapterOf(l
 export const unlockedBy = (level: number): Girl | undefined => (level % CHAPTER === 0 ? girlFor(level + 1) : undefined);
 
 /** Finished art: `pictures/7.webp` takes the place of the drawing after level 7. */
-const FINAL = import.meta.glob<string>('./pictures/*.{webp,jpg,png}', { eager: true, query: '?url', import: 'default' });
+const FINAL = import.meta.glob<string>('./pictures/*.{webp,jpg,png,svg}', { eager: true, query: '?url', import: 'default' });
 
 const cache = new Map<string, string>();
 /** Each picture is an image of its own, so the ids inside one can't clash with another's. */
@@ -32,14 +32,16 @@ function drawn(key: string, body: () => string): string {
 
 /** The address of the picture after a level, or null if there is none yet. */
 export function pictureFor(level: number): string | null {
-  const final = ['webp', 'jpg', 'png'].map((type) => FINAL[`./pictures/${level}.${type}`]).find(Boolean);
+  const final = ['webp', 'jpg', 'png', 'svg'].map((type) => FINAL[`./pictures/${level}.${type}`]).find(Boolean);
   if (final) return final;
-  const [girl, scene] = [girlFor(level), sceneFor(level)];
-  if (!girl || !scene) return null;
+  const girl = girlFor(level);
+  const scene = sceneFor(level);
+  if (!girl || !scene?.place) return null;
+  const drawing = scene as Drawing;
   return drawn(`level ${level}`, () => {
-    const { back, front = '' } = place(scene.place);
-    const her = figure(girl.look, girl[scene.outfit], scene.mood, scene.pose, scene.prop && PROPS[scene.prop], scene.shades);
-    return `${back}<g transform="translate(${scene.x ?? 0} 0)">${her}</g>${front}`;
+    const { back, front = '' } = place(drawing.place);
+    const her = figure(girl.look, girl[drawing.outfit], drawing.mood, drawing.pose, drawing.prop && PROPS[drawing.prop], drawing.shades);
+    return `${back}<g transform="translate(${drawing.x ?? 0} 0)">${her}</g>${front}`;
   });
 }
 

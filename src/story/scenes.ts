@@ -1,8 +1,10 @@
+import { LATER } from './later';
 import type { Mood, Pose } from './figure';
 import type { PlaceName } from './places';
 import type { PropName } from './props';
 
-export interface Scene {
+/** What a picture drawn in code shows. */
+export interface Drawing {
   place: PlaceName;
   outfit: 'work' | 'casual' | 'party';
   mood: Mood;
@@ -12,6 +14,9 @@ export interface Scene {
   shades?: boolean;
   /** How far to the side the character stands. Leave it out for the middle. */
   x?: number;
+}
+
+export interface Scene extends Partial<Drawing> {
   /** What happens, told to the player. Two short sentences at most, so it fits a phone. */
   text: string;
 }
@@ -57,4 +62,6 @@ export const SCENES: Scene[][] = [
     { place: 'gallery', outfit: 'party', mood: 'shy', pose: 'rest', text: 'Her first exhibition. Everyone stops at the photo of you blinking.' },
     { place: 'rooftop', outfit: 'party', mood: 'dreamy', pose: 'hold', prop: 'rose', x: 34, text: 'She has unpacked her bag at last. “I found my favourite place,” she says.' },
   ],
+  // The rest are words only so far.
+  ...LATER.map((captions) => captions.map((text) => ({ text }))),
 ];
