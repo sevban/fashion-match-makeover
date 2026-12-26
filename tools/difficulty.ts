@@ -5,8 +5,13 @@ import { movesNeeded } from './player';
 const TARGET = [0.99, 0.98, 0.96, 0.94, 0.9, 0.9, 0.85, 0.8, 0.78, 0.7, 0.72, 0.65, 0.6, 0.55, 0.35];
 const GAMES = 400;
 
+declare const process: { argv: string[] };
+/** `npm run difficulty -- 4 15` checks only those levels. */
+const only = process.argv.slice(2).map(Number);
+
 console.log('level  moves  wins   target  suggested moves');
 LEVELS.forEach((level, i) => {
+  if (only.length && !only.includes(i + 1)) return;
   const needed = Array.from({ length: GAMES }, (_, seed) => movesNeeded(level, seed + 1)).sort((a, b) => a - b);
   const wins = needed.filter((n) => n <= level.moves).length / GAMES;
   const suggested = needed[Math.ceil(TARGET[i] * GAMES) - 1];

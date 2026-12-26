@@ -1,14 +1,18 @@
 import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
 import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import type { Board } from '../core/board';
-import { COLS, ROWS, adjacent, cellAt, colOf, rowOf, type Piece, type Step, type Turn } from '../core/types';
-import { TEXTURE_UNITS, colorOf, textureFor } from './art';
+import { CLOUD, COLS, ROWS, adjacent, cellAt, colOf, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
+import { TEXTURE_UNITS, colorOf, puddleTexture, textureFor } from './art';
 import { CELL, Effects, centerX, centerY } from './effects';
 import { Tweens, backOut, easeInOut, fall } from './tween';
 
 const PAD = 14;
 const SPAN = COLS * CELL + PAD * 2;
+/** Pieces are drawn inside the cell with a small gap round them. */
+const PIECE_SCALE = ((CELL * 0.86) / 100) * (TEXTURE_UNITS / 240);
+const PUDDLE_SCALE = ((CELL - 4) / 100) * (TEXTURE_UNITS / 240);
 const HINT_AFTER_MS = 7000;
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, cloud: 0xdceaff };
 const PRAISE = ['Sweet!', 'Charming!', 'Smitten!', 'Swept away!'];
 
 interface Node {
@@ -31,9 +35,13 @@ interface Callbacks {
 export class BoardView {
   readonly app = new Application();
   private world = new Container();
+  private puddles = new Container();
   private pieces = new Container();
+  /** Above the pieces, which drop past behind them. */
+  private clouds = new Container();
   private cursor = new Graphics();
   private nodes = new Map<number, Node>();
+  private wet = new Map<number, Sprite>();
   private tweens!: Tweens;
   private effects!: Effects;
   private board!: Board;
@@ -69,7 +77,7 @@ export class BoardView {
     }
     const mask = new Graphics().roundRect(-PAD / 2, -PAD / 2, COLS * CELL + PAD, ROWS * CELL + PAD, 24).fill(0xffffff);
     this.pieces.mask = mask;
-    this.world.addChild(tiles, mask, this.cursor, this.pieces, this.effects.layer);
+    this.world.addChild(tiles, this.puddles, mask, this.cursor, this.pieces, this.clouds, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -88,10 +96,18 @@ export class BoardView {
     this.wake();
     for (const node of this.nodes.values()) node.sprite.destroy();
     this.nodes.clear();
+    for (const sprite of this.wet.values()) sprite.destroy();
+    this.wet.clear();
+    for (const cell of board.puddles) {
+      const sprite = new Sprite({ texture: puddleTexture(), anchor: 0.5, scale: PUDDLE_SCALE });
+      sprite.position.set(centerX(cell), centerY(cell));
+      this.puddles.addChild(sprite);
+      this.wet.set(cell, sprite);
+    }
     await Promise.all(
       board.grid.map((piece, cell) => {
         const node = this.add(piece!, cell);
-        if (this.motion.matches) return;
+        if (this.motion.matches || piece!.kind === CLOUD) return;
         const y = centerY(cell);
         node.sprite.y = y - ROWS * CELL - 80;
         return this.tweens.to(480, (t) => (node.sprite.y = y - (ROWS * CELL + 80) * (1 - t)), {
@@ -144,6 +160,7 @@ export class BoardView {
       const cell = cellAt(row, col);
       this.wake();
       this.focus = null;
+      if (this.refuse(cell)) return;
       // Pressing a special piece never completes a swap, because a tap has to set it off.
       if (this.selected !== null && adjacent(this.selected, cell) && !this.isSpecial(cell)) {
         void this.trySwap(this.selected, cell);
@@ -189,6 +206,7 @@ export class BoardView {
         return;
       }
       if (!arrow) {
+        if (this.refuse(this.focus)) return;
         if (this.selected !== this.focus) this.select(this.focus);
         else if (this.isSpecial(this.focus)) void this.setOff(this.focus);
         else this.select(null);
@@ -215,6 +233,17 @@ export class BoardView {
     return this.board.grid[cell]!.special !== 'none';
   }
 
+  /** Clouds and locked items can't be moved. Says why, and gives the piece a nudge. */
+  private refuse(cell: number): boolean {
+    const piece = this.board.grid[cell]!;
+    if (!piece.layers) return false;
+    this.select(null);
+    this.on.onMessage(piece.kind === CLOUD ? 'Match beside a cloud to clear it.' : 'Match this item where it is to open its lock.');
+    const node = this.nodes.get(piece.id)!;
+    void this.tweens.to(260, (t) => (node.scale = 1 + 0.1 * Math.sin(t * Math.PI)));
+    return true;
+  }
+
   praise(word: string) {
     this.effects.praise(word);
   }
@@ -227,8 +256,9 @@ export class BoardView {
   // Playing a turn -----------------------------------------------------------
 
   private async trySwap(a: number, b: number) {
-    this.busy = true;
     this.press = null;
+    if (this.refuse(a) || this.refuse(b)) return;
+    this.busy = true;
     this.select(null);
     const one = this.nodes.get(this.board.grid[a]!.id)!;
     const two = this.nodes.get(this.board.grid[b]!.id)!;
@@ -290,6 +320,7 @@ export class BoardView {
     });
     await Promise.all([
       ...swell,
+      ...step.breaks.map((b) => this.breakUp(b)),
       ...step.clears.map((c) => {
         const node = this.nodes.get(c.id)!;
         this.nodes.delete(c.id);
@@ -337,6 +368,36 @@ export class BoardView {
     ]);
   }
 
+  /** One hit on an obstacle. */
+  private async breakUp({ type, id, cell, delay, left }: Break) {
+    if (type === 'puddle') {
+      const sprite = this.wet.get(cell)!;
+      this.wet.delete(cell);
+      await this.tweens.after(delay);
+      this.effects.burst(cell, BREAK_COLORS.puddle, 4);
+      await this.tweens.to(240, (t) => {
+        sprite.scale.set(PUDDLE_SCALE * (1 - t));
+        sprite.alpha = 1 - t;
+      });
+      sprite.destroy();
+      return;
+    }
+    const node = this.nodes.get(id!)!;
+    const gone = type === 'cloud' && !left;
+    if (gone) this.nodes.delete(id!);
+    await this.tweens.after(delay);
+    this.effects.burst(cell, BREAK_COLORS[type], 10);
+    if (!gone) this.dress(node, { ...node.piece, layers: left });
+    // A cloud blows away, and anything that is still there jolts.
+    await this.tweens.to(240, (t) => {
+      if (gone) {
+        node.sprite.alpha = 1 - t;
+        node.sprite.scale.set(PIECE_SCALE * (1 + 0.5 * t));
+      } else node.scale = 1 + 0.18 * Math.sin(t * Math.PI);
+    });
+    if (gone) node.sprite.destroy();
+  }
+
   private async rearrange(moves: { id: number; to: number }[]) {
     this.on.onMessage('No moves left, so the items were shuffled.');
     this.effects.praise('Shuffle!');
@@ -368,7 +429,7 @@ export class BoardView {
     sprite.position.set(centerX(cell), centerY(cell));
     const node: Node = { sprite, piece, scale: 1, primed: !!piece.primed };
     this.dress(node, piece);
-    this.pieces.addChild(sprite);
+    (piece.kind === CLOUD ? this.clouds : this.pieces).addChild(sprite);
     this.nodes.set(piece.id, node);
     return node;
   }
@@ -398,8 +459,6 @@ export class BoardView {
     const at = (cell: number | null) => (cell === null || this.busy ? null : this.board.grid[cell]!.id);
     const picked = at(this.selected);
     const hinted = this.hint?.map(at) ?? [];
-    // Pieces are drawn inside the cell with a small gap round them.
-    const base = (CELL * 0.86) / 100 * (TEXTURE_UNITS / 240);
     for (const [id, node] of this.nodes) {
       let size = node.scale;
       let turn = 0;
@@ -409,7 +468,7 @@ export class BoardView {
       } else if (id === picked) size *= 1.1 + 0.03 * beat;
       else if (hinted.includes(id)) turn = this.motion.matches ? 0.12 : 0.13 * beat;
       else if (node.piece.special !== 'none' && !this.motion.matches) size *= 1 + 0.025 * Math.sin(this.clock / 260 + id);
-      node.sprite.scale.set(base * size);
+      node.sprite.scale.set(PIECE_SCALE * size);
       node.sprite.rotation = turn;
     }
     this.cursor.clear();

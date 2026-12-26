@@ -10,13 +10,23 @@ export type KindName = (typeof KINDS)[number];
  */
 export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
 
+/**
+ * puddle: lies under an item, and dries up when that item is cleared. lock: holds an item so it cannot be swapped
+ * until a match or blast opens it. cloud: fills a square until enough matches beside it, or blasts, clear it.
+ */
+export type Obstacle = 'puddle' | 'lock' | 'cloud';
+/** The kind of a rain cloud. It never matches or falls, and items drop past behind it. */
+export const CLOUD = -2;
+
 export interface Piece {
   id: number;
-  /** Index into KINDS, or -1 for a disco ball, which matches nothing by itself. */
+  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, or CLOUD. */
   kind: number;
   special: Special;
   /** Set on a firework that has exploded once: how far its second explosion reaches. */
   primed?: number;
+  /** Hits left on a cloud, or on the lock round an item. A piece with any cannot be swapped. */
+  layers?: number;
 }
 
 export type Grid = (Piece | null)[];
@@ -30,6 +40,16 @@ export interface Clear {
   delay: number;
   /** Set when the piece merges into a new special piece at this cell. */
   into?: number;
+}
+
+export interface Break {
+  type: Obstacle;
+  /** The cloud or the locked item. Puddles are known by their cell. */
+  id?: number;
+  cell: number;
+  delay: number;
+  /** Hits still needed. 0 when it is gone. */
+  left: number;
 }
 
 export interface Blast {
@@ -47,6 +67,8 @@ export interface Step {
   points: number;
   transforms: { id: number; piece: Piece }[];
   clears: Clear[];
+  /** Obstacles that were hit. */
+  breaks: Break[];
   blasts: Blast[];
   /** Fireworks that explode in this step but stay for a second explosion in the next. */
   primed: { id: number; delay: number }[];

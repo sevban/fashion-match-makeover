@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { Board } from '../src/core/board';
+import { Run } from '../src/core/level';
+import { LEVELS } from '../src/core/levels';
+import { findMatches, findMoves } from '../src/core/matches';
+import { seeded } from '../src/core/rng';
+import { CLOUD, COLS, ROWS, cellAt, type Special } from '../src/core/types';
+
+const SPECIAL: Record<string, Special> = { '-': 'row', '#': 'firework', '*': 'ball', w: 'wings' };
+
+/** Quiet filler with changes: "0" a kind, "0-" a kind with a special, "0x" a locked item, "o" and "O" clouds, "0~" on a puddle. */
+function boardWith(changes: Record<string, string>): Board {
+  const board = new Board(seeded(1));
+  board.grid = Array.from({ length: COLS * ROWS }, (_, cell) => {
+    const [r, c] = [Math.floor(cell / COLS), cell % COLS];
+    const text = changes[`${r},${c}`] ?? String(3 + ((c + r * 2 + (r >> 1)) % 3));
+    if (text.includes('~')) board.puddles.add(cell);
+    if (text === 'o' || text === 'O') return { id: 1000 + cell, kind: CLOUD, special: 'none', layers: text === 'O' ? 2 : 1 };
+    const piece = { id: 1000 + cell, kind: text[0] === '*' ? -1 : Number(text[0]), special: SPECIAL[text.at(-1)!] ?? 'none' };
+    return text.includes('x') ? { ...piece, layers: 1 } : piece;
+  });
+  expect(findMatches(board.grid)).toEqual([]);
+  return board;
+}
+/** Three in row 4, columns 1 to 3, made by moving 3,3 down. */
+const match = (b: Board) => b.swap(cellAt(3, 3), cellAt(4, 3));
+const ROW = { '4,1': '0', '4,2': '0', '3,3': '0' };
+
+describe('puddles', () => {
+  it('dry up when the item on top is cleared, and only then', () => {
+    const b = boardWith({ ...ROW, '4,1': '0~', '7,7': '3~' });
+    const { breaks } = match(b).steps[0];
+    expect(breaks).toEqual([{ type: 'puddle', cell: cellAt(4, 1), delay: 0, left: 0 }]);
+    expect(b.puddles.has(cellAt(4, 1))).toBe(false);
+  });
+});
+
+describe('love locks', () => {
+  it('stop an item from being swapped', () => {
+    expect(match(boardWith({ ...ROW, '3,3': '0x' })).valid).toBe(false);
+    expect(boardWith({ '4,3': '*', '4,4': '0x' }).swap(cellAt(4, 3), cellAt(4, 4)).valid).toBe(false);
+  });
+  it('open in a match and leave the item on the board', () => {
+    const b = boardWith({ ...ROW, '4,1': '0x' });
+    const id = b.grid[cellAt(4, 1)]!.id;
+    const [step] = match(b).steps;
+    expect(step.breaks).toMatchObject([{ type: 'lock', id, left: 0 }]);
+    expect(step.clears.map((c) => c.cell).sort()).toEqual([cellAt(4, 2), cellAt(4, 3)]);
+    expect(step.falls.some((f) => f.id === id)).toBe(false);
+  });
+  it('do not cost the special piece a longer match earns', () => {
+    const b = boardWith({ ...ROW, '4,4': '0x' });
+    expect(match(b).steps[0].created.map((c) => c.piece.special)).toEqual(['col']);
+  });
+});
+
+describe('rain clouds', () => {
+  it('cannot be swapped, and clear when a match is made beside them', () => {
+    const b = boardWith({ ...ROW, '5,2': 'o', '0,0': 'o' });
+    expect(b.swap(cellAt(0, 0), cellAt(0, 1)).valid).toBe(false);
+    expect(match(b).steps[0].breaks).toMatchObject([{ type: 'cloud', cell: cellAt(5, 2), left: 0 }]);
+    expect(b.grid[cellAt(5, 2)]!.kind).not.toBe(CLOUD);
+    expect(b.grid[cellAt(0, 0)]!.kind).toBe(CLOUD);
+  });
+  it('take two hits when stormy, and one hit a step however wide the match', () => {
+    const b = boardWith({ ...ROW, '5,2': 'O' });
+    expect(match(b).steps[0].breaks).toMatchObject([{ type: 'cloud', left: 1 }]);
+  });
+  it('are hit by blasts', () => {
+    const b = boardWith({ '4,3': '0-', '4,7': 'o' });
+    expect(b.activate(cellAt(4, 3)).steps[0].breaks).toMatchObject([{ cell: cellAt(4, 7), left: 0 }]);
+  });
+  it('stay put while items drop past them', () => {
+    const b = boardWith({ ...ROW, '2,1': 'O' });
+    const above = b.grid[cellAt(1, 1)]!.id;
+    const { falls, spawns } = match(b).steps[0];
+    expect(falls).toContainEqual({ id: above, from: cellAt(1, 1), to: cellAt(3, 1) });
+    expect(b.grid[cellAt(2, 1)]!.kind).toBe(CLOUD);
+    expect(spawns.filter((s) => s.to % COLS === 1)).toMatchObject([{ to: cellAt(0, 1), drop: 1 }]);
+  });
+});
+
+describe('wings', () => {
+  it('fly to the obstacles a level asks for', () => {
+    for (const [mark, type] of [['o', 'cloud'], ['0x', 'lock'], ['4~', 'puddle']] as const) {
+      const b = boardWith({ '4,3': '0w', '0,7': mark });
+      b.wantedObstacles = [type];
+      const { blasts, breaks } = b.activate(cellAt(4, 3)).steps[0];
+      expect(blasts[0].targets).toEqual([cellAt(0, 7)]);
+      expect(breaks).toMatchObject([{ type, left: 0 }]);
+    }
+  });
+  it('land a firework on an item, never in place of an obstacle', () => {
+    const b = boardWith({ '4,3': '0w', '4,4': '1#', '0,7': 'O' });
+    b.wantedObstacles = ['cloud'];
+    const { blasts } = b.swap(cellAt(4, 3), cellAt(4, 4)).steps[0];
+    expect(blasts[0].targets).not.toEqual([cellAt(0, 7)]);
+    expect(b.grid.filter((p) => p!.kind === CLOUD).length).toBe(1);
+  });
+});
+
+describe('levels with obstacles', () => {
+  const withLayout = LEVELS.flatMap((l, i) => (l.layout ? [[i + 1, l] as const] : []));
+
+  it('start after the first three levels, and ask for exactly what is on the board', () => {
+    expect(withLayout[0][0]).toBe(4);
+    for (const [, level] of withLayout) {
+      expect(level.layout!.map((row) => row.length)).toEqual(Array(ROWS).fill(COLS));
+      const marks = { puddle: /~/g, lock: /x/g, cloud: /o/gi };
+      for (const g of level.goals) if (g.type === 'clear') expect(level.layout!.join('').match(marks[g.obstacle])).toHaveLength(g.count);
+    }
+  });
+
+  it('settle to a full board with a move left, never move a cloud, and count every obstacle once', () => {
+    for (const [number, level] of withLayout) {
+      for (let seed = 0; seed < 3; seed++) {
+        const rng = seeded(seed);
+        const run = new Run(number, level, rng);
+        const { board } = run;
+        const clouds = () => new Map(board.grid.flatMap((p, c) => (p!.kind === CLOUD ? [[p!.id, c] as const] : [])));
+        const start = clouds();
+        const where = new Map(board.grid.map((p, c) => [p!.id, c]));
+        while (run.movesLeft > 0) {
+          const moves = findMoves(board.grid);
+          const m = moves[Math.floor(rng() * moves.length)];
+          const [ia, ib] = [board.grid[m.a]!.id, board.grid[m.b]!.id];
+          const turn = board.swap(m.a, m.b);
+          run.take(turn);
+          where.set(ia, m.b).set(ib, m.a);
+          for (const step of turn.steps) {
+            for (const c of step.clears) where.delete(c.id);
+            for (const b of step.breaks) if (b.type === 'cloud' && !b.left) where.delete(b.id!);
+            for (const c of step.created) where.set(c.piece.id, c.cell);
+            for (const f of step.falls) where.set(f.id, f.to);
+            for (const s of step.spawns) where.set(s.piece.id, s.to);
+          }
+          for (const s of turn.shuffle ?? []) where.set(s.id, s.to);
+          expect(where).toEqual(new Map(board.grid.map((p, c) => [p!.id, c])));
+          expect(new Set(where.values()).size).toBe(COLS * ROWS);
+          for (const [id, cell] of clouds()) expect(start.get(id)).toBe(cell);
+          expect(findMatches(board.grid)).toEqual([]);
+          expect(findMoves(board.grid).length).toBeGreaterThan(0);
+        }
+        const left = {
+          puddle: board.puddles.size,
+          lock: board.grid.filter((p) => p!.kind !== CLOUD && p!.layers).length,
+          cloud: clouds().size,
+        };
+        level.goals.forEach((g, i) => g.type === 'clear' && expect(run.done[i] + left[g.obstacle]).toBe(g.count));
+        expect(new Run(number, level, seeded(99), run.save()).save()).toEqual(run.save());
+      }
+    }
+  });
+});

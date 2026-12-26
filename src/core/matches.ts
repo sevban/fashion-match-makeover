@@ -77,7 +77,7 @@ export interface Move {
 const isCombo = (grid: Grid, a: number, b: number) => {
   const p = grid[a];
   const q = grid[b];
-  if (!p || !q) return false;
+  if (!p || !q || p.layers || q.layers) return false;
   return p.special === 'ball' || q.special === 'ball' || (p.special !== 'none' && q.special !== 'none');
 };
 
@@ -98,7 +98,7 @@ function matchesAt(grid: Grid, cell: number): boolean {
 
 /** What a swap is worth: 0 when it does nothing. */
 export function swapValue(grid: Grid, a: number, b: number): number {
-  if (!adjacent(a, b) || !grid[a] || !grid[b]) return 0;
+  if (!adjacent(a, b) || !grid[a] || !grid[b] || grid[a].layers || grid[b].layers) return 0;
   if (isCombo(grid, a, b)) return 20;
   // A special piece goes off when it is swapped and nothing matches.
   const special = grid[a].special !== 'none' || grid[b].special !== 'none' ? 2 : 0;

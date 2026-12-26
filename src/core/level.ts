@@ -1,18 +1,21 @@
-import { Board, type SavedBoard } from './board';
-import type { Rng, Special, Turn } from './types';
+import { Board, type Layout, type SavedBoard } from './board';
+import type { Obstacle, Rng, Special, Turn } from './types';
 
 /** What special pieces are called in goals. An arrow counts whichever way it points. */
 export type Maker = 'wings' | 'arrow' | 'firework' | 'ball';
 
 export type Goal =
   | { type: 'collect'; kind: number; count: number }
-  | { type: 'make'; piece: Maker; count: number };
+  | { type: 'make'; piece: Maker; count: number }
+  | { type: 'clear'; obstacle: Obstacle; count: number };
 
 export interface Level {
   moves: number;
   goals: Goal[];
   /** Items in play. Five kinds make an easier board than six. */
   kinds: number[];
+  /** Where the obstacles are, if there are any. */
+  layout?: Layout;
   tip?: string;
 }
 
@@ -30,6 +33,7 @@ const makerOf = (special: Special): Maker | null =>
 
 /** How far one step gets towards a goal. */
 export function progress(goal: Goal, step: Turn['steps'][number]): number {
+  if (goal.type === 'clear') return step.breaks.filter((b) => b.type === goal.obstacle && !b.left).length;
   return goal.type === 'collect'
     ? step.clears.filter((c) => c.kind === goal.kind).length
     : // A firework delivered by wings was made earlier, so it doesn't count again.
@@ -44,7 +48,7 @@ export class Run {
   done: number[];
 
   constructor(readonly number: number, readonly level: Level, rng: Rng = Math.random, saved?: SavedRun) {
-    this.board = new Board(rng, saved?.board, level.kinds);
+    this.board = new Board(rng, saved?.board, level.kinds, level.layout);
     this.movesLeft = saved?.movesLeft ?? level.moves;
     this.done = saved?.done.slice() ?? level.goals.map(() => 0);
     this.aim();
@@ -79,6 +83,9 @@ export class Run {
   private aim() {
     this.board.wanted = this.level.goals.flatMap((goal, i) =>
       goal.type === 'collect' && this.done[i] < goal.count ? [goal.kind] : [],
+    );
+    this.board.wantedObstacles = this.level.goals.flatMap((goal, i) =>
+      goal.type === 'clear' && this.done[i] < goal.count ? [goal.obstacle] : [],
     );
   }
 }

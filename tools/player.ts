@@ -1,6 +1,7 @@
 import { Run, type Level } from '../src/core/level';
-import { findMoves } from '../src/core/matches';
+import { findMatches, findMoves } from '../src/core/matches';
 import { seeded } from '../src/core/rng';
+import { CLOUD, adjacent, type Grid } from '../src/core/types';
 
 /** A casual player: sees about half the swaps, usually helps the goal, and likes tapping special pieces. */
 export function movesNeeded(level: Level, seed: number, cap = 120): number {
@@ -15,8 +16,19 @@ export function movesNeeded(level: Level, seed: number, cap = 120): number {
       continue;
     }
     const moves = seen.length ? seen : [board.hint()!];
+    // Obstacles that a swap would hit: locks and puddles inside the match, and clouds beside it.
+    const hits = ({ a, b }: { a: number; b: number }) => {
+      if (!board.wantedObstacles.length) return 0;
+      const next: Grid = board.grid.slice();
+      [next[a], next[b]] = [next[b], next[a]];
+      const cells = findMatches(next).flatMap((m) => m.cells);
+      return next.filter((p, c) =>
+        p!.kind === CLOUD ? board.useful(c) && cells.some((o) => adjacent(o, c))
+        : cells.includes(c) && (p!.layers ? board.useful(c) : board.puddles.has(c) && board.wantedObstacles.includes('puddle')),
+      ).length;
+    };
     const helps = (m: { a: number; b: number; value: number }) =>
-      m.value + [m.a, m.b].filter((c) => board.wanted.includes(board.grid[c]!.kind)).length * 4;
+      m.value + [m.a, m.b].filter((c) => board.wanted.includes(board.grid[c]!.kind)).length * 4 + hits(m) * 4;
     const pick = rng() < 0.7 ? moves.reduce((best, m) => (helps(m) > helps(best) ? m : best)) : moves[Math.floor(rng() * moves.length)];
     run.take(pick.a === pick.b ? board.activate(pick.a) : board.swap(pick.a, pick.b));
   }

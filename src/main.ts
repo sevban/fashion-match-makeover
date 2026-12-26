@@ -4,7 +4,7 @@ import './style.css';
 import { Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
 import { load, store } from './storage';
-import { $, goalText, goalsHtml, mapHtml, starsHtml } from './ui';
+import { $, VERBS, goalText, goalsHtml, mapHtml, starsHtml } from './ui';
 import { loadTextures, pieceSvg } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -88,7 +88,7 @@ function offer(number: number) {
   const hardest = number === LEVELS.length ? '<p>The hardest level of the chapter.</p>' : '';
   ask(
     `<h2>Level ${number}</h2>${hardest}<ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>
-    <p>${level.goals.map((g) => `${g.type === 'collect' ? 'Collect' : 'Make'} ${goalText(g, g.count)}`).join('<br>')}</p><p><b>${level.moves} moves</b></p>`,
+    <p>${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${level.layout && level.tip ? `<p>${level.tip}</p>` : ''}<p><b>${level.moves} moves</b></p>`,
     'Play',
     () => play(number),
   );

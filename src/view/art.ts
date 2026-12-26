@@ -1,5 +1,5 @@
 import { Texture } from 'pixi.js';
-import { KINDS, type KindName, type Piece, type Special } from '../core/types';
+import { CLOUD, KINDS, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
 
 /**
  * Placeholder art, drawn as SVG on a 100x100 square with 10 units of bleed on every side.
@@ -128,7 +128,38 @@ const BALL = (() => {
     <path d="M30 22l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#fff"/>`;
 })();
 
-export function pieceSvg(kind: number, special: Special, px = TEXTURE_PX): string {
+/** A heart-shaped love lock, and the chain it holds across an item. */
+const PADLOCK = `<path d="M61 62v-9a13 13 0 0 1 26 0v9" stroke="#33203a" stroke-width="13" fill="none"/><path d="M61 63V53a13 13 0 0 1 26 0v10" stroke="#dfe6f2" stroke-width="6.5" fill="none"/>
+  ${heart(74, 77, 25, 'fill="#33203a"')}${heart(74, 76.5, 21, 'fill="#ffc21f"')}<path d="M59 69c0-5 3-7 7-7" stroke="#fff3c4" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="74" cy="74" r="4.5" fill="#33203a"/><path d="M74 75v9" stroke="#33203a" stroke-width="4.5" stroke-linecap="round"/>`;
+const LOCK = `<path d="M-1 12L101 88" stroke="#33203a" stroke-width="13" stroke-linecap="round"/><path d="M-1 12L101 88" stroke="#dfe6f2" stroke-width="8" stroke-linecap="round" stroke-dasharray="11 10"/>${PADLOCK}`;
+
+const CLOUD_SHAPE = 'M22 74a20 20 0 0 1-3-39.500A25 25 0 0 1 64 21a20 20 0 0 1 20 19.500A17.5 17.5 0 0 1 80 74z';
+const cloudSvg = (layers: number) => {
+  const [edge, top, base] = layers > 1 ? ['#1d2238', '#66709a', '#454d75'] : ['#5c78a8', '#f4f9ff', '#c5d8f2'];
+  const drop = (x: number, y: number) => `<path d="M${x} ${y}q7 9 0 13q-7-4 0-13z" fill="#5cc3ff" stroke="${edge}" stroke-width="2.5"/>`;
+  return `${layers > 1 ? '' : drop(30, 79) + drop(52, 83) + drop(73, 79)}
+    <path d="${CLOUD_SHAPE}" fill="${edge}" stroke="${edge}" stroke-width="10" stroke-linejoin="round"/><path d="${CLOUD_SHAPE}" fill="${base}"/>
+    <path d="M10 52a16 16 0 0 1 11-14A24 24 0 0 1 63 25a17 17 0 0 1 17 18q8 1 12 8-14 9-28 2-14 11-28 2-14 7-26-3z" fill="${top}"/>
+    ${layers > 1 ? `<path d="M55 48L36 75h12l-6 22 24-31H53l9-18z" fill="#ffd34d" stroke="${edge}" stroke-width="4" stroke-linejoin="round"/>` : ''}`;
+};
+
+/** Fills a square, so it still shows round the item on top. */
+const PUDDLE = `<rect x="0" y="0" width="100" height="100" rx="22" fill="#2a8fd8"/><path d="M8 24Q8 7 26 7h48q19 0 19 18-5-9-22-9H30Q12 16 8 24z" fill="#a5e2ff"/>
+  <path d="M92 74q0 19-19 19H29" stroke="#8ad4ff" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+
+/** An obstacle by itself, as goals show it. */
+export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
+  const alone = {
+    puddle: `<path d="M20 40C24 20 46 28 56 24c16-7 32 4 28 18 16 6 14 28-4 30-8 12-26 4-36 8C26 88 6 78 12 62 0 56 6 42 20 40z" fill="#2a8fd8" stroke="#fff" stroke-width="5"/>
+      <path d="M25 48c3-10 14-10 22-11" stroke="#a5e2ff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M52 68c10 0 20-1 24-7" stroke="#8ad4ff" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+    lock: `<g transform="translate(-61 -53) scale(1.5)">${PADLOCK}</g>`,
+    cloud: cloudSvg(1),
+  };
+  return wrap(alone[type], px);
+}
+
+export function pieceSvg(kind: number, special: Special, px = TEXTURE_PX, locked = false): string {
   let body: string;
   if (special === 'ball') {
     body = BALL;
@@ -145,7 +176,7 @@ export function pieceSvg(kind: number, special: Special, px = TEXTURE_PX): strin
         <circle cx="50" cy="50" r="35" fill="#4a1030"/><g transform="translate(21 21) scale(.58)">${sticker}</g>`;
     }
   }
-  return wrap(body, px);
+  return wrap(locked ? body + LOCK : body, px);
 }
 
 const wrap = (body: string, px: number) =>
@@ -156,7 +187,9 @@ const STAR = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" vie
 const textures = new Map<string, Texture>();
 const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `${kind}-${special}`);
 
-export const textureFor = (p: Pick<Piece, 'kind' | 'special'>) => textures.get(key(p.kind, p.special))!;
+export const textureFor = ({ kind, special, layers }: Pick<Piece, 'kind' | 'special' | 'layers'>) =>
+  textures.get(kind === CLOUD ? `cloud-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
+export const puddleTexture = () => textures.get('puddle')!;
 export const starTexture = () => textures.get('star')!;
 export const flyerTexture = () => textures.get('flyer')!;
 export const colorOf = (kind: number) => (kind < 0 ? 0xffffff : ITEMS[KINDS[kind]].color);
@@ -180,6 +213,10 @@ export async function loadTextures() {
     ['star', STAR],
     ['ball', pieceSvg(-1, 'ball')],
     ['flyer', wrap(`${WINGS}${heart(50, 54, 25, 'fill="#fff" stroke="#fff" stroke-width=".35"')}${heart(50, 54, 24, 'fill="#ff3d6e"')}`, TEXTURE_PX)],
+    ['puddle', wrap(PUDDLE, TEXTURE_PX)],
+    ['cloud-1', wrap(cloudSvg(1), TEXTURE_PX)],
+    ['cloud-2', wrap(cloudSvg(2), TEXTURE_PX)],
+    ...KINDS.map((_, kind): [string, string] => [`${kind}-locked`, pieceSvg(kind, 'none', TEXTURE_PX, true)]),
     ...KINDS.flatMap((_, kind) =>
       (['none', 'row', 'col', 'firework', 'wings'] as Special[]).map((s): [string, string] => [key(kind, s), pieceSvg(kind, s)]),
     ),

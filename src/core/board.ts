@@ -1,7 +1,7 @@
 import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
 import {
-  COLS, KINDS, ROWS, adjacent, cellAt, colOf, rowOf,
-  type Grid, type Piece, type Rng, type Special, type Step, type Turn,
+  CLOUD, COLS, KINDS, ROWS, adjacent, cellAt, colOf, rowOf,
+  type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
 const SWEEP_MS = 32;
@@ -13,9 +13,14 @@ const POINTS_PER_PIECE = 20;
 const CREATE_BONUS: Record<Special, number> = { none: 0, wings: 40, row: 60, col: 60, firework: 100, ball: 200 };
 
 export interface SavedBoard {
-  cells: [kind: number, special: Special][];
+  cells: [kind: number, special: Special, layers?: number][];
   score: number;
+  /** Cells with a puddle. Missing from games saved before there were obstacles. */
+  puddles?: number[];
 }
+
+/** Obstacles as a map of the board: ~ puddle, x love lock, o rain cloud, O storm cloud that takes two hits. */
+export type Layout = string[];
 
 /**
  * The rules, with no drawing. A swap settles the whole board at once and returns the steps it took,
@@ -26,27 +31,44 @@ export class Board {
   score = 0;
   /** Kinds that wings should fly to first: whatever the level still needs. */
   wanted: number[] = [];
+  /** Obstacles the level still needs cleared. Wings go for these too. */
+  wantedObstacles: Obstacle[] = [];
+  puddles = new Set<number>();
   private nextId = 1;
   /** Cells already cleared, or being flown to, in the step being worked out. */
   private taken = new Set<number>();
 
   /** `kinds` are the items in play. Fewer kinds make an easier board. */
-  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k)) {
+  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = []) {
     if (saved) {
-      this.grid = saved.cells.map(([kind, special]) => this.make(kind, special));
+      this.grid = saved.cells.map(([kind, special, layers]) => ({ ...this.make(kind, special), ...(layers ? { layers } : {}) }));
+      this.puddles = new Set(saved.puddles);
       this.score = saved.score;
       if (findMatches(this.grid).length || !findMoves(this.grid).length) this.rearrange();
     } else {
-      this.fill();
+      this.fill(layout);
     }
   }
 
   save(): SavedBoard {
-    return { cells: this.grid.map((p) => [p!.kind, p!.special]), score: this.score };
+    return {
+      cells: this.grid.map((p) => (p!.layers ? [p!.kind, p!.special, p!.layers] : [p!.kind, p!.special])),
+      score: this.score,
+      puddles: [...this.puddles],
+    };
   }
 
   hint(): Move | null {
     return findMoves(this.grid).reduce<Move | null>((best, m) => (!best || m.value > best.value ? m : best), null);
+  }
+
+  /** Whether clearing this cell would help the level's goals. */
+  useful(cell: number): boolean {
+    const piece = this.grid[cell]!;
+    const held = piece.kind === CLOUD ? 'cloud' : piece.layers ? 'lock' : null;
+    // A locked item stays when its lock opens, so only the lock counts.
+    if (held) return this.wantedObstacles.includes(held);
+    return this.wanted.includes(piece.kind) || (this.puddles.has(cell) && this.wantedObstacles.includes('puddle'));
   }
 
   swap(a: number, b: number): Turn {
@@ -80,7 +102,8 @@ export class Board {
   }
 
   /** A fresh board with no ready-made matches and at least one move. */
-  private fill() {
+  private fill(layout: Layout) {
+    const marks = layout.join('');
     do {
       this.grid = [];
       for (let cell = 0; cell < COLS * ROWS; cell++) {
@@ -94,18 +117,25 @@ export class Board {
         const allowed = this.kinds.filter((k) => !banned.includes(k));
         this.grid.push(this.make(allowed[Math.floor(this.rng() * allowed.length)]));
       }
+      for (const [cell, mark] of [...marks].entries()) {
+        const piece = this.grid[cell]!;
+        if (mark === '~') this.puddles.add(cell);
+        else if (mark !== '.') piece.layers = mark === 'O' ? 2 : 1;
+        if (mark === 'o' || mark === 'O') piece.kind = CLOUD;
+      }
     } while (!findMoves(this.grid).length);
   }
 
-  /** Move the same pieces around until there is a move and no match. */
+  /** Move the same pieces around until there is a move and no match. Clouds stay where they are. */
   private rearrange(): { id: number; to: number }[] {
+    const cells = this.grid.flatMap((p, c) => (p!.kind === CLOUD ? [] : [c]));
     for (let attempt = 0; ; attempt++) {
-      for (let i = this.grid.length - 1; i > 0; i--) {
-        const j = Math.floor(this.rng() * (i + 1));
-        [this.grid[i], this.grid[j]] = [this.grid[j], this.grid[i]];
+      for (let i = cells.length - 1; i > 0; i--) {
+        const [from, to] = [cells[i], cells[Math.floor(this.rng() * (i + 1))]];
+        [this.grid[from], this.grid[to]] = [this.grid[to], this.grid[from]];
       }
       // A set of pieces that cannot be arranged is only possible in theory: change some kinds.
-      if (attempt > 200) for (const p of this.grid) if (p!.special === 'none') p!.kind = this.make().kind;
+      if (attempt > 200) for (const c of cells) if (this.grid[c]!.special === 'none') this.grid[c]!.kind = this.make().kind;
       if (!findMatches(this.grid).length && findMoves(this.grid).length) break;
     }
     return this.grid.map((p, to) => ({ id: p!.id, to }));
@@ -113,7 +143,7 @@ export class Board {
 
   private emptyStep(chain: number): Step {
     this.taken.clear();
-    return { chain, points: 0, transforms: [], clears: [], blasts: [], primed: [], created: [], falls: [], spawns: [] };
+    return { chain, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [] };
   }
 
   /** The second explosion of any firework that went off in the step before. */
@@ -136,9 +166,13 @@ export class Board {
     const seeds: Hit[] = (matches.length ? [] : setOff).map((cell) => ({ cell, delay: 0 }));
     for (const m of matches) {
       for (const cell of m.cells) seeds.push({ cell, delay: 0 });
+      // A match also hits the clouds beside it.
+      for (const [cell, p] of this.grid.entries()) {
+        if (p?.kind === CLOUD && m.cells.some((c) => adjacent(c, cell))) seeds.push({ cell, delay: 0 });
+      }
       if (m.earns === 'none') continue;
-      // A firework stays where it is for its second explosion, so the new piece needs another cell.
-      const open = m.cells.filter((c) => this.grid[c]!.special !== 'firework');
+      // A firework stays where it is for its second explosion, and a locked item stays too, so the new piece needs another cell.
+      const open = m.cells.filter((c) => this.grid[c]!.special !== 'firework' && !this.grid[c]!.layers);
       const cell = [...swapped, m.center, ...open].find((c) => open.includes(c));
       if (cell === undefined) continue;
       step.created.push({ cell, piece: this.make(m.earns === 'ball' ? -1 : m.kind, m.earns) });
@@ -167,7 +201,7 @@ export class Board {
       const ballCell = p.special === 'ball' ? b : a;
       if (other.special !== 'none') {
         for (const piece of this.grid) {
-          if (piece!.kind !== other.kind || piece!.special !== 'none') continue;
+          if (piece!.kind !== other.kind || piece!.special !== 'none' || piece!.layers) continue;
           piece!.special = other.special === 'row' || other.special === 'col' ? (this.rng() < 0.5 ? 'row' : 'col') : other.special;
           step.transforms.push({ id: piece!.id, piece: { ...piece! } });
         }
@@ -181,7 +215,8 @@ export class Board {
     } else if (pair.includes('wings')) {
       // The wings carry the other piece's power to where they land.
       const carried = p.special === 'wings' ? q.special : p.special;
-      this.fire(step, seeds, 'wings', b, 0, 0);
+      // A firework needs an item it can replace.
+      this.fire(step, seeds, 'wings', b, 0, 0, -1, carried === 'firework');
       const landing = step.blasts[0].targets[0];
       if (landing !== undefined) {
         this.fire(step, seeds, carried, landing, FLY_MS, carried === 'firework' ? 1 : 0);
@@ -211,6 +246,15 @@ export class Board {
       const piece = this.grid[cell];
       if (!piece || done.has(cell) || spared.has(cell)) continue;
       this.taken.add(cell);
+      if (piece.layers) {
+        // One hit a step, however many reach it.
+        const left = --piece.layers;
+        const cloud = piece.kind === CLOUD;
+        step.breaks.push({ type: cloud ? 'cloud' : 'lock', id: piece.id, cell, delay, left });
+        (cloud && !left ? done : spared).add(cell);
+        continue;
+      }
+      if (this.puddles.delete(cell)) step.breaks.push({ type: 'puddle', cell, delay, left: 0 });
       if (piece.special === 'firework' && !used.has(piece.id)) {
         this.fire(step, queue, 'firework', cell, delay, 1);
         this.prime(step, piece, delay, 1);
@@ -232,12 +276,12 @@ export class Board {
     step.primed.push({ id: piece.id, delay });
   }
 
-  /** Send wings to a plain item elsewhere on the board, and say where they will land. */
-  private fly(step: Step, queue: Hit[], from: number, delay: number): number | null {
+  /** Send wings to a plain item or an obstacle elsewhere on the board, and say where they will land. */
+  private fly(step: Step, queue: Hit[], from: number, delay: number, loose = false): number | null {
     // Special pieces are left alone, so wings never use up something the player is saving.
-    const free = this.grid.flatMap((p, c) => (p && p.special === 'none' && c !== from && !this.taken.has(c) && !queue.some((h) => h.cell === c) ? [c] : []));
+    const free = this.grid.flatMap((p, c) => (p && p.special === 'none' && !(loose && p.layers) && c !== from && !this.taken.has(c) && !queue.some((h) => h.cell === c) ? [c] : []));
     if (!free.length) return null;
-    const useful = free.filter((c) => this.wanted.includes(this.grid[c]!.kind));
+    const useful = free.filter((c) => this.useful(c));
     const choice = useful.length ? useful : free;
     const cell = choice[Math.floor(this.rng() * choice.length)];
     this.taken.add(cell);
@@ -246,7 +290,7 @@ export class Board {
     return cell;
   }
 
-  private fire(step: Step, queue: Hit[], type: Special | 'all', cell: number, delay: number, reach: number, kind = -1) {
+  private fire(step: Step, queue: Hit[], type: Special | 'all', cell: number, delay: number, reach: number, kind = -1, loose = false) {
     if (type === 'none') return;
     if (type === 'wings') {
       // The plus shape goes first, so the flight never aims at something already on its way out.
@@ -255,7 +299,7 @@ export class Board {
         this.taken.add(c);
         queue.push({ cell: c, delay: delay + BURST_MS });
       }
-      this.fly(step, queue, cell, delay);
+      this.fly(step, queue, cell, delay, loose);
       return;
     }
     const row = rowOf(cell);
@@ -290,27 +334,27 @@ export class Board {
   private finish(step: Step): Step {
     for (const { cell, piece } of step.created) this.grid[cell] = piece;
     for (let col = 0; col < COLS; col++) {
-      let floor = ROWS - 1;
-      for (let row = ROWS - 1; row >= 0; row--) {
-        const from = cellAt(row, col);
+      // Clouds stay put, so everything else moves between the squares they leave open.
+      const open = Array.from({ length: ROWS }, (_, i) => cellAt(ROWS - 1 - i, col)).filter((c) => this.grid[c]?.kind !== CLOUD);
+      let filled = 0;
+      for (const from of open) {
         const piece = this.grid[from];
         if (!piece) continue;
-        const to = cellAt(floor--, col);
+        const to = open[filled++];
         if (to === from) continue;
         this.grid[to] = piece;
         this.grid[from] = null;
         step.falls.push({ id: piece.id, from, to });
       }
-      const drop = floor + 1;
-      for (let row = floor; row >= 0; row--) {
+      open.slice(filled).forEach((to, i) => {
         const piece = this.make();
-        const to = cellAt(row, col);
         this.grid[to] = piece;
-        step.spawns.push({ piece, to, drop });
-      }
+        // New items queue up above the board.
+        step.spawns.push({ piece, to, drop: rowOf(to) + 1 + i });
+      });
     }
     const bonus = step.created.reduce((sum, c) => sum + CREATE_BONUS[c.piece.special], 0);
-    step.points = (step.clears.length * POINTS_PER_PIECE + bonus) * step.chain;
+    step.points = ((step.clears.length + step.breaks.length) * POINTS_PER_PIECE + bonus) * step.chain;
     return step;
   }
 }
