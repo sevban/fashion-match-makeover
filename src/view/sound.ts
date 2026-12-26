@@ -1,7 +1,7 @@
 import { BEAM_MS, FLY_MS } from '../core/board';
 import type { Blast, Step } from '../core/types';
 
-export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'fall' | 'land' | 'win' | 'star' | 'lose';
+export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'fall' | 'land' | 'win' | 'star' | 'lose' | 'curtain';
 
 /** A sound to play `at` milliseconds from now. */
 export interface Cue {
@@ -105,6 +105,11 @@ export class Sounds {
   /** A level is lost. */
   lose() {
     this.play([{ sound: 'lose', at: 0, size: 0 }]);
+  }
+
+  /** Heavy cloth moves for this long. */
+  curtain(ms: number) {
+    this.play([{ sound: 'curtain', at: 0, size: ms }]);
   }
 
   /** A new board starts to fall. */
@@ -216,6 +221,13 @@ export class Synth {
   private lose(t: number) {
     [392, 349, 294].forEach((from, i) => this.tone(t, 'triangle', { at: 0.25 + i * 0.22, length: i === 2 ? 0.7 : 0.26, gain: 0.3, from, attack: 0.02 }));
     this.tone(t, 'sine', { at: 0.69, length: 0.6, gain: 0.3, from: 147, to: 139 });
+  }
+
+  /** Velvet sweeping by. */
+  private curtain(t: number, ms: number) {
+    const length = ms / 1000;
+    this.noise(t, 'bandpass', 0.8, { length, gain: 0.4, from: 420, to: 1100, attack: length * 0.4 });
+    this.noise(t, 'lowpass', 0.7, { length: length * 0.9, gain: 0.35, from: 260, to: 120, attack: length * 0.5 });
   }
 
   /** Air rushing past, up to the first landing. */

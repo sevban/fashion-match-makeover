@@ -45,6 +45,8 @@ From five cascades, 28 items, or any two special pieces swapped together, huge l
 `src/view/finale.ts` plays "Level complete!" with the stars earned, or "Out of moves!", before the dialog opens. A last combo finishes
 first, and a tap or Enter skips ahead. Level 15 of each chapter says "Chapter complete!".
 
+Curtains (`src/curtain.ts`) then drop over the board. They part on the next level, or on the map, once it is ready behind them.
+
 ## Obstacles
 
 | Obstacle | What it does | Cleared by |

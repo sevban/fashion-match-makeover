@@ -1,6 +1,10 @@
 const CLOSE_MS = 180;
 const closing = new WeakSet<HTMLDialogElement>();
 
+/** Resolves when an animation ends. Animations can stand still in a page that isn't showing, and the game must still go on. */
+export const finished = (animation: Animation, ms: number): Promise<unknown> =>
+  Promise.race([animation.finished, new Promise((done) => setTimeout(done, ms * 2))]);
+
 /**
  * Closes a pop-up by dropping it the way it came. `moving` is the part that moves, if that isn't all of it.
  * The page brightens as it drops, unless it `leadsOn` to another pop-up. Closing makes the browser restyle the whole page,
@@ -18,8 +22,7 @@ export async function shut(dialog: HTMLDialogElement, { moving = dialog as HTMLE
   dialog.dataset.closing = leadsOn ? 'on' : 'away';
   // It starts from wherever the pop-up is, which can be part of the way through opening.
   const drop = moving.animate({ opacity: 0, transform: 'translateY(70px) scale(.8)' }, { duration: CLOSE_MS, easing: 'ease-in', fill: 'forwards' });
-  // Animations can stand still in a page that isn't showing, and the game must still go on.
-  await Promise.race([drop.finished, new Promise((done) => setTimeout(done, CLOSE_MS * 2))]);
+  await finished(drop, CLOSE_MS);
   dialog.close();
   drop.cancel();
   delete dialog.dataset.closing;

@@ -23,7 +23,7 @@ body {
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-header { position: relative; flex: none; padding-top: env(safe-area-inset-top, 0px); text-align: center; background: linear-gradient(var(--wine) 0 0) top / 100% env(safe-area-inset-top, 0px) no-repeat; }
+header { position: relative; z-index: 6; flex: none; padding-top: env(safe-area-inset-top, 0px); text-align: center; background: linear-gradient(var(--wine) 0 0) top / 100% env(safe-area-inset-top, 0px) no-repeat; }
 h1 {
   background: var(--wine);
   /* The gear sits in the space at the side. */
@@ -93,6 +93,19 @@ body:not([data-screen=loading]) #loading { display: none; }
 .stars i { width: 20px; height: 20px; }
 .stars svg { display: block; fill: #fff4ec; stroke: var(--wine); stroke-width: 2; stroke-linejoin: round; }
 .stars .on svg { fill: var(--gold); }
+
+/* Velvet curtains, hung behind the awning, for going in and out of a level. */
+#curtain { position: fixed; inset: 0; z-index: 5; overflow: hidden; }
+#curtain i {
+  position: absolute; inset: 0 auto 0 0; width: calc(50% + 1px); transform-origin: 0 50%; will-change: transform;
+  --fold: clamp(44px, 9vw, 84px);
+  background:
+    linear-gradient(#0000 calc(100% - 34px), #b8791a calc(100% - 34px) calc(100% - 31px), var(--gold) calc(100% - 31px) calc(100% - 12px), #0000 calc(100% - 12px)),
+    repeating-linear-gradient(90deg, #b8791a 0 2px, var(--gold) 2px 6px) 0 100% / 100% 12px no-repeat,
+    linear-gradient(rgb(40 6 24 / .45), #0000 30% 75%, rgb(40 6 24 / .3)),
+    repeating-linear-gradient(90deg, #86102f 0, #c21f45 calc(var(--fold) * .3), #ee4468 calc(var(--fold) * .5), #c21f45 calc(var(--fold) * .72), #86102f var(--fold));
+}
+#curtain i + i { inset: 0 0 0 auto; transform-origin: 100% 50%; }
 
 dialog[open] { display: flex; flex-direction: column; }
 dialog { width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 30px 26px 26px; border: 0; border-radius: 26px; box-shadow: 0 10px 32px rgb(40 6 24 / .5); background: var(--cream); color: var(--wine); text-align: center; }

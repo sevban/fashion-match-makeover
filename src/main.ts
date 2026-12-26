@@ -6,6 +6,7 @@ import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, CHAPTER, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
 import { shut } from './closing';
+import { drop, part } from './curtain';
 import { download, prepare } from './download';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
@@ -123,7 +124,26 @@ function showMap() {
     beaten === LEVELS.length ? 'Every level beaten. Replay any of them for more stars.' : `${beaten} of ${LEVELS.length} levels beaten`;
 }
 
-function showGame() {
+const swish = (ms: number) => view.sounds.curtain(ms);
+/** The board holds still while the curtains move, which leaves a phone more room to move them smoothly. */
+const dropCurtain = () => drop(() => {
+  view.sleep();
+  swish(450);
+});
+const partCurtain = () => part(() => {
+  view.sleep();
+  swish(650);
+});
+
+/** To the map. From a level, that is behind the curtains. */
+async function leave() {
+  if (document.body.dataset.screen !== 'map') await dropCurtain();
+  showMap();
+  await partCurtain();
+}
+
+async function showGame() {
+  await dropCurtain();
   document.body.dataset.screen = 'game';
   view.wakeUp();
   $('level').textContent = `Level ${run!.number}`;
@@ -134,7 +154,10 @@ function showGame() {
   showMoves();
   showGoals();
   arrange();
-  return view.show(run!.board);
+  await view.show(run!.board, async () => {
+    await partCurtain();
+    view.wakeUp();
+  });
 }
 
 function play(number: number, boosts: Boost[]) {
@@ -153,7 +176,7 @@ interface Button {
 }
 
 /** A dialog with one main button, and a second one that goes back to the map unless told otherwise. `leadsOn` is for the main one. */
-function ask(html: string, action: string, then: () => void, no: Button = { label: 'Back to the map', then: showMap }, leadsOn = false) {
+function ask(html: string, action: string, then: () => void, no: Button = { label: 'Back to the map', then: leave }, leadsOn = false) {
   $('dialog-body').innerHTML = html;
   $('dialog-yes').textContent = action;
   $('dialog-yes').onclick = async () => {
@@ -193,6 +216,12 @@ function fitPhoto() {
 }
 // The size changes when the picture has loaded, and when the phone is turned.
 new ResizeObserver(fitPhoto).observe($('dialog-body'));
+
+/** On to a level from the one that just ended. The curtains stay shut behind the offer, and open on the new board. */
+async function offerNext(number: number) {
+  await dropCurtain();
+  offer(number);
+}
 
 function offer(number: number) {
   const picked: Boost[] = [];
@@ -442,7 +471,7 @@ async function settled() {
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
     const rang = run!.board.rang && run!.movesLeft > 0;
     await view.finale({ lines: rang ? ['An alarm', 'rang!'] : ['Out of', 'moves!'], stars: null });
-    ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => offer(number), undefined, true);
+    ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void offerNext(number));
     $('rescue').onclick = async (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
       if (id && (await shut(dialog))) giveMoves(id);
@@ -457,9 +486,9 @@ async function settled() {
   const last = number === LEVELS.length;
   const text = last ? 'That was the last level for now. More are on the way.' : run!.unlimited ? 'Beaten with unlimited moves.' : `${run!.movesLeft} ${run!.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
   const photo = photoHtml(number);
-  const onward = () => (last ? showMap() : offer(number + 1));
+  const onward = () => void (last ? leave() : offerNext(number + 1));
   const next = unlockedBy(number);
-  const meet = () => ask(meetHtml(next!, number + 1, last), last ? 'Back to the map' : `Meet ${next!.name}`, onward, undefined, !last);
+  const meet = () => ask(meetHtml(next!, number + 1, last), last ? 'Back to the map' : `Meet ${next!.name}`, onward);
   const ending = endingHtml(number);
   const who: Button = { label: 'Who’s next?', then: meet, leadsOn: true };
   const after: Button = ending ? { label: 'Continue', then: () => ask(ending, who.label, who.then, who, true), leadsOn: true } : who;
@@ -469,7 +498,7 @@ async function settled() {
     next ? after.then : onward,
     // The only way on from the end of a chapter is to meet the next girl.
     next && after,
-    !!next || !last,
+    !!next,
   );
 }
 
@@ -494,7 +523,7 @@ dialog.addEventListener('cancel', (e) => {
 $('back').addEventListener('click', async () => {
   await view.whenIdle();
   // The level may have just ended, and then its dialog leads on.
-  if (run!.status === 'playing') showMap();
+  if (run!.status === 'playing') void leave();
 });
 $('continue').addEventListener('click', resume);
 $('hint').addEventListener('click', () => view.showHint());
