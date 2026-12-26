@@ -1,12 +1,20 @@
-/* A pink café front. It is the same shop in light and dark themes. */
+/* Glass over a pink gradient, the same in light and dark themes. */
 :root {
   color-scheme: light;
-  --wall: #ff9fbf;
   --wine: #4a1030;
   --red: #e0284f;
   --cream: #fff4ec;
   --gold: #ffd34d;
-  --stripe: clamp(28px, 6vw, 56px);
+  /* What a picture stands on before it loads. */
+  --wall: #ff9fbf;
+  /* Paper that glows peach at the top, for pop-ups and the album. */
+  --paper: radial-gradient(120% 260px at 15% 0, #ffd9b0, #0000), radial-gradient(110% 300px at 90% 0, #ffc9e2, #0000), linear-gradient(#fff4ec, #fff4ec);
+  /* Glass, seen from the front: a bright rim, brighter where the light falls on it. */
+  --rim: inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 1.5px 1px rgb(255 255 255 / .95), inset 0 -1.5px 1px rgb(255 255 255 / .5), inset 0 0 14px rgb(255 255 255 / .35);
+  --lift: 0 8px 24px rgb(150 20 90 / .22), 0 1px 3px rgb(150 20 90 / .16);
+  --island: 52px;
+  /* The island and the space around it. */
+  --bar: calc(var(--island) + 14px + env(safe-area-inset-top, 0px));
 }
 * { box-sizing: border-box; min-width: 0; margin: 0; }
 html, body { height: 100%; }
@@ -15,7 +23,7 @@ html { touch-action: pan-x pan-y; }
 body {
   display: flex;
   flex-direction: column;
-  background: linear-gradient(var(--wall) 0 calc(100% - 44px), #d9668f calc(100% - 44px) calc(100% - 38px), #f3c3a5 calc(100% - 38px));
+  background: #ffa3cd;
   color: var(--wine);
   font: 500 16px/1.35 'Outfit Variable', system-ui, sans-serif;
   overflow-x: clip;
@@ -23,30 +31,69 @@ body {
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-header { position: relative; z-index: 6; flex: none; padding-top: env(safe-area-inset-top, 0px); text-align: center; background: linear-gradient(var(--wine) 0 0) top / 100% env(safe-area-inset-top, 0px) no-repeat; }
+/* The gradient behind everything. It never moves, so a phone draws it once. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    url('./backdrop.svg') 50% 100% / cover,
+    radial-gradient(90% 40% at 100% 0, rgb(202 214 255 / .75), #0000),
+    radial-gradient(80% 34% at 0 30%, rgb(255 205 165 / .6), #0000),
+    linear-gradient(#ff72bd, #ff9fcf 42%, #ffc4dc 74%, #ffd9cf);
+}
+
+/* Glass islands: the bar at the top of the page, and the one at the top of the album. */
+header, .bar {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  width: min(560px, 100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  margin: calc(8px + env(safe-area-inset-top, 0px)) auto 6px;
+  border-radius: 26px;
+  box-shadow: var(--lift);
+}
+/* The glass itself, over the blur. */
+:is(header, .bar)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  /* Without anything moving behind it, glass needs no blur, which is slow on a phone. */
+  background: linear-gradient(rgb(255 255 255 / .8), rgb(255 235 245 / .68));
+  box-shadow: var(--rim);
+}
+/* The levels and the photos scroll behind it, and only then does it blur them. Never while pop-ups or curtains move, which would blur it again for every frame. */
+body[data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::after, body:not(:has(#viewer[open])) .bar::after { background: linear-gradient(rgb(255 255 255 / .52), rgb(255 235 245 / .34)); }
+/* The blur reaches past the glass and is cut to its shape, because Chrome leaves what is near the edge of a blur sharp. */
+body[data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::before, body:not(:has(#viewer[open])) .bar::before {
+  content: '';
+  position: absolute;
+  inset: -30px;
+  z-index: -1;
+  clip-path: inset(30px round 26px);
+  -webkit-backdrop-filter: blur(12px) saturate(1.7);
+  backdrop-filter: blur(12px) saturate(1.7);
+  pointer-events: none;
+}
+header { height: var(--island); text-align: center; }
 h1 {
-  background: var(--wine);
+  display: grid;
+  place-content: center;
+  height: 100%;
   /* The gear sits in the space at the side. */
-  padding: 8px 52px 9px;
+  padding: 0 52px;
   white-space: nowrap;
   overflow: hidden;
-  color: var(--gold);
-  font: 400 clamp(23px, 6.4vw, 40px)/1.1 Shrikhand, Georgia, serif;
+  font: 400 clamp(23px, 6.4vw, 32px)/1.2 Shrikhand, Georgia, serif;
 }
-#gear { position: absolute; top: env(safe-area-inset-top, 0px); right: max(6px, env(safe-area-inset-right, 0px)); display: grid; place-items: center; width: 44px; height: calc(clamp(23px, 6.4vw, 40px) * 1.1 + 17px); padding: 0; background: none; }
-#gear svg { width: 28px; height: 28px; fill: var(--gold); }
-#gear:focus-visible { outline-color: var(--gold); outline-offset: -4px; }
-/* The awning: stripes ending in scallops. */
-header::after {
-  content: '';
-  display: block;
-  height: clamp(26px, 5vh, 46px);
-  margin-bottom: -10px;
-  background: repeating-linear-gradient(90deg, var(--red) 0 var(--stripe), var(--cream) 0 calc(var(--stripe) * 2));
-  --r: calc(var(--stripe) / 2);
-  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--r)) no-repeat, radial-gradient(circle at 50% 0, #000 calc(var(--r) - .5px), #0000 var(--r)) 0 100% / var(--stripe) var(--r) repeat-x;
-  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--r)) no-repeat, radial-gradient(circle at 50% 0, #000 calc(var(--r) - .5px), #0000 var(--r)) 0 100% / var(--stripe) var(--r) repeat-x;
-}
+#title, .bar h2 { background: linear-gradient(100deg, #d3127a, #7a0f4c 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#title { padding: 0 6px; }
+#gear { position: absolute; top: calc(50% - 22px); right: 5px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
+#gear svg { width: 26px; height: 26px; fill: var(--wine); }
+:is(#gear, .bar button):focus-visible { outline-offset: -4px; }
 main {
   flex: 1;
   min-height: 0;
@@ -56,13 +103,13 @@ main {
   width: 100%;
   max-width: 640px;
   margin: 0 auto;
-  padding: 18px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 12px calc(12px + env(safe-area-inset-bottom, 0px));
 }
 body[data-screen=loading] :is(main, #map, #gear), body[data-screen=map] main, body[data-screen=game] #map { display: none; }
 #loading { flex: 1; display: grid; place-items: center; padding: 24px; text-align: center; font-weight: 700; }
 body:not([data-screen=loading]) #loading { display: none; }
 
-#till { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding-inline: 4px; }
+#till { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 10px 12px 10px 16px; border-radius: 26px; background: linear-gradient(rgb(255 255 255 / .62), rgb(255 255 255 / .36)); box-shadow: var(--rim), var(--lift); }
 #level { grid-column: 1; font: 400 20px/1.1 Shrikhand, Georgia, serif; white-space: nowrap; }
 #till p { grid-area: 2 / 1; display: flex; align-items: baseline; gap: 6px; font-size: 14px; white-space: nowrap; }
 #moves { min-width: 2ch; font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -83,27 +130,28 @@ body:not([data-screen=loading]) #loading { display: none; }
 .goals b { font-weight: 800; font-variant-numeric: tabular-nums; }
 .goals .done b { color: #0b6b3a; }
 
-#map { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+/* It reaches up behind the glass. */
+#map { flex: 1; min-height: 0; overflow-y: auto; margin-top: calc(-1 * var(--bar)); scroll-padding-top: var(--bar); padding: calc(var(--bar) + 14px) 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
 #progress { text-align: center; font-size: 18px; font-weight: 700; }
 #path ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 400px; margin: 4px auto 0; padding: 0; list-style: none; }
 #path h2 { margin-top: 24px; text-align: center; font: 400 28px/1.1 Shrikhand, Georgia, serif; }
 #path small { display: block; margin-top: 6px; font: 700 16px/1.2 'Outfit Variable', system-ui, sans-serif; }
 #path li { position: relative; grid-area: var(--r3) / var(--c3); display: grid; place-items: center; aspect-ratio: 1; --turn: var(--t3); }
 /* The dotted path to the next level. */
-#path li:not(:last-child)::before { content: ''; position: absolute; top: calc(50% - 4px); left: 50%; width: 100%; height: 8px; background: radial-gradient(circle, var(--cream) 3.5px, #0000 4px) 0 0 / 16px 8px; transform-origin: 0 50%; transform: rotate(var(--turn)); }
-#path button { position: relative; width: 68px; height: 68px; padding: 0; border: 5px solid var(--cream); border-radius: 50%; background: var(--red); font: 400 26px/1 Shrikhand, Georgia, serif; box-shadow: 0 5px 0 #c9557f; }
-#path .locked button { background: #d9668f; opacity: 1; color: #ffe3ec; cursor: default; }
-#path .next button { width: 82px; height: 82px; background: var(--gold); color: var(--wine); font-size: 32px; }
-#path .last button { width: 88px; height: 88px; border-color: var(--gold); font-size: 34px; }
+#path li:not(:last-child)::before { content: ''; position: absolute; top: calc(50% - 4px); left: 50%; width: 100%; height: 8px; background: radial-gradient(circle, rgb(170 20 100 / .42) 3px, #0000 3.5px) 0 0 / 16px 8px; transform-origin: 0 50%; transform: rotate(var(--turn)); }
+#path button { position: relative; width: 68px; height: 68px; padding: 0; border: 4px solid #fff; border-radius: 50%; background: linear-gradient(#ff5a8a, var(--red)); font: 400 26px/1 Shrikhand, Georgia, serif; box-shadow: var(--lift); }
+#path .locked button { border: 0; background: linear-gradient(#ffeaf4, #ffd0e5); box-shadow: var(--rim), var(--lift); opacity: 1; color: #8d2560; cursor: default; }
+#path .next button { width: 82px; height: 82px; background: linear-gradient(#ffe68a, #ffc72e); color: var(--wine); font-size: 32px; }
+#path .last button { width: 88px; height: 88px; border: 4px solid var(--gold); font-size: 34px; }
 #path .stars { position: absolute; bottom: calc(50% - 54px); }
 .stars { display: flex; justify-content: center; gap: 2px; }
 .stars i { width: 20px; height: 20px; }
 .stars svg { display: block; fill: #fff4ec; stroke: var(--wine); stroke-width: 2; stroke-linejoin: round; }
 .stars .on svg { fill: var(--gold); }
 
-/* Velvet curtains, hung behind the awning, for going in and out of a level. */
+/* Velvet curtains, hung behind the glass island, for going in and out of a level. */
 #curtain { position: fixed; inset: 0; z-index: 5; overflow: hidden; }
-/* On the way to a picture, which has no awning. */
+/* On the way to a picture, which has no island. */
 #curtain.front { z-index: 20; }
 #curtain i {
   position: absolute; inset: 0 auto 0 0; width: calc(50% + 1px); transform-origin: 0 50%; will-change: transform;
@@ -117,7 +165,7 @@ body:not([data-screen=loading]) #loading { display: none; }
 #curtain i + i { inset: 0 0 0 auto; transform-origin: 100% 50%; }
 
 dialog[open] { display: flex; flex-direction: column; }
-dialog { width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 30px 26px 26px; border: 0; border-radius: 26px; box-shadow: 0 10px 32px rgb(40 6 24 / .5); background: var(--cream); color: var(--wine); text-align: center; }
+dialog { width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 30px 26px 26px; border: 0; border-radius: 26px; box-shadow: 0 10px 32px rgb(40 6 24 / .5); background: var(--paper); color: var(--wine); text-align: center; }
 dialog::backdrop { background: rgb(74 16 48 / .6); }
 /* The main pop-up dims the page with this instead of its backdrop, so the page stays dim from one pop-up to the next. */
 #dialog::backdrop { background: none; }
@@ -149,15 +197,16 @@ dialog > button { flex: none; width: 100%; white-space: normal; }
 .gold b { font-weight: 800; }
 .coin { width: 1.25em; height: 1.25em; }
 /* Stays in view while the levels scroll behind it. */
-#continue { position: sticky; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: block; width: min(320px, 100%); min-height: 56px; margin: 20px auto 0; border: 4px solid var(--cream); border-radius: 18px; background: var(--red); font-size: 20px; box-shadow: 0 5px 0 #c9557f; }
+#continue { position: sticky; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: block; width: min(320px, 100%); min-height: 56px; margin: 20px auto 0; border: 3px solid #fff; border-radius: 30px; background: linear-gradient(#f5406a, #d81f49); font-size: 20px; box-shadow: var(--lift); }
 #purse { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 10px; font-size: 22px; }
+:is(#purse, #till) button { border-radius: 22px; }
 
 #tray { display: grid; grid-template-columns: repeat(5, minmax(0, 64px)); justify-content: center; gap: 8px; padding-top: 8px; }
 /* The boosts to start a level with look like the power-ups to use in one. */
 .starters { display: flex; justify-content: center; gap: 14px; margin-top: 8px; padding-bottom: 5px; }
 #boosts .starters button:not([aria-pressed=true]) { background: #fff; box-shadow: 0 0 0 2px #f3c3a5, 0 5px 0 #f3c3a5; }
 .starters button { width: 64px; }
-:is(#tray, .starters) button { position: relative; height: 54px; padding: 0; background: var(--cream); border-radius: 14px; box-shadow: 0 3px 0 #c9557f; }
+:is(#tray, .starters) button { position: relative; height: 54px; padding: 0; background: linear-gradient(rgb(255 255 255 / .85), rgb(255 255 255 / .55)); border-radius: 18px; box-shadow: var(--rim), var(--lift); }
 :is(#tray, .starters) i svg { display: block; width: 46px; height: 46px; margin: auto; }
 :is(#tray, .starters) [aria-pressed=true] { background: var(--gold); outline: 3px solid var(--wine); }
 .count { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--wine); color: #fff; font-size: 14px; font-weight: 800; line-height: 22px; }
@@ -203,21 +252,20 @@ button {
   white-space: nowrap;
   cursor: pointer;
 }
-#hint { background: var(--cream); color: var(--wine); }
+#hint { background: rgb(255 255 255 / .85); color: var(--wine); }
 button:active { transform: translateY(2px); }
 button:disabled { opacity: .5; }
 :focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
 #stage { position: relative; min-height: 0; }
 #board { position: absolute; inset: 0; display: grid; place-items: center; outline: none; }
-#board canvas { display: block; border-radius: 4%; box-shadow: 0 0 0 5px var(--cream), 0 10px 0 5px #c9557f; cursor: pointer; }
-#board:focus-visible canvas { box-shadow: 0 0 0 5px var(--gold), 0 10px 0 5px #c9557f; }
+#board canvas { display: block; border-radius: 4%; box-shadow: 0 0 0 1px rgb(255 255 255 / .8), 0 0 0 5px rgb(255 255 255 / .5), 0 0 0 6px rgb(255 255 255 / .85), 0 12px 30px 4px rgb(150 20 90 / .32); cursor: pointer; }
+#board:focus-visible canvas { box-shadow: 0 0 0 5px var(--gold), 0 12px 30px 4px rgb(150 20 90 / .32); }
 /* Always two lines high, so the board keeps its size whatever it says. */
 #message { height: calc(2.7em + 6px); padding-top: 6px; overflow: hidden; text-align: center; font-weight: 700; text-wrap: balance; }
 
 /* For a small screen or large text: the goals get a row beside the moves, and everything round the board gets smaller. */
-body.compact[data-screen=game] { background: var(--wall); }
-.compact main { grid-template-rows: auto minmax(180px, 1fr) auto auto; gap: 6px; padding-top: 14px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
-.compact #till { grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; }
+.compact main { grid-template-rows: auto minmax(180px, 1fr) auto auto; gap: 8px; padding-top: 4px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+.compact #till { grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; padding: 6px 8px 6px 14px; border-radius: 22px; }
 .compact #level { font-size: 17px; }
 .compact #meter { margin-top: 0; }
 .compact #till div { grid-area: 1 / 2; grid-auto-flow: column; justify-content: end; }
@@ -244,7 +292,7 @@ body.compact[data-screen=game] { background: var(--wall); }
   #tray { grid-area: 3 / 1; grid-template-columns: repeat(3, 64px); gap: 12px; padding: 0; }
   #stage { grid-area: 1 / 2 / -1 / 3; height: 100%; }
   #message { grid-area: 4 / 1; }
-  #till { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 24px; border-radius: 20px; background: var(--cream); }
+  #till { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 24px; }
   #till > * { grid-area: auto !important; }
   #level { font-size: 30px; }
   #moves { font-size: 56px; }
@@ -260,14 +308,14 @@ body.compact[data-screen=game] { background: var(--wall); }
 }
 /* A phone on its side: the board takes the full height, with the score beside it. */
 @media (min-width: 560px) and (max-height: 479px) {
-  body { background: var(--wall); }
-  header::after { height: 16px; }
-  h1 { padding-block: 4px; font-size: 20px; }
-  #gear { height: 30px; min-height: 0; }
+  :root { --island: 36px; }
+  header { margin-bottom: 2px; }
+  h1 { font-size: 20px; }
+  #gear { top: 0; height: 36px; min-height: 0; }
   #gear svg { width: 24px; height: 24px; }
   /* The bar is thin here, so the button reaches past it to stay easy to tap. */
   #gear::after { content: ''; position: absolute; inset: 0 0 -14px; }
-  main { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) 250px; gap: 8px 20px; padding-top: 12px; padding-bottom: 14px; }
+  main { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) 250px; gap: 8px 20px; padding-top: 6px; padding-bottom: 14px; }
   #stage { grid-area: 1 / 1 / 4 / 2; }
   #till { grid-area: 1 / 2; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 10px; }
   #level { grid-area: 1 / 1; }
@@ -301,9 +349,6 @@ body.compact[data-screen=game] { background: var(--wall); }
   .boosts button { grid-template-columns: auto minmax(0, 1fr); justify-items: start; column-gap: 8px; text-align: left; }
   .boosts i { grid-row: 1 / 3; }
   .boosts i svg { width: 40px; height: 40px; }
-}
-@media (max-width: 899px) and (max-height: 700px) {
-  body { background: var(--wall); }
 }
 @media (min-width: 640px) {
   #path ol { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 760px; }
@@ -345,14 +390,12 @@ dialog.full {
   width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0;
   padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
 }
-/* The bar at the top of the album looks like the one on the map. */
 #albums { padding: 0; }
-.bar { flex: none; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; min-height: 56px; padding: env(safe-area-inset-top, 0px) calc(4px + env(safe-area-inset-right, 0px)) 0 calc(4px + env(safe-area-inset-left, 0px)); background: var(--wine); color: var(--gold); }
-.bar h2 { padding: 6px 0; font: 400 26px/1.15 Shrikhand, Georgia, serif; overflow-wrap: anywhere; }
-.bar button { display: grid; place-items: center; width: 48px; height: 48px; min-height: 0; padding: 0; background: none; color: inherit; }
+.bar { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; min-height: var(--island); padding: 0 3px; }
+.bar h2 { padding: 4px 0; font: 400 26px/1.15 Shrikhand, Georgia, serif; overflow-wrap: anywhere; }
+.bar button { display: grid; place-items: center; width: 46px; height: 46px; min-height: 0; padding: 0; border-radius: 50%; background: none; color: inherit; }
 .bar svg { width: 30px; height: 30px; }
-.bar button:focus-visible { outline-color: var(--gold); outline-offset: -4px; }
-#album { flex: 1; min-height: 0; overflow-y: auto; padding: 16px calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); }
+#album { flex: 1; min-height: 0; overflow-y: auto; margin-top: calc(-1 * var(--bar)); scroll-padding-top: var(--bar); padding: calc(var(--bar) + 10px) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); }
 #album ul { max-width: 900px; margin: 0 auto; }
 .girls { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; padding: 0; list-style: none; }
 .girls button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; width: 100%; min-height: 0; padding: 6px 6px 10px; border-radius: 12px; background: #fff; color: var(--wine); box-shadow: 0 3px 0 #f3c3a5; text-align: left; white-space: normal; }
@@ -363,7 +406,7 @@ dialog.full {
 .secret i { background: none; color: inherit; }
 .secret span { display: block; padding: 0 4px; line-height: 1.25; text-wrap: balance; }
 .full > button { max-width: 420px; margin-inline: auto; }
-.video { background: var(--wine); color: #fff; }
+.video { background: linear-gradient(#8a1a5c, var(--wine) 70%); color: #fff; }
 .video :focus-visible { outline-color: var(--gold); }
 .video > div { flex: 1; display: grid; place-content: center; justify-items: center; gap: 12px; font-size: 18px; }
 .video h2 { font: 400 32px/1.1 Shrikhand, Georgia, serif; }
@@ -385,7 +428,7 @@ dialog.story { padding: 0; background: var(--cream); overflow: hidden; }
 /* The ending has little to say, so its picture gets the room. */
 .scene.ending { flex: 1 1 0; }
 .ending + .sheet { flex: none; }
-.sheet { position: relative; flex: 1 1 auto; display: grid; align-content: safe center; gap: 10px; min-height: 0; margin-top: -18px; padding: 14px 16px 10px; border-radius: 20px 20px 0 0; background: var(--cream); overflow-y: auto; }
+.sheet { position: relative; flex: 1 1 auto; display: grid; align-content: safe center; gap: 10px; min-height: 0; margin-top: -18px; padding: 14px 16px 10px; border-radius: 26px 26px 0 0; background: var(--paper); overflow-y: auto; }
 .sheet > * { width: 100%; max-width: 440px; margin-inline: auto; }
 .caption { font-size: 17px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
 .task { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }

@@ -31,8 +31,6 @@ const HUB_SIZE = 0.64;
 const TIMER_SIZE = 0.42;
 /** Squares move less than the pieces on them. */
 const TILE_GIVE = 0.4;
-/** The café wall behind the board, seen through its gaps. */
-const HOLE_COLOR = 0xff9fbf;
 /** How much of the tray shows between a gap and the squares beside it. */
 const GAP_RIM = 8;
 /** How long a piece of a new board takes to fall and settle. */
@@ -152,6 +150,8 @@ export class BoardView {
     this.tweens = new Tweens(this.app.ticker);
     this.effects = new Effects(this.app.ticker, this.tweens, () => this.motion.matches);
 
+    // The gaps are cut right through, so the page shows behind the board.
+    this.holes.blendMode = 'erase';
     const tray = new Graphics().roundRect(-PAD, -PAD, SPAN, SPAN, 34).fill(0x4a1030);
     for (let cell = 0; cell < COLS * ROWS; cell++) {
       const dark = (rowOf(cell) + colOf(cell)) % 2;
@@ -335,7 +335,7 @@ export class BoardView {
         };
         const [left, right] = [col * CELL - edge(0, -1), (col + 1) * CELL + edge(0, 1)];
         const [top, bottom] = [row * CELL - edge(-1, 0), (row + 1) * CELL + edge(1, 0)];
-        this.holes.rect(left, top, right - left, bottom - top).fill(HOLE_COLOR);
+        this.holes.rect(left, top, right - left, bottom - top).fill(0xffffff);
       } else if (gaps.includes(true)) this.mask.rect(colOf(cell) * CELL, rowOf(cell) * CELL, CELL, CELL).fill(0xffffff);
     }
   }
