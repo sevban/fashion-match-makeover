@@ -46,10 +46,43 @@ view.sounds.muted = save.muted;
 
 let messageTimer = 0;
 function say(text: string) {
-  $('message').textContent = text;
+  tell(text);
   clearTimeout(messageTimer);
-  if (!aiming) messageTimer = window.setTimeout(() => ($('message').textContent = run?.level.tip ?? TIP), 4000);
+  if (!aiming) messageTimer = window.setTimeout(() => tell(run?.level.tip ?? TIP), 4000);
 }
+
+/** The line under the board has a fixed height, so a long message can't change the size of the board. */
+function tell(text: string) {
+  $('tip').textContent = text;
+  shrink('tip');
+}
+
+/** Makes text smaller until it fits the box around it, for phones set to larger text. */
+function shrink(id: string) {
+  const text = $(id);
+  const box = text.parentElement!;
+  for (let size = 100; size >= 40; size -= 5) {
+    text.style.fontSize = `${size}%`;
+    if (box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth) return;
+  }
+}
+
+const BESIDE = matchMedia('(min-width: 900px) and (min-height: 480px), (min-width: 560px) and (max-height: 479px)');
+/**
+ * Picks the layout of a level: the compact one if the usual one leaves no room for a board as wide as the screen.
+ * It runs only when a level opens or the screen changes, so the board keeps its size while you play.
+ */
+function arrange() {
+  shrink('title');
+  if (document.body.dataset.screen !== 'game') return;
+  document.body.classList.remove('compact');
+  const stage = $('stage');
+  const main = stage.parentElement!;
+  if (!BESIDE.matches && (stage.clientHeight < stage.clientWidth || main.scrollHeight > main.clientHeight)) document.body.classList.add('compact');
+  shrink('tip');
+}
+window.addEventListener('resize', arrange);
+void document.fonts.ready.then(arrange);
 
 function showMoves() {
   $('moves').innerHTML = run!.unlimited ? '<span aria-label="Unlimited">∞</span>' : String(run!.movesLeft);
@@ -82,12 +115,13 @@ function showMap() {
 function showGame() {
   document.body.dataset.screen = 'game';
   $('level').textContent = `Level ${run!.number}`;
-  $('message').textContent = run!.level.tip ?? TIP;
+  tell(run!.level.tip ?? TIP);
   shown = run!.done.slice();
   aiming = null;
   showTray();
   showMoves();
   showGoals();
+  arrange();
   return view.show(run!.board);
 }
 

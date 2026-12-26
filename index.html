@@ -8,7 +8,7 @@
 </head>
 <body data-screen="loading">
 <header>
-  <h1>Match 3 Dating</h1>
+  <h1><span id="title">Match 3 Dating</span></h1>
   <button id="gear" type="button" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.3 4.6L10.5 1.3L13.5 1.3L13.7 4.6L16.0 5.6L18.5 3.4L20.6 5.5L18.4 8.0L19.4 10.3L22.7 10.5L22.7 13.5L19.4 13.7L18.4 16.0L20.6 18.5L18.5 20.6L16.0 18.4L13.7 19.4L13.5 22.7L10.5 22.7L10.3 19.4L8.0 18.4L5.5 20.6L3.4 18.5L5.6 16.0L4.6 13.7L1.3 13.5L1.3 10.5L4.6 10.3L5.6 8.0L3.4 5.5L5.5 3.4L8.0 5.6zM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2z"/></svg></button>
 </header>
 <p id="loading">Setting the table…</p>
@@ -31,7 +31,7 @@
     <div id="board" tabindex="0" role="application" aria-label="Game board. Move with the arrow keys, press Enter to pick up an item, then an arrow key to swap it. Press Enter twice on a special piece to set it off."></div>
   </div>
   <div id="tray" role="group" aria-label="Power-ups"></div>
-  <p id="message" role="status">Swap to match three. Tap special pieces.</p>
+  <p id="message" role="status"><span id="tip">Swap to match three. Tap special pieces.</span></p>
 </main>
 <dialog id="dialog" aria-labelledby="dialog-body">
   <div id="dialog-body"></div>

@@ -24,7 +24,10 @@ body {
 header { position: relative; flex: none; padding-top: env(safe-area-inset-top, 0px); text-align: center; background: linear-gradient(var(--wine) 0 0) top / 100% env(safe-area-inset-top, 0px) no-repeat; }
 h1 {
   background: var(--wine);
-  padding: 8px 16px 9px;
+  /* The gear sits in the space at the side. */
+  padding: 8px 52px 9px;
+  white-space: nowrap;
+  overflow: hidden;
   color: var(--gold);
   font: 400 clamp(23px, 6.4vw, 40px)/1.1 Shrikhand, Georgia, serif;
 }
@@ -60,13 +63,14 @@ body:not([data-screen=loading]) #loading { display: none; }
 #till { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding-inline: 4px; }
 #level { grid-column: 1; font: 400 20px/1.1 Shrikhand, Georgia, serif; white-space: nowrap; }
 #till p { grid-area: 2 / 1; display: flex; align-items: baseline; gap: 6px; font-size: 14px; white-space: nowrap; }
-#moves { font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+#moves { min-width: 2ch; font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .few #moves { color: #b3002d; }
 #till #goals { grid-area: 1 / 2 / 3 / 3; }
 #till div { grid-area: 1 / 3 / 3 / 4; display: grid; gap: 6px; }
 .goals { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; padding: 0; list-style: none; }
 .goals li { display: grid; justify-items: center; font-size: 18px; line-height: 1; }
 .goals svg { display: block; width: 44px; height: 44px; }
+#till .goals b { min-width: 2ch; height: 1em; text-align: center; }
 .goals b { font-weight: 800; font-variant-numeric: tabular-nums; }
 .goals .done b { color: #0b6b3a; }
 
@@ -154,7 +158,25 @@ button:disabled { opacity: .5; }
 #board { position: absolute; inset: 0; display: grid; place-items: center; outline: none; }
 #board canvas { display: block; border-radius: 4%; box-shadow: 0 0 0 5px var(--cream), 0 10px 0 5px #c9557f; cursor: pointer; }
 #board:focus-visible canvas { box-shadow: 0 0 0 5px var(--gold), 0 10px 0 5px #c9557f; }
-#message { padding-top: 10px; text-align: center; font-weight: 700; min-height: 1.35em; }
+/* Always two lines high, so the board keeps its size whatever it says. */
+#message { height: calc(2.7em + 6px); padding-top: 6px; overflow: hidden; text-align: center; font-weight: 700; text-wrap: balance; }
+
+/* For a small screen or large text: the goals get a row beside the moves, and everything round the board gets smaller. */
+body.compact[data-screen=game] { background: var(--wall); }
+.compact main { grid-template-rows: auto minmax(180px, 1fr) auto auto; gap: 6px; padding-top: 14px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+.compact #till { grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; }
+.compact #level { font-size: 17px; }
+.compact #till div { grid-area: 1 / 2; grid-auto-flow: column; justify-content: end; }
+.compact #till button { padding: 0 10px; min-height: 40px; font-size: 14px; }
+.compact #till p { grid-area: 2 / 1; flex-direction: column; align-items: start; gap: 0; font-size: 12px; }
+.compact #moves { font-size: 26px; }
+.compact #till #goals { grid-area: 2 / 2; flex-wrap: nowrap; justify-content: end; gap: 4px; }
+.compact #goals li { flex: 0 1 48px; font-size: 16px; }
+.compact #goals svg { width: min(38px, 100%); height: 38px; }
+.compact #tray { padding-top: 4px; }
+.compact #tray button { height: 46px; }
+.compact #tray i svg { width: 38px; height: 38px; }
+.compact #message { font-size: 14px; padding-top: 4px; height: calc(2.7em + 4px); }
 
 @media (min-width: 900px) and (min-height: 480px) {
   main {
@@ -176,13 +198,13 @@ button:disabled { opacity: .5; }
   #goals svg { width: 56px; height: 56px; }
   #goals li { font-size: 22px; }
   #hint { background: var(--gold); }
-  #message { padding: 0; text-align: left; font-size: 20px; line-height: 1.25; min-height: 2.5em; }
+  #message { height: auto; min-height: 2.5em; padding: 0; text-align: left; font-size: 20px; line-height: 1.25; }
 }
 /* A phone on its side: the board takes the full height, with the score beside it. */
 @media (min-width: 560px) and (max-height: 479px) {
   body { background: var(--wall); }
   header::after { height: 16px; }
-  h1 { padding: 4px 16px; font-size: 20px; }
+  h1 { padding-block: 4px; font-size: 20px; }
   #gear { height: 30px; min-height: 0; }
   #gear svg { width: 24px; height: 24px; }
   /* The bar is thin here, so the button reaches past it to stay easy to tap. */
