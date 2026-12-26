@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <path id="h" d="M0 44C-60 4-52-44-24-44C-10-44-2-34 0-24C2-34 10-44 24-44C52-44 60 4 0 44z"/>
+    <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="deep" x2="0" y2="1"><stop stop-color="#ff4fa8" stop-opacity=".13"/><stop offset="1" stop-color="#ff4fa8" stop-opacity=".02"/></linearGradient>
+  </defs>
+  <g fill="url(#fade)">
+    <circle cx="250" cy="800" r="170"/><circle cx="470" cy="860" r="150"/><circle cx="690" cy="790" r="180"/><circle cx="60" cy="850" r="150"/><circle cx="880" cy="850" r="150"/>
+  </g>
+  <g fill="url(#deep)">
+    <use href="#h" transform="translate(330 690) rotate(-14) scale(1.9)"/>
+    <use href="#h" transform="translate(600 770) rotate(12) scale(2.3)"/>
+    <use href="#h" transform="translate(590 330) rotate(14) scale(1.15)"/>
+    <use href="#h" transform="translate(120 500) rotate(-12) scale(1.8)"/>
+    <use href="#h" transform="translate(800 480) rotate(14) scale(1.9)"/>
+  </g>
+  <g fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="5">
+    <use href="#h" transform="translate(618 560) rotate(18) scale(.38)"/>
+    <use href="#h" transform="translate(730 220) rotate(-14) scale(.4)"/>
+  </g>
+</svg>

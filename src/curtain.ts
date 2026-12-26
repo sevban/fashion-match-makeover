@@ -31,7 +31,7 @@ export async function drawn() {
   for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
 }
 
-/** Draws the curtains together from both sides. Whatever is slow to load belongs behind them. `inFront` of the awning too, to cover the whole screen. */
+/** Draws the curtains together from both sides. Whatever is slow to load belongs behind them. `inFront` of the glass island too, to cover the whole screen. */
 export function close(onMove = () => {}, inFront = false): Promise<void> {
   return move(async () => {
     if (shut) return;
