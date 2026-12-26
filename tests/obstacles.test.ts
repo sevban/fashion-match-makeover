@@ -4,7 +4,7 @@ import { Run } from '../src/core/level';
 import { LEVELS } from '../src/core/levels';
 import { findMatches, findMoves } from '../src/core/matches';
 import { seeded } from '../src/core/rng';
-import { WALL, COLS, ROWS, cellAt, isFixed, type Special } from '../src/core/types';
+import { IVY, WALL, COLS, ROWS, cellAt, isFixed, type Special } from '../src/core/types';
 
 const SPECIAL: Record<string, Special> = { '-': 'row', '#': 'firework', '*': 'ball', w: 'wings' };
 
@@ -136,7 +136,7 @@ describe('levels with obstacles', () => {
     expect(withLayout[0][0]).toBe(4);
     for (const [, level] of withLayout) {
       expect(level.layout!.map((row) => row.length)).toEqual(Array(ROWS).fill(COLS));
-      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g };
+      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g };
       for (const g of level.goals) if (g.type === 'clear') expect(level.layout!.join('').match(marks[g.obstacle])).toHaveLength(g.count);
     }
   });
@@ -158,9 +158,14 @@ describe('levels with obstacles', () => {
         where.set(ia, m.b).set(ib, m.a);
         for (const step of turn.steps) {
           for (const c of [...step.clears, ...step.delivered]) where.delete(c.id);
-          for (const b of step.breaks) if (b.type === 'wall' && !b.left) where.delete(b.id!);
+          for (const b of step.breaks) if ((b.type === 'wall' || b.type === 'ivy') && !b.left) where.delete(b.id!);
           for (const c of step.created) where.set(c.piece.id, c.cell);
           for (const f of [...step.slides, ...step.falls]) where.set(f.id, f.to);
+          for (const g of step.grown) {
+            where.delete(g.id);
+            where.set(g.piece.id, g.cell);
+            start.set(g.piece.id, g.cell);
+          }
           for (const s of step.spawns) where.set(s.piece.id, s.to);
         }
         for (const s of turn.shuffle ?? []) where.set(s.id, s.to);
@@ -174,6 +179,7 @@ describe('levels with obstacles', () => {
         puddle: board.puddles.size,
         lock: board.grid.filter((p) => !isFixed(p!) && p!.layers).length,
         wall: board.grid.filter((p) => p!.kind === WALL).length,
+        ivy: board.grid.filter((p) => p!.kind === IVY).length,
         gift: board.grid.filter((p) => p!.gift).length,
       };
       level.goals.forEach((g, i) => g.type === 'clear' && expect(run.done[i] + left[g.obstacle]).toBe(g.count));

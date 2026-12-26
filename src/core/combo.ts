@@ -20,8 +20,8 @@ const WORDS = [
 /** How big a combo the turn was, from 0 to 3, or null when it was an ordinary move. */
 export function comboLevel({ steps, pair }: Turn): number | null {
   const cleared = steps.reduce((sum, step) => sum + step.clears.length, 0);
-  // A belt moving is not a cascade.
-  const links = steps.filter((step) => !step.slides?.length).length;
+  // A belt moving or ivy spreading is not a cascade.
+  const links = steps.filter((step) => !step.slides?.length && !step.grown?.length).length;
   const level = LEVELS.filter((l) => links >= l.steps || cleared >= l.clears).length - 1;
   // Two special pieces swapped together are always a big one, even when they clear little.
   if (pair) return Math.max(level, BIG_COMBO);

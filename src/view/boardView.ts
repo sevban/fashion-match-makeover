@@ -24,9 +24,10 @@ const HOLE_COLOR = 0xff9fbf;
 /** How much of the tray shows between a gap and the squares beside it. */
 const GAP_RIM = 8;
 const HINT_AFTER_MS = 7000;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae };
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463 };
 const HELD = {
   wall: 'Match beside a wall to knock it down.',
+  ivy: 'Match beside ivy to clear it, or it spreads.',
   gift: 'Match beside a gift box to unwrap it.',
   lock: 'Match this item where it is to open its lock.',
 };
@@ -354,7 +355,7 @@ export class BoardView {
     return this.tool !== 'switch' && this.board.grid[cell]!.special !== 'none';
   }
 
-  /** Walls, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
+  /** Walls, ivy, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
   private refuse(cell: number): boolean {
     const piece = this.board.grid[cell]!;
     const held = heldBy(piece);
@@ -467,6 +468,7 @@ export class BoardView {
 
   private async play(step: Step, swapCell: number) {
     if (step.slides.length) return this.carry(step.slides);
+    if (step.grown.length) return this.grow(step);
     if (step.transforms.length) {
       this.sounds.create();
       await Promise.all(
@@ -587,6 +589,29 @@ export class BoardView {
     );
   }
 
+  /** Ivy creeps out of the square beside it and covers an item. */
+  private async grow(step: Step) {
+    this.on.onStep(step);
+    await Promise.all(
+      step.grown.map(async ({ piece, cell, from, id }) => {
+        const taken = this.nodes.get(id)!;
+        this.nodes.delete(id);
+        this.leaving.add(taken);
+        const { sprite } = this.add(piece, cell);
+        const node = this.nodes.get(piece.id)!;
+        const [x, y] = [centerX(from), centerY(from)];
+        this.effects.burst(cell, BREAK_COLORS.ivy, 5);
+        await this.tweens.to(380, (t) => {
+          node.scale = 0.3 + 0.7 * t;
+          sprite.position.set(x + (centerX(cell) - x) * t, y + (centerY(cell) - y) * t);
+          taken.scale = 1 - t;
+        }, { ease: easeInOut });
+        this.leaving.delete(taken);
+        taken.sprite.destroy();
+      }),
+    );
+  }
+
   /** A bouquet swells with pride, then drops off the board. */
   private async handOver({ id, cell }: Step['delivered'][number]) {
     const node = this.nodes.get(id)!;
@@ -617,7 +642,7 @@ export class BoardView {
       return;
     }
     const node = this.nodes.get(id!)!;
-    const gone = type === 'wall' && !left;
+    const gone = (type === 'wall' || type === 'ivy') && !left;
     if (gone) this.nodes.delete(id!);
     await this.tweens.after(delay);
     this.effects.burst(cell, BREAK_COLORS[type], 10);

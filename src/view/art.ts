@@ -1,5 +1,5 @@
 import { Texture } from 'pixi.js';
-import { BOUQUET, WALL, KINDS, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
+import { BOUQUET, IVY, WALL, KINDS, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
 import { GOLD_EVERY } from '../core/portals';
 import { PUCKERED, RELAXED } from './lips';
 
@@ -141,6 +141,14 @@ const wallSvg = (layers: number) => {
     ${layers > 1 ? '' : `<path d="${crack}" stroke="#2a2540" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`}`;
 };
 
+/** Leaves that fill a square, over dark stems. */
+const IVY_ART = (() => {
+  const leaf = (x: number, y: number, size: number, turn: number, face: string) =>
+    `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})"><path d="M0 18C-6 14-20 16-20 6-20 0-15-2-13-3-17-9-13-16-7-14-5-20-2-23 0-25 2-23 5-20 7-14 13-16 17-9 13-3 15-2 20 0 20 6 20 16 6 14 0 18z" fill="${face}" stroke="#0c3b22" stroke-width="3.500" stroke-linejoin="round"/><path d="M0 14V-14M0 6l-11-4M0 6l11-4" stroke="#bff0a0" stroke-width="2.500" fill="none" stroke-linecap="round"/></g>`;
+  return `<rect x="1" y="1" width="98" height="98" rx="16" fill="#145232"/><path d="M4 22q30 12 44 34t48 24M20 98Q28 60 60 46T96 8" stroke="#7a5230" stroke-width="6" fill="none" stroke-linecap="round"/>
+    ${leaf(24, 27, 1.05, -24, '#2fa84f')}${leaf(76, 25, 1, 28, '#23913f')}${leaf(22, 74, 1, -150, '#23913f')}${leaf(77, 75, 1.05, 145, '#2fa84f')}${leaf(50, 51, 1.2, 6, '#45c463')}`;
+})();
+
 /** Fills a square, so it still shows round the item on top. */
 const PUDDLE = `<rect x="0" y="0" width="100" height="100" rx="22" fill="#2a8fd8"/><path d="M8 24Q8 7 26 7h48q19 0 19 18-5-9-22-9H30Q12 16 8 24z" fill="#a5e2ff"/>
   <path d="M92 74q0 19-19 19H29" stroke="#8ad4ff" stroke-width="5" stroke-linecap="round" fill="none"/>`;
@@ -191,6 +199,7 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
     lock: `<g transform="translate(-61 -53) scale(1.5)">${PADLOCK}</g>`,
     wall: wallSvg(2),
     gift: giftSvg('', 3),
+    ivy: IVY_ART,
   };
   return wrap(shadowed(alone[type]), px);
 }
@@ -277,7 +286,7 @@ const textures = new Map<string, Texture>();
 const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `${kind}-${special}`);
 
 export const textureFor = ({ kind, special, layers, gift }: Pick<Piece, 'kind' | 'special' | 'layers' | 'gift'>) =>
-  textures.get(kind === BOUQUET ? 'bouquet' : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
+  textures.get(kind === BOUQUET ? 'bouquet' : kind === IVY ? 'ivy' : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
 export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
 export const beltTexture = () => textures.get('belt')!;
@@ -330,6 +339,7 @@ export async function loadTextures() {
         [`portal-${pair}-${end}-rim`, wrap(portalRim(color, end === 'out'), TEXTURE_PX)],
       ]),
     ),
+    ['ivy', wrap(shadowed(IVY_ART), TEXTURE_PX)],
     ['wall-1', wrap(shadowed(wallSvg(1)), TEXTURE_PX)],
     ['wall-2', wrap(shadowed(wallSvg(2)), TEXTURE_PX)],
     ...KINDS.map((_, kind): [string, string] => [`${kind}-locked`, pieceSvg(kind, 'none', TEXTURE_PX, true)]),
