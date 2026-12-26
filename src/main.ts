@@ -122,7 +122,7 @@ function offer(number: number) {
   const hardest = number % CHAPTER === 0 ? '<p>The hardest level of the chapter.</p>' : '';
   ask(
     `<h2>Level ${number}</h2>${hardest}<ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>
-    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${(level.layout || level.portals) && level.tip ? `<p>${level.tip}</p>` : ''}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
+    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${(level.layout || level.portals || level.belts) && level.tip ? `<p>${level.tip}</p>` : ''}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
     'Play',
     () => play(number, picked),
   );

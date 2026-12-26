@@ -160,7 +160,7 @@ describe('levels with obstacles', () => {
           for (const c of [...step.clears, ...step.delivered]) where.delete(c.id);
           for (const b of step.breaks) if (b.type === 'wall' && !b.left) where.delete(b.id!);
           for (const c of step.created) where.set(c.piece.id, c.cell);
-          for (const f of step.falls) where.set(f.id, f.to);
+          for (const f of [...step.slides, ...step.falls]) where.set(f.id, f.to);
           for (const s of step.spawns) where.set(s.piece.id, s.to);
         }
         for (const s of turn.shuffle ?? []) where.set(s.id, s.to);

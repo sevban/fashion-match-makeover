@@ -74,6 +74,13 @@ the first time, and then shows a star. The next item it drops is an arrow, a fir
 From level 61, a level can ask for bouquets (`@` in its `layout`) to be delivered. A bouquet falls and swaps like an item, but
 never matches, and nothing can clear it. It is handed over when it reaches the last square of its route, marked with a golden step.
 
+## Sushi belts
+
+From level 76, a level can have belts (`belts` in the level, one arrow per square: `>`, `<`, `^` or `v`). After every move, once
+the board has settled, each belt carries its items one square along, and any matches that makes are cleared. The item at the end of
+a belt comes back at its start, and a belt can also go round in a loop. Locked items and bouquets ride along. Power-ups are not
+moves, so they leave the belts still. The rules are in `src/core/belts.ts`.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.

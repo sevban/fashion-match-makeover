@@ -1,3 +1,4 @@
+import { beltTurns, readBelts, type BeltMap } from './belts';
 import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
 import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
 import {
@@ -75,6 +76,10 @@ export class Board {
   private spent = new Set<number>();
   /** The squares items fall through, from the top down. These are the columns unless there are portals. */
   readonly routes: number[][];
+  /** The squares of each belt, in the order it carries items. */
+  readonly belts: number[][];
+  /** Which way each square of a belt points, for drawing it. */
+  readonly beltTurns: Map<number, number>;
   /** One, unless there are gaps. */
   readonly sections: number[][];
   /** Squares that are filled through a portal. */
@@ -84,7 +89,9 @@ export class Board {
   private taken = new Set<number>();
 
   /** `kinds` are the items in play. Fewer kinds make an easier board. */
-  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = [], portals: PortalMap = []) {
+  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = [], portals: PortalMap = [], belts: BeltMap = []) {
+    this.belts = readBelts(belts);
+    this.beltTurns = beltTurns(belts);
     this.portals = readPortals(portals);
     this.routes = routesThrough(this.portals, gapsIn(layout));
     this.golden = goldenIn(portals).map((cell, i) => ({ cell, left: saved?.golden?.[i] ?? GOLD_FIRST }));
@@ -147,7 +154,7 @@ export class Board {
     const combo = isCombo(this.grid, a, b);
     const pair = this.grid[a]!.special !== 'none' && this.grid[b]!.special !== 'none';
     [this.grid[a], this.grid[b]] = [this.grid[b], this.grid[a]];
-    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a], [a, b].filter((c) => this.grid[c]!.special !== 'none'))!, pair);
+    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a], [a, b].filter((c) => this.grid[c]!.special !== 'none'))!, { pair, belts: true });
   }
 
   /** Set off a special piece where it is. A disco ball used this way clears the commonest item. */
@@ -156,7 +163,7 @@ export class Board {
     if (!piece || piece.special === 'none') return { valid: false, steps: [], shuffle: null };
     const step = this.emptyStep(1);
     this.blow(step, [{ cell, delay: 0 }], new Set());
-    return this.settle(this.finish(step));
+    return this.settle(this.finish(step), { belts: true });
   }
 
   /** Clear one cell, whatever it holds. A special piece goes off. */
@@ -176,7 +183,7 @@ export class Board {
     const combo = isCombo(this.grid, a, b);
     const pair = this.grid[a]!.special !== 'none' && this.grid[b]!.special !== 'none';
     [this.grid[a], this.grid[b]] = [this.grid[b], this.grid[a]];
-    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a]), pair);
+    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a]), { pair });
   }
 
   /** Bring golden portals a move closer. One that was used in this move starts from the top. */
@@ -200,10 +207,17 @@ export class Board {
     }
   }
 
-  /** Play out every cascade after the first step. */
-  private settle(first: Step | null, pair = false): Turn {
+  /** Play out every cascade after the first step. Belts run once it is quiet, unless a power-up made the move, and can start more. */
+  private settle(first: Step | null, { pair = false, belts = false } = {}): Turn {
     const steps = first ? [first] : [];
-    for (let step; (step = this.deliverStep(steps.length + 1) ?? this.echoStep(steps.length + 1) ?? this.matchStep(steps.length + 1)); ) steps.push(step);
+    const cascade = () => {
+      for (let step; (step = this.deliverStep(steps.length + 1) ?? this.echoStep(steps.length + 1) ?? this.matchStep(steps.length + 1)); ) steps.push(step);
+    };
+    cascade();
+    if (belts && this.belts.length) {
+      steps.push(this.beltStep(steps.length + 1));
+      cascade();
+    }
     this.score += steps.reduce((sum, s) => sum + s.points, 0);
 
     const stuck = this.stuck();
@@ -277,7 +291,20 @@ export class Board {
 
   private emptyStep(chain: number): Step {
     this.taken.clear();
-    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [], delivered: [], gifts: [], sent: 0 };
+    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [], slides: [], delivered: [], gifts: [], sent: 0 };
+  }
+
+  private beltStep(chain: number): Step {
+    const step = this.emptyStep(chain);
+    for (const belt of this.belts) {
+      const items = belt.map((cell) => this.grid[cell]!);
+      for (const [i, item] of items.entries()) {
+        const to = belt[(i + 1) % belt.length];
+        this.grid[to] = item;
+        step.slides.push({ id: item.id, from: belt[i], to });
+      }
+    }
+    return step;
   }
 
   /** Hand over the bouquets that have nowhere further to fall. */

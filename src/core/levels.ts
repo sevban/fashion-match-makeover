@@ -3,6 +3,7 @@ import { chapter2 } from './chapters/chapter2';
 import { chapter3 } from './chapters/chapter3';
 import { chapter4 } from './chapters/chapter4';
 import { chapter5 } from './chapters/chapter5';
+import { chapter6 } from './chapters/chapter6';
 import type { Level } from './level';
 
 export interface Chapter {
@@ -15,7 +16,7 @@ export interface Chapter {
 /**
  * Move limits come from `npm run difficulty`, which plays each level many times with a casual
  * simulated player. Run it again after changing a goal or the rules.
- * `Layout` in board.ts and `PortalMap` in portals.ts explain the maps.
+ * `Layout` in board.ts, `PortalMap` in portals.ts and `BeltMap` in belts.ts explain the maps.
  */
 export const CHAPTERS: Chapter[] = [
   { brings: 'Obstacles', levels: chapter1 },
@@ -23,6 +24,7 @@ export const CHAPTERS: Chapter[] = [
   { brings: 'Separate sections', levels: chapter3 },
   { brings: 'Golden portals', levels: chapter4 },
   { brings: 'Flower delivery', levels: chapter5 },
+  { brings: 'Sushi belts', levels: chapter6 },
 ];
 
 export const LEVELS: Level[] = CHAPTERS.flatMap((chapter) => chapter.levels);
