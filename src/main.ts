@@ -4,9 +4,11 @@ import './style.css';
 import { Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, CHAPTER, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
+import { watchVideo } from './ads';
+import { download } from './download';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
-import { unlockedBy } from './story/story';
+import { girlFor, pictureFor, unlockedBy } from './story/story';
 import { albumHtml, endingHtml, meetHtml, photoHtml, swipeHtml } from './story/album';
 import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
@@ -101,6 +103,8 @@ function play(number: number, boosts: Boost[]) {
 function ask(html: string, action: string, then: () => void, no: { label: string; then: () => void } = { label: 'Back to the map', then: showMap }) {
   $('dialog-body').innerHTML = html;
   $('dialog-yes').textContent = action;
+  $('dialog-yes').style.visibility = '';
+  $<HTMLButtonElement>('dialog-yes').disabled = false;
   $('dialog-yes').onclick = () => {
     dialog.close();
     then();
@@ -111,6 +115,7 @@ function ask(html: string, action: string, then: () => void, no: { label: string
     dialog.close();
     no.then();
   };
+  dialog.className = '';
   dialog.showModal();
   $('dialog-body').scrollTop = 0;
   $('dialog-yes').focus({ preventScroll: true });
@@ -152,6 +157,7 @@ function openShop() {
 /** Every picture so far, scrolled to the one from level `at`. Tapping one shows it large. */
 function openPhotos(at = 0) {
   ask(albumHtml(save.stars.length), 'Done', () => {}, { label: 'Done', then: () => {} });
+  dialog.className = 'full';
   $('album').querySelector(`[data-photo="${at}"]`)?.scrollIntoView({ block: 'center' });
   $('album').onclick = (e) => {
     const level = Number(clicked(e, 'photo'));
@@ -159,23 +165,54 @@ function openPhotos(at = 0) {
   };
 }
 
-/** One picture, large. Swiping left or right moves to the next or the one before. */
+/** One picture on the whole screen. Swiping left or right moves to the next or the one before. */
 function openPhoto(level: number) {
   // Closing the dialog resets the scroll, so the place is kept as it changes.
   let at = level;
   const back = { label: 'Back to photos', then: () => openPhotos(at) };
-  ask(swipeHtml(save.stars.length), back.label, back.then, back);
+  ask(swipeHtml(save.stars.length), 'Download', () => {}, back);
+  dialog.className = 'full viewer';
+  const button = $<HTMLButtonElement>('dialog-yes');
   const swipe = $('swipe');
+  const label = (text = save.downloads.includes(at) ? 'Download' : 'Watch a video to download') => {
+    button.textContent = text;
+    // A picture that is only words has nothing to download. The space stays, so nothing jumps during a swipe.
+    button.style.visibility = pictureFor(at) ? '' : 'hidden';
+  };
+  label();
+  button.onclick = async () => {
+    const wanted = at;
+    button.disabled = true;
+    if (save.downloads.includes(wanted)) {
+      const done = await download(pictureFor(wanted)!, `${girlFor(wanted)!.name.toLowerCase()}-${wanted}`).then(() => 'Download again', () => 'Not saved. Try again');
+      // The player may have left while it was saving, and then the button belongs to another dialog.
+      if (!swipe.isConnected) return;
+      if (at === wanted) label(done);
+    } else if (await watchVideo()) {
+      // The save waits for a tap of its own, because browsers block one that comes so long after the last tap.
+      save.downloads.push(wanted);
+      store(save);
+      label();
+    }
+    button.disabled = false;
+  };
   swipe.scrollLeft = (level - 1) * swipe.clientWidth;
   swipe.onscroll = () => {
-    if (dialog.open && swipe.clientWidth) at = Math.round(swipe.scrollLeft / swipe.clientWidth) + 1;
+    if (!dialog.open || !swipe.clientWidth) return;
+    const now = Math.round(swipe.scrollLeft / swipe.clientWidth) + 1;
+    if (now === at) return;
+    at = now;
+    label();
   };
+  // Turning the phone changes the width of every picture.
+  new ResizeObserver(() => (swipe.scrollLeft = (at - 1) * swipe.clientWidth)).observe(swipe);
   swipe.onclick = (e) => {
     const ending = Number(clicked(e, 'ending'));
     if (!ending) return;
     at = ending;
     dialog.close();
     ask(endingHtml(ending), back.label, back.then, back);
+    dialog.className = 'full viewer';
   };
   // The arrow keys move between pictures too.
   swipe.focus({ preventScroll: true });

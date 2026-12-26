@@ -15,6 +15,8 @@ export interface Save {
   wallet: Wallet;
   /** The player turned the sound off. */
   muted: boolean;
+  /** The levels whose picture can be downloaded, because the player watched the video for it. */
+  downloads: number[];
 }
 
 const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
@@ -84,9 +86,9 @@ export function load(): Save {
     const stars = Array.isArray(raw.stars) ? raw.stars.filter((s: unknown) => count(s) && s >= 1 && s <= 3).slice(0, LEVELS.length) : [];
     // The firework used to be a gift box.
     for (const cell of raw.run?.board?.cells ?? []) if (cell[1] === 'box') cell[1] = 'firework';
-    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null, wallet: readWallet(raw.wallet, stars), muted: raw.muted === true };
+    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null, wallet: readWallet(raw.wallet, stars), muted: raw.muted === true, downloads: Array.isArray(raw.downloads) ? raw.downloads.filter(count) : [] };
   } catch {
-    return { stars: [], run: null, wallet: newWallet([]), muted: false };
+    return { stars: [], run: null, wallet: newWallet([]), muted: false, downloads: [] };
   }
 }
 
