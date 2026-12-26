@@ -160,6 +160,12 @@ dialog > button { flex: none; width: 100%; white-space: normal; }
 .boosts button { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 8px 4px; border: 3px solid #f3c3a5; background: #fff; color: var(--wine); font-size: 14px; line-height: 1.15; white-space: normal; }
 .boosts [aria-pressed=true] { border-color: var(--red); background: #ffe3ec; }
 .boosts i svg { display: block; width: 50px; height: 50px; }
+.many { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.many b { min-width: 2.2ch; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.many button { min-width: 48px; min-height: 48px; border: 3px solid #f3c3a5; background: #fff; color: var(--wine); font-size: 24px; }
+.many button:last-child { font-size: 16px; }
+#buy-yes { display: flex; justify-content: center; align-items: center; gap: 10px; }
+#buy-yes svg { flex: none; }
 .own { color: #0b6b3a; font-weight: 700; }
 #dialog-body h3 { font-size: 16px; font-weight: 700; }
 .earned { font-size: 26px; }

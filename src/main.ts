@@ -3,7 +3,7 @@ import '@fontsource-variable/outfit/wght.css';
 import './style.css';
 import { Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
-import { EXTRA_MOVES, CHAPTER, SHOP, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
+import { EXTRA_MOVES, CHAPTER, SHOP, VIDEO_GOLD, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
 import { shut } from './closing';
 import { close, drawn, hangIn, part } from './curtain';
@@ -13,7 +13,7 @@ import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
 import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
-import { $, BACK_ICON, VERBS, boostsHtml, buyHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { $, AD_ICON, BACK_ICON, VERBS, boostsHtml, buyHtml, goalText, goalsHtml, goldHtml, helpHtml, howManyHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -240,7 +240,7 @@ function fitStory() {
 }
 window.addEventListener('resize', fitStory);
 
-/** On to a level from the one that just ended. The curtains close on that one and open on the new one's picture. */
+/** On to a level, from the map or from the one that just ended. The curtains close on that and open on the level's picture. */
 async function offerNext(number: number) {
   await closeCurtain(true);
   offer(number);
@@ -312,28 +312,61 @@ till.addEventListener('cancel', (e) => {
   $('buy-no').click();
 });
 
-/** A pop-up over the open dialog that sells one item. True if the player bought it. */
+/**
+ * A pop-up over the open dialog that sells an item, as many as the gold is enough for. Without enough for one,
+ * it pays for watching a video, once for each level played. True if the player bought any.
+ */
 function offerToBuy(id: ItemId): Promise<boolean> {
   const { price } = SHOP[id];
-  const short = wallet.gold < price;
-  $('buy-body').innerHTML = buyHtml(wallet, id);
-  $('buy-yes').textContent = short ? 'OK' : `Buy for ${price} gold`;
-  $('buy-no').hidden = short;
-  till.showModal();
-  $('buy-yes').focus({ preventScroll: true });
+  const [yes, no] = [$('buy-yes'), $('buy-no')];
   return new Promise((done) => {
-    const close = (pays: boolean) => async () => {
+    const close = async (count: number) => {
       if (!(await shut(till))) return;
-      const bought = pays && buy(wallet, id);
-      if (bought) {
-        store(save);
-        // The map is behind the dialog.
-        showGold();
-      }
-      done(bought);
+      for (let i = 0; i < count; i++) buy(wallet, id);
+      if (count) store(save);
+      // The map is behind the dialog.
+      showGold();
+      done(count > 0);
     };
-    $('buy-yes').onclick = close(!short);
-    $('buy-no').onclick = close(false);
+    const show = () => {
+      const most = Math.floor(wallet.gold / price);
+      $('buy-body').innerHTML = buyHtml(wallet, id, save.paid ? undefined : 'Watch a video to get more.') + (most ? '<div id="how-many"></div>' : '');
+      no.hidden = !most && save.paid;
+      if (most) pick(1, most);
+      else if (save.paid) {
+        yes.textContent = 'OK';
+        yes.onclick = () => void close(0);
+      } else {
+        yes.innerHTML = `${AD_ICON}Get ${VIDEO_GOLD} gold`;
+        yes.onclick = watch;
+      }
+      yes.focus({ preventScroll: true });
+    };
+    const pick = (count: number, most: number) => {
+      $('how-many').innerHTML = howManyHtml(count, most);
+      yes.textContent = `Buy ${count} for ${count * price} gold`;
+      yes.onclick = () => void close(count);
+      $('how-many').onclick = (e) => {
+        const wanted = clicked(e, 'count');
+        if (!wanted) return;
+        const pressed = (e.target as HTMLElement).ariaLabel;
+        pick(Number(wanted), most);
+        // The button that was pressed has been drawn anew.
+        const again = $('how-many').querySelector<HTMLElement>(`[aria-label="${pressed}"]:enabled`);
+        (again ?? yes).focus({ preventScroll: true });
+      };
+    };
+    const watch = async () => {
+      if (!(await watchVideo('gold')) || save.paid) return;
+      wallet.gold += VIDEO_GOLD;
+      save.paid = true;
+      store(save);
+      show();
+    };
+    no.onclick = () => void close(0);
+    show();
+    till.showModal();
+    yes.focus({ preventScroll: true });
   });
 }
 
@@ -415,7 +448,7 @@ function openPhoto(level: number) {
     if (saving) return;
     saving = true;
     note.textContent = '';
-    if (!save.downloads.includes(wanted) && (await watchVideo())) {
+    if (!save.downloads.includes(wanted) && (await watchVideo('photo'))) {
       save.downloads.push(wanted);
       store(save);
       button.innerHTML = downloadHtml(true);
@@ -553,6 +586,7 @@ async function settled() {
   }
   view.lock();
   save.run = null;
+  save.paid = false;
   if (status === 'lost') {
     store(save);
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
@@ -598,7 +632,7 @@ $('path').addEventListener('click', (e) => {
   if (!button) return;
   const number = Number(button.dataset.level);
   if (save.run?.level === number) resume();
-  else offer(number);
+  else void offerNext(number);
 });
 
 function resume() {

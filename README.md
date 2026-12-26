@@ -177,7 +177,7 @@ portals stay where `portals` puts them, so `jumps` leaves them out.
 
 - A first win pays 50 gold plus 10 a star, and the last level of a chapter pays 150 more. A replay pays 15, plus 10 for each new star.
 - **Power-ups** are used during a level and never cost a move: Hammer, Switch, Mixtape, Five moves and Unlimited moves.
-- **Boosts** are picked before a level: Three moves, Arrow and firework, or Disco ball. Each shows how many the player has, and tapping one with none left offers to sell one.
+- **Boosts** are picked before a level: Three moves, Arrow and firework, or Disco ball. Each shows how many the player has, and tapping one with none left opens a pop-up that sells as many as the gold is enough for. Without enough for one, it offers a video for 100 gold, once for each level played.
 - Bought moves don't count towards stars, and a level beaten with unlimited moves earns one star.
 - Unlimited moves is sold for gold only. Keep it out of gifts, rewards and real-money offers.
 
@@ -189,7 +189,7 @@ Every level opens on a picture that fills the screen, with the goals, the boosts
 - `src/story/scenes.ts`: the scene before each level. Chapters 1 and 2 have drawings, and `later.ts` has the words for chapters 3 to 20, which show alone until they get a picture.
 - `src/story/figure.ts`, `places.ts`, `props.ts`: the drawings, made in code in a comic-book style. `ink.ts` has the ink lines and brush strokes they share. To use finished art for a level, add `src/story/pictures/7.webp` (or `.jpg`, `.png`, `.svg`), named by level number. Make it 3:4, and save it at about 810x1080 so the game stays small.
 - `src/story/endings/`: an animation that fills the screen once a girl's last level is beaten. It is an animated WebP named by chapter, so `1.webp` ends Mia's story.
-- `src/ads.ts`: the video a player watches before a photo can be downloaded. It is a stand-in with a countdown until the game has an ad service, which replaces `watchVideo`. A photo stays unlocked once its video is watched.
+- `src/ads.ts`: the video a player watches before a photo can be downloaded, or for gold. It is a stand-in with a countdown until the game has an ad service, which replaces `watchVideo`. A photo stays unlocked once its video is watched.
 - `src/download.ts`: saves a photo to the device as a JPEG.
 
 The story knows levels only by number, so levels can change without touching it.

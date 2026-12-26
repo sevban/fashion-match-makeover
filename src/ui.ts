@@ -130,12 +130,17 @@ export function boostsHtml(wallet: Wallet, picked: Boost[]): string {
   return `<h3>Start with a boost?</h3><div class="starters">${buttons.join('')}</div>`;
 }
 
-/** What an item does and costs, for a player who has none. */
-export function buyHtml(wallet: Wallet, id: ItemId): string {
+/** What an item does and costs, for a player who has none. `poor` says how to get the gold that is missing. */
+export function buyHtml(wallet: Wallet, id: ItemId, poor = 'Beat levels to earn more.'): string {
   const { name, about, price } = SHOP[id];
-  const gold = wallet.gold < price ? `<p>It costs ${goldHtml(price)} and you have ${goldHtml(wallet.gold)}. Beat levels to earn more.</p>` : `<p>You have ${goldHtml(wallet.gold)}</p>`;
+  const gold = wallet.gold < price ? `<p>It costs ${goldHtml(price)} and you have ${goldHtml(wallet.gold)}. ${poor}</p>` : `<p>You have ${goldHtml(wallet.gold)}</p>`;
   return `<i class="big">${itemSvg(id)}</i><h2>${name}</h2><p>${about}</p>${gold}`;
 }
+
+/** Picks how many to buy, up to all that the gold is enough for. */
+export const howManyHtml = (count: number, most: number) =>
+  `<div class="many" role="group" aria-label="How many"><button type="button" data-count="${count - 1}" aria-label="One less" ${count > 1 ? '' : 'disabled'}>−</button><b role="status">${count}</b>
+    <button type="button" data-count="${count + 1}" aria-label="One more" ${count < most ? '' : 'disabled'}>+</button><button type="button" data-count="${most}" aria-label="As many as possible" ${count < most ? '' : 'disabled'}>Max</button></div>`;
 
 /** Ways to carry on after running out of moves. */
 export function rescueHtml(wallet: Wallet): string {
