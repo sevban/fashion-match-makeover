@@ -106,7 +106,7 @@ const SPARKS = Array.from({ length: 8 }, (_, i) => {
   return `<circle cx="${(50 + 49 * Math.sin(angle)).toFixed(1)}" cy="${(50 - 49 * Math.cos(angle)).toFixed(1)}" r="5" fill="${i % 2 ? '#ff3d6e' : '#ffd34d'}" stroke="#fff" stroke-width="2.5"/>`;
 }).join('');
 
-/** Wings behind the item. Also what flies across the board. */
+/** The left wing. The right one is its mirror image. */
 const wing = `<path d="M46 60C30 66 14 60 8 50c6 1 9 0 11-2C6 44-4 32-5 16c8 7 14 8 19 7C8 17 6 8 8-1 18 18 42 20 50 46z" fill="#fff" stroke="#5a1236" stroke-width="4" stroke-linejoin="round"/>
   <path d="M10 26c8 10 18 14 30 20M20 48c8 3 14 3 22 4" stroke="#a9c8f0" stroke-width="4" fill="none" stroke-linecap="round"/>`;
 const WINGS = `${wing}<g transform="translate(100 0) scale(-1 1)">${wing}</g>`;
@@ -158,7 +158,7 @@ const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `
 
 export const textureFor = (p: Pick<Piece, 'kind' | 'special'>) => textures.get(key(p.kind, p.special))!;
 export const starTexture = () => textures.get('star')!;
-export const flyerTexture = () => textures.get('flyer')!;
+export const wingTexture = () => textures.get('wing')!;
 export const colorOf = (kind: number) => (kind < 0 ? 0xffffff : ITEMS[KINDS[kind]].color);
 
 async function rasterise(svg: string): Promise<Texture> {
@@ -179,7 +179,7 @@ export async function loadTextures() {
   const jobs: [string, string][] = [
     ['star', STAR],
     ['ball', pieceSvg(-1, 'ball')],
-    ['flyer', wrap(`${WINGS}${heart(50, 54, 25, 'fill="#fff" stroke="#fff" stroke-width=".35"')}${heart(50, 54, 24, 'fill="#ff3d6e"')}`, TEXTURE_PX)],
+    ['wing', wrap(wing, TEXTURE_PX)],
     ...KINDS.flatMap((_, kind) =>
       (['none', 'row', 'col', 'firework', 'wings'] as Special[]).map((s): [string, string] => [key(kind, s), pieceSvg(kind, s)]),
     ),
