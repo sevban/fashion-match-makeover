@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import type { Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
-import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, colorOf, doorstepTexture, goldenTexture, portalTexture, puddleTexture, textureFor } from './art';
+import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, portalTexture, puddleTexture, textureFor } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { CELL, centerX, centerY } from './grid';
 import { along } from './route';
@@ -16,6 +16,8 @@ const SPAN = COLS * CELL + PAD * 2;
 /** Pieces are drawn inside the cell with a small gap round them. */
 const PIECE_SCALE = ((CELL * 0.9) / 100) * (TEXTURE_UNITS / 240);
 const PORTAL_SCALE = (CELL / 100) * (TEXTURE_UNITS / 240);
+/** Hides a whole piece, and leaves room for the ring round a chosen square. */
+const COVER_SCALE = ((CELL * 0.92) / 100) * (TEXTURE_UNITS / 240);
 const PUDDLE_SCALE = ((CELL - 4) / 100) * (TEXTURE_UNITS / 240);
 /** Squares move less than the pieces on them. */
 const TILE_GIVE = 0.4;
@@ -24,7 +26,7 @@ const HOLE_COLOR = 0xff9fbf;
 /** How much of the tray shows between a gap and the squares beside it. */
 const GAP_RIM = 8;
 const HINT_AFTER_MS = 7000;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463 };
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a };
 const HELD = {
   wall: 'Match beside a wall to knock it down.',
   ivy: 'Match beside ivy to clear it, or it spreads.',
@@ -77,6 +79,9 @@ export class BoardView {
   /** Blasts still pushing on the pieces around them. */
   private waves: Wave[] = [];
   private wet = new Map<number, Sprite>();
+  /** Covers over the dark squares. Items move about underneath. */
+  private unlit = new Map<number, Sprite>();
+  private covers = new Container();
   private tweens!: Tweens;
   private effects!: Effects;
   private board!: Board;
@@ -117,7 +122,7 @@ export class BoardView {
       this.tiles.push(tile);
     }
     this.pieces.mask = this.mask;
-    this.world.addChild(tray, ...this.tiles, this.holes, this.belts, this.puddles, this.glows, this.mask, this.cursor, this.pieces, this.portals, this.fixed, this.effects.layer);
+    this.world.addChild(tray, ...this.tiles, this.holes, this.belts, this.puddles, this.glows, this.mask, this.cursor, this.pieces, this.covers, this.portals, this.fixed, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -144,6 +149,14 @@ export class BoardView {
       sprite.position.set(centerX(cell), centerY(cell));
       this.puddles.addChild(sprite);
       this.wet.set(cell, sprite);
+    }
+    for (const sprite of this.unlit.values()) sprite.destroy();
+    this.unlit.clear();
+    for (const cell of board.dark) {
+      const sprite = new Sprite({ texture: darkTexture(), anchor: 0.5, scale: COVER_SCALE });
+      sprite.position.set(centerX(cell), centerY(cell));
+      this.covers.addChild(sprite);
+      this.unlit.set(cell, sprite);
     }
     this.cut();
     for (const layer of [this.belts, this.glows, this.portals]) for (const sprite of layer.removeChildren()) sprite.destroy();
@@ -641,6 +654,15 @@ export class BoardView {
       sprite.destroy();
       return;
     }
+    if (type === 'dark') {
+      const sprite = this.unlit.get(cell)!;
+      this.unlit.delete(cell);
+      await this.tweens.after(delay);
+      this.effects.burst(cell, BREAK_COLORS.dark, 6);
+      await this.tweens.to(240, (t) => (sprite.alpha = 1 - t));
+      sprite.destroy();
+      return;
+    }
     const node = this.nodes.get(id!)!;
     const gone = (type === 'wall' || type === 'ivy') && !left;
     if (gone) this.nodes.delete(id!);
@@ -717,6 +739,7 @@ export class BoardView {
       const { dx, dy } = shove(this.waves, x, y, this.clock);
       tile.position.set(x + dx * TILE_GIVE, y + dy * TILE_GIVE);
       this.wet.get(cell)?.position.copyFrom(tile.position);
+      this.unlit.get(cell)?.position.copyFrom(tile.position);
     }
   }
 
@@ -758,6 +781,11 @@ export class BoardView {
       this.place(node, size);
     }
     for (const node of this.leaving) this.place(node, node.scale);
+    // A cover moves with the item it hides, so a chosen or hinted square still shows.
+    for (const [cell, cover] of this.unlit) {
+      cover.scale.set(COVER_SCALE * (!this.busy && cell === this.selected ? 1.06 + 0.03 * beat : 1));
+      cover.rotation = !this.busy && this.hint?.includes(cell) ? (this.motion.matches ? 0.12 : 0.13 * beat) : 0;
+    }
     this.ripple();
     this.cursor.clear();
     const ring = (cell: number, color: number, width: number) =>

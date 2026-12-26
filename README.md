@@ -88,6 +88,11 @@ A level that asks for ivy wants all of it gone, so a square it spreads to adds o
 locked items, bouquets, belts or the last move in a section, and stops when it fills a quarter of a section. Power-ups are not moves, so it does not
 spread after them.
 
+## Dark squares
+
+From level 106, `d` in a `layout` is a dark square. It hides the item on it, but that item still falls, swaps and matches. A match
+beside it, or anything that clears the square, lights it for good. Hints point to a move the player can see if there is one.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.

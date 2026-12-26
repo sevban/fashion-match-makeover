@@ -14,7 +14,7 @@ const ITEM_NAMES: Record<KindName, string> = {
 const ONE: Record<string, string> = {
   'love letters': 'love letter', chocolates: 'box of chocolates', 'squares of ivy': 'square of ivy',
 };
-const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes', ivy: 'squares of ivy' };
+const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes', ivy: 'squares of ivy', dark: 'dark squares' };
 export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', clear: 'Clear', send: 'Send', deliver: 'Deliver' };
 
 export function goalText(g: Goal, count: number): string {
@@ -95,6 +95,7 @@ const HELP = [
   { icon: bouquetSvg(120), name: 'Bouquets', about: 'From level 61. Clear what is under one to bring it down to the bottom.' },
   { icon: beltSvg(120), name: 'Sushi belts', about: 'From level 76. After every move, a belt carries its items one square along.' },
   { icon: obstacleSvg('ivy', 120), name: 'Ivy', about: 'From level 91. Match beside it to clear it. It spreads after any move that clears none.' },
+  { icon: obstacleSvg('dark', 120), name: 'Dark squares', about: 'From level 106. They hide their items until you match beside them.' },
 ];
 
 const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';

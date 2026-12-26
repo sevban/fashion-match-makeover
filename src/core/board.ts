@@ -27,11 +27,13 @@ export interface SavedBoard {
   score: number;
   /** Cells with a puddle. Missing from games saved before there were obstacles. */
   puddles?: number[];
+  /** Cells that are still dark. Missing when there are none. */
+  dark?: number[];
   /** Moves left on each golden portal, in the order of their squares. */
   golden?: number[];
 }
 
-/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, # gap, @ bouquet. */
+/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, # gap, @ bouquet. */
 export type Layout = string[];
 
 /** The parts that gaps split the board into, as lists of squares. An item can only be swapped within its own. */
@@ -72,6 +74,7 @@ export class Board {
   /** The level still needs bouquets delivered. */
   wantsDelivered = false;
   puddles = new Set<number>();
+  dark = new Set<number>();
   readonly portals: Portal[];
   readonly golden: GoldenPortal[];
   /** Golden portals used since the last move was counted. */
@@ -103,6 +106,7 @@ export class Board {
     if (saved) {
       this.grid = saved.cells.map(([kind, special, layers, gift]) => ({ ...this.make(kind, special), ...(layers ? { layers } : {}), ...(gift ? { gift } : {}) }));
       this.puddles = new Set(saved.puddles);
+      this.dark = new Set(saved.dark);
       this.score = saved.score;
       if (findMatches(this.grid).length) this.rearrange();
       else this.rearrange(this.stuck());
@@ -121,12 +125,26 @@ export class Board {
       cells: this.grid.map((p) => (p!.gift ? [p!.kind, p!.special, p!.layers, true] : p!.layers ? [p!.kind, p!.special, p!.layers] : [p!.kind, p!.special])),
       score: this.score,
       puddles: [...this.puddles],
+      ...(this.dark.size ? { dark: [...this.dark] } : {}),
       ...(this.golden.length ? { golden: this.golden.map((g) => g.left) } : {}),
     };
   }
 
+  /** The best move, and one the player can see if there is any. */
   hint(): Move | null {
-    return findMoves(this.grid).reduce<Move | null>((best, m) => (!best || m.value > best.value ? m : best), null);
+    const moves = findMoves(this.grid);
+    const seen = moves.filter((m) => !this.hidden(m));
+    return (seen.length ? seen : moves).reduce<Move | null>((best, m) => (!best || m.value > best.value ? m : best), null);
+  }
+
+  /** Whether a move uses an item that is in the dark. */
+  hidden({ a, b }: Pick<Move, 'a' | 'b'>): boolean {
+    if (!this.dark.size) return false;
+    if (this.dark.has(a) || this.dark.has(b)) return true;
+    const next = this.grid.slice();
+    [next[a], next[b]] = [next[b], next[a]];
+    const matches = findMatches(next);
+    return matches.length > 0 && matches.every((m) => m.cells.some((c) => this.dark.has(c)));
   }
 
   /** Whether clearing this cell would pull something through a portal the level still counts. */
@@ -143,6 +161,7 @@ export class Board {
 
   /** Whether clearing this cell would help the level's goals. */
   useful(cell: number): boolean {
+    if (this.dark.has(cell) && this.wantedObstacles.includes('dark')) return true;
     const piece = this.grid[cell]!;
     const held = heldBy(piece);
     // The item in a lock or gift box stays when it opens, so only the obstacle counts.
@@ -258,6 +277,7 @@ export class Board {
       for (const [cell, mark] of [...marks].entries()) {
         const piece = this.grid[cell]!;
         if (mark === '~') this.puddles.add(cell);
+        else if (mark === 'd') this.dark.add(cell);
         else if (mark !== '.') piece.layers = mark === 'g' ? 3 : mark === 'O' ? 2 : 1;
         if (mark === 'g') piece.gift = true;
         if (mark === 'o' || mark === 'O') piece.kind = WALL;
@@ -269,8 +289,8 @@ export class Board {
           delete piece.layers;
         }
       }
-      // Obstacles can leave a small section with nothing to swap at first.
-    } while (++attempt < MAX_TRIES ? this.stuck().length : !findMoves(this.grid).length);
+      // Obstacles can leave a small section with nothing to swap at first, and the dark can hide every move.
+    } while (++attempt < MAX_TRIES ? this.stuck().length || this.hidden(this.hint()!) : !findMoves(this.grid).length);
   }
 
   /** Move the same pieces around within their sections until each has a move and no match. Walls, ivy, gift boxes, gaps and bouquets stay where they are. */
@@ -311,14 +331,14 @@ export class Board {
     return step;
   }
 
-  /** Ivy takes over one plain item beside it, never on a belt, and never the last move of a section. */
+  /** Ivy takes over one plain item beside it, never in the dark or on a belt, and never the last move of a section. */
   private growStep(chain: number): Step[] {
     const ivy = this.grid.flatMap((p, cell) => (p!.kind === IVY ? [cell] : []));
     if (!ivy.length) return [];
     const full = new Set(this.sections.filter((s) => s.filter((c) => ivy.includes(c)).length >= s.length * MAX_IVY).flat());
     const belted = new Set(this.belts.flat());
     const ways = ivy.flatMap((from) =>
-      this.grid.flatMap((p, cell) => (adjacent(from, cell) && p!.kind >= 0 && p!.special === 'none' && !p!.layers && !belted.has(cell) && !full.has(cell) ? [{ from, cell }] : [])),
+      this.grid.flatMap((p, cell) => (adjacent(from, cell) && p!.kind >= 0 && p!.special === 'none' && !p!.layers && !belted.has(cell) && !this.dark.has(cell) && !full.has(cell) ? [{ from, cell }] : [])),
     );
     const stuck = this.stuck().length;
     while (ways.length) {
@@ -372,6 +392,7 @@ export class Board {
       for (const [cell, p] of this.grid.entries()) {
         if (p && isFixed(p) && !isGap(p) && m.cells.some((c) => adjacent(c, cell))) seeds.push({ cell, delay: 0 });
       }
+      for (const cell of this.dark) if (m.cells.some((c) => c === cell || adjacent(c, cell))) this.light(step, cell, 0);
       if (m.earns === 'none') continue;
       // A firework stays where it is for its second explosion, and a locked item stays too, so the new piece needs another cell.
       const open = m.cells.filter((c) => this.grid[c]!.special !== 'firework' && !this.grid[c]!.layers);
@@ -450,6 +471,7 @@ export class Board {
       const piece = this.grid[cell];
       if (!piece || done.has(cell) || spared.has(cell)) continue;
       this.taken.add(cell);
+      this.light(step, cell, delay);
       if (isBouquet(piece)) continue;
       if (piece.layers) {
         // One hit a step, however many reach it.
@@ -475,6 +497,10 @@ export class Board {
       this.fire(step, queue, piece.special, cell, delay, 0);
     }
     for (const cell of done) this.grid[cell] = null;
+  }
+
+  private light(step: Step, cell: number, delay: number) {
+    if (this.dark.delete(cell)) step.breaks.push({ type: 'dark', cell, delay, left: 0 });
   }
 
   private prime(step: Step, piece: Piece, delay: number, reach: number) {
