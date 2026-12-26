@@ -2,7 +2,7 @@ import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security p
 import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import type { Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
-import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isFixed, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
+import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
 import { PORTAL_COLORS, TEXTURE_UNITS, colorOf, portalTexture, puddleTexture, textureFor } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { CELL, centerX, centerY } from './grid';
@@ -19,6 +19,10 @@ const PORTAL_SCALE = (CELL / 100) * (TEXTURE_UNITS / 240);
 const PUDDLE_SCALE = ((CELL - 4) / 100) * (TEXTURE_UNITS / 240);
 /** Squares move less than the pieces on them. */
 const TILE_GIVE = 0.4;
+/** The café wall behind the board, seen through its gaps. */
+const HOLE_COLOR = 0xff9fbf;
+/** How much of the tray shows between a gap and the squares beside it. */
+const GAP_RIM = 8;
 const HINT_AFTER_MS = 7000;
 const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae };
 const HELD = {
@@ -55,6 +59,10 @@ export class BoardView {
   private pieces = new Container();
   /** Above the pieces, which drop past behind them. */
   private fixed = new Container();
+  /** Gaps in the board. */
+  private holes = new Graphics();
+  /** Keeps items inside the board, and out of sight as they drop past a gap. */
+  private mask = new Graphics();
   private glows = new Container();
   /** Over the pieces, which sink into one end and drop out of the other. */
   private portals = new Container();
@@ -105,9 +113,8 @@ export class BoardView {
       tile.position.set(centerX(cell), centerY(cell));
       this.tiles.push(tile);
     }
-    const mask = new Graphics().roundRect(-PAD / 2, -PAD / 2, COLS * CELL + PAD, ROWS * CELL + PAD, 24).fill(0xffffff);
-    this.pieces.mask = mask;
-    this.world.addChild(tray, ...this.tiles, this.puddles, this.glows, mask, this.cursor, this.pieces, this.portals, this.fixed, this.effects.layer);
+    this.pieces.mask = this.mask;
+    this.world.addChild(tray, ...this.tiles, this.holes, this.puddles, this.glows, this.mask, this.cursor, this.pieces, this.portals, this.fixed, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -135,6 +142,7 @@ export class BoardView {
       this.puddles.addChild(sprite);
       this.wet.set(cell, sprite);
     }
+    this.cut();
     for (const layer of [this.glows, this.portals]) for (const sprite of layer.removeChildren()) sprite.destroy();
     for (const [pair, portal] of board.portals.entries()) {
       for (const [end, cell] of [['in', portal.from], ['out', portal.to]] as const) {
@@ -147,6 +155,7 @@ export class BoardView {
     }
     await Promise.all(
       board.grid.map((piece, cell) => {
+        if (isGap(piece!)) return;
         const node = this.add(piece!, cell);
         if (this.motion.matches || isFixed(piece!)) return;
         const y = centerY(cell);
@@ -158,6 +167,28 @@ export class BoardView {
       }),
     );
     this.free();
+  }
+
+  /** Cut the board into the shape of the level. */
+  private cut() {
+    this.holes.clear();
+    this.mask.clear();
+    const gaps = this.board.grid.map((p) => isGap(p!));
+    if (!gaps.includes(true)) this.mask.roundRect(-PAD / 2, -PAD / 2, COLS * CELL + PAD, ROWS * CELL + PAD, 24).fill(0xffffff);
+    for (const [cell, gap] of gaps.entries()) {
+      this.tiles[cell].visible = !gap;
+      if (gap) {
+        const [row, col] = [rowOf(cell), colOf(cell)];
+        // Up to the edge of the board at the sides, and just short of the squares beside it.
+        const edge = (dRow: number, dCol: number) => {
+          const near = this.neighbour(cell, dRow, dCol);
+          return near === null ? PAD : gaps[near] ? 0 : -GAP_RIM;
+        };
+        const [left, right] = [col * CELL - edge(0, -1), (col + 1) * CELL + edge(0, 1)];
+        const [top, bottom] = [row * CELL - edge(-1, 0), (row + 1) * CELL + edge(1, 0)];
+        this.holes.rect(left, top, right - left, bottom - top).fill(HOLE_COLOR);
+      } else if (gaps.includes(true)) this.mask.rect(colOf(cell) * CELL, rowOf(cell) * CELL, CELL, CELL).fill(0xffffff);
+    }
   }
 
   /** Resolves once nothing is moving. */
@@ -304,8 +335,9 @@ export class BoardView {
   private refuse(cell: number): boolean {
     const piece = this.board.grid[cell]!;
     const held = heldBy(piece);
-    if (!held) return false;
+    if (!held && !isGap(piece)) return false;
     this.select(null);
+    if (!held) return true;
     this.on.onMessage(HELD[held]);
     const node = this.nodes.get(piece.id)!;
     void this.tweens.to(260, (t) => (node.scale = 1 + 0.1 * Math.sin(t * Math.PI)));
@@ -374,8 +406,8 @@ export class BoardView {
     for (const step of turn.steps) await this.play(step, cell);
     this.cheer(turn);
     if (turn.shuffle) {
-      if (tool !== 'mixtape') this.on.onMessage('No moves left, so the items were shuffled.');
-      await this.rearrange(turn.shuffle);
+      if (tool !== 'mixtape') this.on.onMessage(turn.part ? 'One part had no moves left, so it was shuffled.' : 'No moves left, so the items were shuffled.');
+      await this.rearrange(turn.shuffle, turn.part);
     }
     this.idle = 0;
     this.free();
@@ -530,10 +562,13 @@ export class BoardView {
     if (gone) node.sprite.destroy();
   }
 
-  private async rearrange(moves: { id: number; to: number }[]) {
-    await this.effects.quiet;
-    void this.effects.praise('Shuffle!');
-    await this.tweens.after(500);
+  /** A single section is shuffled without a fuss, because small ones need it often. */
+  private async rearrange(moves: { id: number; to: number }[], quietly = false) {
+    if (!quietly) {
+      await this.effects.quiet;
+      void this.effects.praise('Shuffle!');
+      await this.tweens.after(500);
+    }
     await Promise.all(
       moves.map(({ id, to }) => {
         const { sprite } = this.nodes.get(id)!;

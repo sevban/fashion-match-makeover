@@ -1,7 +1,7 @@
 import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
 import { readPortals, routesThrough, type Portal, type PortalMap } from './portals';
 import {
-  WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isFixed, rowOf,
+  GAP, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isFixed, isGap, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
@@ -11,6 +11,8 @@ const BALL_WAIT_MS = 180;
 const BALL_EACH_MS = 22;
 /** From take-off to landing. */
 export const FLY_MS = 900;
+/** How often to try for a move in every section before one anywhere will do. */
+const MAX_TRIES = 400;
 const POINTS_PER_PIECE = 20;
 const CREATE_BONUS: Record<Special, number> = { none: 0, wings: 40, row: 60, col: 60, firework: 100, ball: 200 };
 
@@ -21,8 +23,30 @@ export interface SavedBoard {
   puddles?: number[];
 }
 
-/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three. */
+/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, # gap. */
 export type Layout = string[];
+
+/** The parts that gaps split the board into, as lists of squares. An item can only be swapped within its own. */
+export function sectionsAround(gaps: ReadonlySet<number>): number[][] {
+  const left = new Set(Array.from({ length: COLS * ROWS }, (_, cell) => cell).filter((cell) => !gaps.has(cell)));
+  const sections: number[][] = [];
+  for (const start of left) {
+    const section = [start];
+    left.delete(start);
+    for (const cell of section) {
+      for (const near of [cell - COLS, cell - 1, cell + 1, cell + COLS]) {
+        if (left.has(near) && adjacent(cell, near)) {
+          left.delete(near);
+          section.push(near);
+        }
+      }
+    }
+    sections.push(section);
+  }
+  return sections;
+}
+
+export const gapsIn = (layout: Layout = []) => new Set([...layout.join('')].flatMap((mark, cell) => (mark === '#' ? [cell] : [])));
 
 /**
  * The rules, with no drawing. A swap settles the whole board at once and returns the steps it took,
@@ -41,6 +65,8 @@ export class Board {
   readonly portals: Portal[];
   /** The squares items fall through, from the top down. These are the columns unless there are portals. */
   readonly routes: number[][];
+  /** One, unless there are gaps. */
+  readonly sections: number[][];
   /** Squares that are filled through a portal. */
   private beyond: Set<number>;
   private nextId = 1;
@@ -50,13 +76,15 @@ export class Board {
   /** `kinds` are the items in play. Fewer kinds make an easier board. */
   constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = [], portals: PortalMap = []) {
     this.portals = readPortals(portals);
-    this.routes = routesThrough(this.portals);
+    this.routes = routesThrough(this.portals, gapsIn(layout));
+    this.sections = sectionsAround(gapsIn(layout));
     this.beyond = new Set(this.routes.flatMap((route) => route.slice(1 + (this.ways(route)[0] ?? route.length))));
     if (saved) {
       this.grid = saved.cells.map(([kind, special, layers, gift]) => ({ ...this.make(kind, special), ...(layers ? { layers } : {}), ...(gift ? { gift } : {}) }));
       this.puddles = new Set(saved.puddles);
       this.score = saved.score;
-      if (findMatches(this.grid).length || !findMoves(this.grid).length) this.rearrange();
+      if (findMatches(this.grid).length) this.rearrange();
+      else this.rearrange(this.stuck());
     } else {
       this.fill(layout);
     }
@@ -114,7 +142,7 @@ export class Board {
   /** Clear one cell, whatever it holds. A special piece goes off. */
   zap(cell: number): Turn {
     const piece = this.grid[cell];
-    if (!piece) return { valid: false, steps: [], shuffle: null };
+    if (!piece || isGap(piece)) return { valid: false, steps: [], shuffle: null };
     // Even a solid wall or a gift box goes in one.
     if (piece.layers) piece.layers = 1;
     const step = this.emptyStep(1);
@@ -152,16 +180,25 @@ export class Board {
     for (let step; (step = this.echoStep(steps.length + 1) ?? this.matchStep(steps.length + 1)); ) steps.push(step);
     this.score += steps.reduce((sum, s) => sum + s.points, 0);
 
-    return { valid: true, steps, pair, shuffle: findMoves(this.grid).length ? null : this.rearrange() };
+    const stuck = this.stuck();
+    if (!stuck.length) return { valid: true, steps, pair, shuffle: null };
+    return { valid: true, steps, pair, shuffle: this.rearrange(stuck), ...(stuck.length < this.sections.length ? { part: true } : {}) };
+  }
+
+  /** Sections with no move left in them. */
+  private stuck(): number[][] {
+    const movable = new Set(findMoves(this.grid).map((m) => m.a));
+    return this.sections.filter((section) => !section.some((cell) => movable.has(cell)));
   }
 
   private make(kind = this.kinds[Math.floor(this.rng() * this.kinds.length)], special: Special = 'none'): Piece {
     return { id: this.nextId++, kind, special };
   }
 
-  /** A fresh board with no ready-made matches and at least one move. */
+  /** A fresh board with no ready-made matches and at least one move in each section. */
   private fill(layout: Layout) {
     const marks = layout.join('');
+    let attempt = 0;
     do {
       this.grid = [];
       for (let cell = 0; cell < COLS * ROWS; cell++) {
@@ -181,23 +218,31 @@ export class Board {
         else if (mark !== '.') piece.layers = mark === 'g' ? 3 : mark === 'O' ? 2 : 1;
         if (mark === 'g') piece.gift = true;
         if (mark === 'o' || mark === 'O') piece.kind = WALL;
+        // The layer keeps it out of every swap.
+        if (mark === '#') piece.kind = GAP;
       }
-    } while (!findMoves(this.grid).length);
+      // Obstacles can leave a small section with nothing to swap at first.
+    } while (++attempt < MAX_TRIES ? this.stuck().length : !findMoves(this.grid).length);
   }
 
-  /** Move the same pieces around until there is a move and no match. Walls and gift boxes stay where they are. */
-  private rearrange(): { id: number; to: number }[] {
-    const cells = this.grid.flatMap((p, c) => (isFixed(p!) ? [] : [c]));
-    for (let attempt = 0; ; attempt++) {
-      for (let i = cells.length - 1; i > 0; i--) {
-        const [from, to] = [cells[i], cells[Math.floor(this.rng() * (i + 1))]];
-        [this.grid[from], this.grid[to]] = [this.grid[to], this.grid[from]];
+  /** Move the same pieces around within their sections until each has a move and no match. Walls, gift boxes and gaps stay where they are. */
+  private rearrange(sections = this.sections): { id: number; to: number }[] {
+    for (const section of sections) {
+      const cells = section.filter((c) => !isFixed(this.grid[c]!));
+      for (let attempt = 0; ; attempt++) {
+        for (let i = cells.length - 1; i > 0; i--) {
+          const [from, to] = [cells[i], cells[Math.floor(this.rng() * (i + 1))]];
+          [this.grid[from], this.grid[to]] = [this.grid[to], this.grid[from]];
+        }
+        // Some sets of pieces cannot be arranged, mostly in small sections: change some kinds.
+        if (attempt > MAX_TRIES / 2) for (const c of cells) if (this.grid[c]!.special === 'none') this.grid[c]!.kind = this.make().kind;
+        if (findMatches(this.grid).some((m) => cells.includes(m.cells[0]))) continue;
+        const moves = findMoves(this.grid);
+        // Obstacles can leave a section with nothing to swap. The player can still work on the others.
+        if (moves.some((m) => cells.includes(m.a)) || (attempt > MAX_TRIES && moves.length)) break;
       }
-      // A set of pieces that cannot be arranged is only possible in theory: change some kinds.
-      if (attempt > 200) for (const c of cells) if (this.grid[c]!.special === 'none') this.grid[c]!.kind = this.make().kind;
-      if (!findMatches(this.grid).length && findMoves(this.grid).length) break;
     }
-    return this.grid.map((p, to) => ({ id: p!.id, to }));
+    return this.grid.map((p, to) => ({ id: p!.id, to })).filter(({ to }) => !isGap(this.grid[to]!));
   }
 
   private emptyStep(chain: number): Step {
@@ -228,7 +273,7 @@ export class Board {
       for (const cell of m.cells) seeds.push({ cell, delay: 0 });
       // A match also hits the walls and gift boxes beside it.
       for (const [cell, p] of this.grid.entries()) {
-        if (p && isFixed(p) && m.cells.some((c) => adjacent(c, cell))) seeds.push({ cell, delay: 0 });
+        if (p && isFixed(p) && !isGap(p) && m.cells.some((c) => adjacent(c, cell))) seeds.push({ cell, delay: 0 });
       }
       if (m.earns === 'none') continue;
       // A firework stays where it is for its second explosion, and a locked item stays too, so the new piece needs another cell.
@@ -342,7 +387,7 @@ export class Board {
   /** Send wings to a plain item or an obstacle elsewhere on the board, and say where they will land. */
   private fly(step: Step, queue: Hit[], from: number, delay: number, loose = false): number | null {
     // Special pieces are left alone, so wings never use up something the player is saving.
-    const free = this.grid.flatMap((p, c) => (p && p.special === 'none' && !(loose && p.layers) && c !== from && !this.taken.has(c) && !queue.some((h) => h.cell === c) ? [c] : []));
+    const free = this.grid.flatMap((p, c) => (p && p.special === 'none' && !isGap(p) && !(loose && p.layers) && c !== from && !this.taken.has(c) && !queue.some((h) => h.cell === c) ? [c] : []));
     if (!free.length) return null;
     const useful = free.filter((c) => this.useful(c));
     const choice = useful.length ? useful : free;
@@ -357,7 +402,7 @@ export class Board {
     if (type === 'none') return;
     if (type === 'wings') {
       // The plus shape goes first, so the flight never aims at something already on its way out.
-      const beside = this.grid.map((_, c) => c).filter((c) => this.grid[c] && adjacent(c, cell));
+      const beside = this.grid.map((_, c) => c).filter((c) => this.grid[c] && !isGap(this.grid[c]) && adjacent(c, cell));
       for (const c of beside) {
         this.taken.add(c);
         queue.push({ cell: c, delay: delay + BURST_MS });
@@ -368,7 +413,7 @@ export class Board {
     const row = rowOf(cell);
     const col = colOf(cell);
     const hits: Hit[] = [];
-    const every = this.grid.map((_, c) => c).filter((c) => c !== cell && this.grid[c]);
+    const every = this.grid.map((_, c) => c).filter((c) => c !== cell && this.grid[c] && !isGap(this.grid[c]));
     if (type === 'row') {
       for (const c of every) if (Math.abs(rowOf(c) - row) <= reach) hits.push({ cell: c, delay: delay + Math.abs(colOf(c) - col) * SWEEP_MS });
     } else if (type === 'col') {
