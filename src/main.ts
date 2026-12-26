@@ -174,7 +174,7 @@ function openPhoto(level: number) {
   const slides = [...swipe.children] as HTMLElement[];
   const note = $('note');
   note.textContent = '';
-  const go = (to: number, behavior: ScrollBehavior) => slides[to - 1].scrollIntoView({ block: 'center', behavior });
+  const go = (to: number, behavior: ScrollBehavior) => slides[to - 1].scrollIntoView({ block: 'start', behavior });
   const get = async (wanted: number, button: HTMLElement) => {
     if (saving) return;
     saving = true;
@@ -199,27 +199,25 @@ function openPhoto(level: number) {
   swipe.onscroll = () => {
     // Drawing the animation can slow a swipe down so much that it snaps back.
     still();
-    const step = slides.length > 1 ? slides[1].offsetTop - slides[0].offsetTop : 0;
-    if (!step) return;
-    const now = Math.min(slides.length, Math.round(swipe.scrollTop / step) + 1);
-    if (now === at) return;
+    const now = Math.round(swipe.scrollTop / swipe.clientHeight) + 1;
+    if (!slides[now - 1] || now === at) return;
     at = now;
     viewer.className = '';
     if (!saving) note.textContent = '';
   };
   swipe.onclick = (e) => {
-    const slide = (e.target as HTMLElement).closest('li');
     const action = clicked(e, 'do');
+    const card = (e.target as HTMLElement).closest('article');
+    if (action === 'next') go(at + 1, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
     // Outside the pop-up is the album, so a tap there goes back to it.
-    if (!slide || action === 'close') return viewer.close();
-    const tapped = Number(slide.dataset.level);
-    if (tapped !== at) go(tapped, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
-    else if (action === 'download') void get(tapped, slide.querySelector('[data-do=download]')!);
+    else if (!card || action === 'close') viewer.close();
+    else if (action === 'download') void get(at, card.querySelector('[data-do=download]')!);
     else if (action === 'ending') {
-      const image = slide.querySelector('img')!;
-      image.src = endingFor(tapped)!;
+      const image = card.querySelector('img')!;
+      const picture = image.src;
+      image.src = endingFor(at)!;
       still = () => {
-        image.src = pictureFor(tapped)!;
+        image.src = picture;
         still = () => {};
       };
     }
@@ -228,7 +226,7 @@ function openPhoto(level: number) {
     $('photo').innerHTML = '';
     $('album').querySelector(`[data-photo="${at}"]`)?.scrollIntoView({ block: 'nearest' });
   };
-  // Until the first scroll, the pop-up nudges up once to show that there is more below.
+  // Until the first scroll, the pop-up moves up a little once to show that there is more below.
   viewer.className = level < slides.length ? 'fresh' : '';
   viewer.showModal();
   go(level, 'instant');
