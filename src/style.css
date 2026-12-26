@@ -275,9 +275,16 @@ dialog.full {
 .viewer > #dialog-no { color: #fff; }
 .viewer :focus-visible, .video :focus-visible { outline-color: var(--gold); }
 /* The picture takes the whole width, and all the height that the words and buttons leave. */
-dialog.viewer { padding-inline: 0; padding-top: env(safe-area-inset-top, 0px); }
-.viewer > button { width: calc(100% - 32px); }
-.viewer > #dialog-body { grid-template-rows: minmax(0, 1fr); align-content: stretch; overflow: hidden; }
+dialog.viewer { display: grid; grid-template: minmax(0, 1fr) auto / 1fr 1fr; gap: 8px 10px; padding: env(safe-area-inset-top, 0px) 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
+dialog.viewer:not([open]) { display: none; }
+/* A slim bar: back to the album on the left, download on the right. */
+.viewer > button { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 12px); max-width: 240px; min-height: 44px; margin: 0; font-size: 16px; }
+.viewer > #dialog-yes { grid-area: 2 / 2; min-height: 44px; margin-left: 0; font-size: 16px; }
+.viewer > #dialog-no { grid-area: 2 / 1; justify-self: end; margin: 0; background: rgb(255 255 255 / .14); }
+.viewer:has(> #dialog-no[hidden]) > #dialog-yes { grid-column: 1 / 3; justify-self: center; }
+#note { position: absolute; inset: auto 12px 12px; justify-self: center; width: fit-content; margin-inline: auto; padding: 10px 14px; border-radius: 12px; background: var(--cream); color: var(--wine); font-size: 15px; font-weight: 600; }
+#note:empty { display: none; }
+.viewer > #dialog-body { position: relative; grid-column: 1 / 3; margin: 0; grid-template-rows: minmax(0, 1fr); align-content: stretch; overflow: hidden; }
 .viewer > #dialog-body:has(h2) { grid-template-rows: auto minmax(0, 1fr); padding-top: 12px; }
 .viewer #swipe { grid-template-rows: minmax(0, 1fr); padding: 0; }
 .viewer #swipe li { display: flex; flex-direction: column; }
@@ -294,11 +301,8 @@ dialog.viewer { padding-inline: 0; padding-top: env(safe-area-inset-top, 0px); }
 @media (min-width: 560px) {
   .full .album { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 }
-/* A sideways phone has the words beside the picture and the two buttons in a row. */
+/* A sideways phone has the words beside the picture. */
 @media (min-width: 560px) and (max-height: 479px) {
-  dialog.viewer { flex-flow: row wrap; justify-content: center; gap: 0 12px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
-  .viewer > #dialog-body { flex: 1 0 100%; height: calc(100% - 58px); margin-bottom: 0; }
-  .viewer > button { width: auto; min-width: 240px; margin: 8px 0 0; }
   .viewer #swipe li { flex-direction: row; align-items: center; justify-content: center; gap: 12px; padding-inline: 16px; }
   .viewer #swipe button { margin: 0; }
   .viewer .photo:not(.ending) { flex: 0 1 auto; height: 100%; flex-direction: row; align-items: center; }

@@ -5,12 +5,12 @@ import { Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, CHAPTER, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
-import { download } from './download';
+import { download, prepare } from './download';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
 import { girlFor, pictureFor, unlockedBy } from './story/story';
 import { albumHtml, endingHtml, meetHtml, photoHtml, swipeHtml } from './story/album';
-import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { $, AD_ICON, BACK_ICON, DOWNLOAD_ICON, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -104,6 +104,7 @@ function ask(html: string, action: string, then: () => void, no: { label: string
   $('dialog-body').innerHTML = html;
   $('dialog-yes').textContent = action;
   $('dialog-yes').style.visibility = '';
+  $('dialog-yes').removeAttribute('aria-label');
   $<HTMLButtonElement>('dialog-yes').disabled = false;
   $('dialog-yes').onclick = () => {
     dialog.close();
@@ -169,13 +170,18 @@ function openPhotos(at = 0) {
 function openPhoto(level: number) {
   // Closing the dialog resets the scroll, so the place is kept as it changes.
   let at = level;
-  const back = { label: 'Back to photos', then: () => openPhotos(at) };
-  ask(swipeHtml(save.stars.length), 'Download', () => {}, back);
+  const back = { label: 'View album', then: () => openPhotos(at) };
+  void prepare();
+  ask(`${swipeHtml(save.stars.length)}<p id="note" role="status"></p>`, 'Download', () => {}, back);
   dialog.className = 'full viewer';
+  $('dialog-no').innerHTML = `${BACK_ICON}${back.label}`;
   const button = $<HTMLButtonElement>('dialog-yes');
   const swipe = $('swipe');
-  const label = (text = save.downloads.includes(at) ? 'Download' : 'Watch a video to download') => {
-    button.textContent = text;
+  const note = $('note');
+  const label = () => {
+    const free = save.downloads.includes(at);
+    button.innerHTML = `${free ? DOWNLOAD_ICON : AD_ICON}Download`;
+    button.setAttribute('aria-label', free ? 'Download' : 'Download, after a video');
     // A picture that is only words has nothing to download. The space stays, so nothing jumps during a swipe.
     button.style.visibility = pictureFor(at) ? '' : 'hidden';
   };
@@ -183,16 +189,18 @@ function openPhoto(level: number) {
   button.onclick = async () => {
     const wanted = at;
     button.disabled = true;
-    if (save.downloads.includes(wanted)) {
-      const done = await download(pictureFor(wanted)!, `${girlFor(wanted)!.name.toLowerCase()}-${wanted}`).then(() => 'Download again', () => 'Not saved. Try again');
-      // The player may have left while it was saving, and then the button belongs to another dialog.
-      if (!swipe.isConnected) return;
-      if (at === wanted) label(done);
-    } else if (await watchVideo()) {
-      // The save waits for a tap of its own, because browsers block one that comes so long after the last tap.
+    note.textContent = '';
+    if (!save.downloads.includes(wanted) && (await watchVideo())) {
       save.downloads.push(wanted);
       store(save);
       label();
+    }
+    if (save.downloads.includes(wanted)) {
+      note.textContent = 'Saving…';
+      const result = await download(pictureFor(wanted)!, `${girlFor(wanted)!.name.toLowerCase()}-${wanted}`);
+      // The player may have left while it was saving, and then the button belongs to another dialog.
+      if (!swipe.isConnected) return;
+      note.textContent = result;
     }
     button.disabled = false;
   };
@@ -202,6 +210,7 @@ function openPhoto(level: number) {
     const now = Math.round(swipe.scrollLeft / swipe.clientWidth) + 1;
     if (now === at) return;
     at = now;
+    if (!button.disabled) note.textContent = '';
     label();
   };
   // Turning the phone changes the width of every picture.
@@ -213,6 +222,7 @@ function openPhoto(level: number) {
     dialog.close();
     ask(endingHtml(ending), back.label, back.then, back);
     dialog.className = 'full viewer';
+    button.innerHTML = `${BACK_ICON}${back.label}`;
   };
   // The arrow keys move between pictures too.
   swipe.focus({ preventScroll: true });
