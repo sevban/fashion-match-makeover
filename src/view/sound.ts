@@ -1,13 +1,16 @@
 import { FLY_MS } from '../core/board';
 import type { Blast, Step } from '../core/types';
 
-export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'drop' | 'land' | 'refill' | 'settle';
+export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'fall' | 'land';
 
 /** A sound to play `at` milliseconds from now. */
 export interface Cue {
   sound: SoundName;
   at: number;
-  /** How many items a disco ball hits, how far into a cascade a match comes, how big a combo is, or how many landings came before. */
+  /**
+   * How many items a disco ball hits, how far into a cascade a match comes, how big a combo is, how many milliseconds a
+   * fall takes, or how many notes up a landing is.
+   */
   size: number;
 }
 
@@ -16,7 +19,7 @@ const GAP_MS = 70;
 /** A sound held up this long, waiting for the browser to allow audio, would no longer fit the picture. */
 const LATE_MS = 200;
 /** Pieces landing closer together than this share one tap, so a full board sounds like a patter and not a buzz. */
-const PATTER_MS = 45;
+const PATTER_MS = 55;
 const VOLUME = 1;
 /** How far into the kiss sound the lips smack. */
 export const SMACK_MS = 180;
@@ -87,24 +90,14 @@ export class Sounds {
     this.play([{ sound: 'combo', at: 0, size: Math.min(level, 3) }]);
   }
 
-  /** A new board starts to fall. */
-  drop() {
-    this.play([{ sound: 'drop', at: 0, size: 0 }]);
+  /** Pieces start to fall, on a new board or into the gaps after a match. */
+  fall(ms: number) {
+    this.play([{ sound: 'fall', at: 0, size: ms }]);
   }
 
-  /** Pieces of a new board land. `before` counts the taps so far, and each one sounds a note higher. */
-  land(before: number) {
-    this.play([{ sound: 'land', at: 0, size: before }]);
-  }
-
-  /** New pieces start to fall into the gaps. */
-  refill() {
-    this.play([{ sound: 'refill', at: 0, size: 0 }]);
-  }
-
-  /** Those new pieces land. `before` counts the taps so far. */
-  settle(before: number) {
-    this.play([{ sound: 'settle', at: 0, size: before }]);
+  /** Pieces land, a number of notes above the lowest tap. */
+  land(note: number) {
+    this.play([{ sound: 'land', at: 0, size: note }]);
   }
 
   /** Items going through portals. */
@@ -184,26 +177,15 @@ export class Synth {
     for (let i = 0; i < level * 4; i++) this.bell(t, end + 0.08 + i * 0.05, note(1047, (i * 3) % 8), 0.07, 0.2);
   }
 
-  /** Air rushing past, up to the first landing. */
-  private drop(t: number) {
-    this.noise(t, 'bandpass', 1.2, { length: 0.57, gain: 0.5, from: 1700, to: 380, attack: 0.34 });
+  /** A puff of air. */
+  private fall(t: number, ms: number) {
+    const length = ms / 1000;
+    this.noise(t, 'bandpass', 1.5, { length, gain: 0.6, from: 1500, to: 600, attack: length * 0.4 });
   }
 
-  /** A wooden tap with a little weight under it. */
-  private land(t: number, before: number) {
-    this.tone(t, 'triangle', { length: 0.17, gain: 0.26, from: note(330, before), attack: 0.002 });
-    this.tone(t, 'sine', { length: 0.07, gain: 0.35, from: 190, to: 85, attack: 0.002 });
-    this.noise(t, 'bandpass', 2, { length: 0.025, gain: 0.35, from: 2200, attack: 0.001 });
-  }
-
-  /** A short puff of air. */
-  private refill(t: number) {
-    this.noise(t, 'bandpass', 1.5, { length: 0.2, gain: 0.6, from: 1500, to: 600, attack: 0.08 });
-  }
-
-  /** A rounder, lower tap than a new board's, because it comes after every match. */
-  private settle(t: number, before: number) {
-    this.tone(t, 'triangle', { length: 0.14, gain: 0.5, from: note(262, before), attack: 0.002 });
+  /** A round, low tap. */
+  private land(t: number, up: number) {
+    this.tone(t, 'triangle', { length: 0.14, gain: 0.5, from: note(262, up), attack: 0.002 });
     this.tone(t, 'sine', { length: 0.09, gain: 0.6, from: 170, to: 75, attack: 0.002 });
   }
 

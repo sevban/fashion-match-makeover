@@ -31,10 +31,10 @@ const HOLE_COLOR = 0xff9fbf;
 /** How much of the tray shows between a gap and the squares beside it. */
 const GAP_RIM = 8;
 /** How long a piece of a new board takes to fall and settle. */
-const DROP_MS = 650;
+const DROP_MS = 782;
 /** How much later each row, from the bottom, and each column, from the left, starts to fall. */
-const ROW_WAIT_MS = 48;
-const COL_WAIT_MS = 30;
+const ROW_WAIT_MS = 60;
+const COL_WAIT_MS = 34;
 const HINT_AFTER_MS = 7000;
 const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933, clock: 0x5fd8e6 };
 const HELD = {
@@ -231,8 +231,8 @@ export class BoardView {
       return this.tweens.to(DROP_MS, (t) => (node.sprite.y = y - (ROWS * CELL + 80) * (1 - t)), { ease: fall, wait });
     });
     // Timed with the pieces' own clock, so the sounds stay with them even when a frame is slow.
-    if (landings.length) void this.tweens.after(Math.min(...landings) - DROP_MS * LANDED).then(() => this.sounds.drop());
-    for (const [i, at] of patter(landings).entries()) void this.tweens.after(at).then(() => this.sounds.land(i));
+    if (landings.length) void this.tweens.after(Math.min(...landings) - DROP_MS * LANDED).then(() => this.sounds.fall(DROP_MS * LANDED));
+    for (const [i, at] of patter(landings).entries()) void this.tweens.after(at).then(() => this.sounds.land(Math.floor(i / 2)));
     await Promise.all(drops);
     this.free();
   }
@@ -621,8 +621,8 @@ export class BoardView {
       this.sounds.portal();
       for (const [pair, { to }] of this.board.portals.entries()) this.effects.burst(to, PORTAL_COLORS[pair], 5);
     }
-    if (step.spawns.length) this.sounds.refill();
-    for (const [i, at] of patter(step.spawns.map((s) => dropMs(s.drop) * LANDED)).entries()) void this.tweens.after(at).then(() => this.sounds.settle(i));
+    if (step.spawns.length) this.sounds.fall(200);
+    for (const [i, at] of patter(step.spawns.map((s) => dropMs(s.drop) * LANDED)).entries()) void this.tweens.after(at).then(() => this.sounds.land(i));
     await Promise.all([
       ...step.falls.map((f) => drop(this.nodes.get(f.id)!, f.to, fallen(f.from, f.to))),
       ...step.spawns.map((s) => drop(this.add(s.piece, s.to), s.to, s.drop)),
