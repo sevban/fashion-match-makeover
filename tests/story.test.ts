@@ -46,7 +46,8 @@ describe('the story', () => {
     expect([swipe.includes('>15/15<'), swipe.match(/>01\/15</g)?.length, swipe.includes('>16/')]).toEqual([true, 2, false]);
     expect(swipe).toContain(sceneFor(16)!.text);
     expect(swipe).not.toContain(sceneFor(17)!.text);
-    expect(swipe.match(/data-do="ending"/g)).toHaveLength(1);
+    // The last photo has its button twice, and the pop-up's width decides which one shows.
+    expect(swipe.match(/data-do="ending"/g)).toHaveLength(2);
   });
 
   it('shows only the pictures and girls reached so far in the album', () => {

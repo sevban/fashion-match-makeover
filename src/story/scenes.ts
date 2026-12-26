@@ -26,13 +26,13 @@ export interface Scene extends Partial<Drawing> {
  * Each story meets, starts dating and then has fun together, and is complete in itself.
  */
 export const SCENES: Scene[][] = [
-  // Mia. Rain, a love lock and a gift box turn up on the levels where those obstacles first appear.
+  // Mia. A love lock and a gift box turn up on the levels where those obstacles first appear.
   [
     { place: 'cafe', outfit: 'work', mood: 'smile', pose: 'wave', x: -34, text: 'You step into a little café. The barista looks up and smiles.' },
     { place: 'cafe', outfit: 'work', mood: 'wink', pose: 'hold', prop: 'coffee', text: 'Her name is Mia. She draws a heart on your cup and calls it standard service.' },
     { place: 'cafe', outfit: 'work', mood: 'laugh', pose: 'rest', x: 36, text: 'You order a third coffee just to stay. She has been counting.' },
-    { place: 'street', outfit: 'casual', mood: 'smile', pose: 'umbrella', text: 'It pours at closing time. Mia has one umbrella and an idea.' },
     { place: 'cafe', outfit: 'work', mood: 'shy', pose: 'hold', prop: 'letter', text: 'She hands you a note with the bill. It is her phone number.' },
+    { place: 'street', outfit: 'casual', mood: 'smile', pose: 'umbrella', text: 'It pours at closing time. Mia has one umbrella and an idea.' },
     { place: 'bridge', outfit: 'casual', mood: 'soft', pose: 'show', prop: 'lock', x: -46, text: 'Your first date is a walk. You leave a love lock on the bridge.' },
     { place: 'cinema', outfit: 'casual', mood: 'wow', pose: 'hold', prop: 'popcorn', text: 'Film night. She cries at the cartoon and blames the popcorn.' },
     { place: 'golf', outfit: 'casual', mood: 'laugh', pose: 'cheer', x: -10, shades: true, text: 'Mini golf. She wins by nine and does a lap of honour.' },

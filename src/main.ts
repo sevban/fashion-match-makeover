@@ -115,9 +115,33 @@ function ask(html: string, action: string, then: () => void, no: { label: string
   };
   dialog.className = '';
   dialog.showModal();
+  fitPhoto();
   $('dialog-body').scrollTop = 0;
   $('dialog-yes').focus({ preventScroll: true });
 }
+
+const SMALLEST_PHOTO = 96;
+/** Makes the photo in a dialog as small as it must be for the words under it to show. Phones set to larger text need this most. */
+function fitPhoto() {
+  const body = $('dialog-body');
+  const image = body.querySelector<HTMLElement>('.photo img');
+  dialog.classList.remove('tight');
+  if (!image || !dialog.open) return;
+  const fit = () => {
+    image.style.maxHeight = '';
+    const over = body.scrollHeight - body.clientHeight;
+    const height = image.offsetHeight;
+    if (over > 0) image.style.maxHeight = `${Math.max(SMALLEST_PHOTO, height - over)}px`;
+    return over / height;
+  };
+  // A photo that would lose a lot gets some room back from the title and the spaces.
+  if (fit() > 0.15) {
+    dialog.classList.add('tight');
+    fit();
+  }
+}
+// The size changes when the picture has loaded, and when the phone is turned.
+new ResizeObserver(fitPhoto).observe($('dialog-body'));
 
 function offer(number: number) {
   const picked: Boost[] = [];
@@ -224,7 +248,7 @@ function openPhoto(level: number) {
   };
   viewer.onclose = () => {
     $('photo').innerHTML = '';
-    $('album').querySelector(`[data-photo="${at}"]`)?.scrollIntoView({ block: 'nearest' });
+    document.querySelector(`#album [data-photo="${at}"]`)?.scrollIntoView({ block: 'nearest' });
   };
   // Until the first scroll, the pop-up moves up a little once to show that there is more below.
   viewer.className = level < slides.length ? 'fresh' : '';
