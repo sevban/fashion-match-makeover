@@ -4,7 +4,7 @@ import { BOOSTS, CHAPTER, POWERUPS, SHOP, boostCost, type Boost, type ItemId, ty
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
 import { girlFor } from './story/story';
-import { beltSvg, bouquetSvg, goldenSvg, iceSvg, obstacleSvg, pieceSvg, portalSvg } from './view/art';
+import { beltSvg, bouquetSvg, goldenSvg, iceSvg, obstacleSvg, pieceSvg, portalSvg, wheelSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -102,6 +102,7 @@ const HELP = [
   { icon: obstacleSvg('clock', 120), name: 'Alarm clocks', about: 'From level 166. They count down with every move. Clear the item before its clock rings, or the level is lost.' },
   { icon: iceSvg(120), name: 'Ice', about: 'From level 181. An item you swap onto ice slides on until it makes a match or something stops it.' },
   { icon: obstacleSvg('diary', 120), name: 'Secret diaries', about: 'From level 196. Clear the item on the cover, right beside the diary, to open it.' },
+  { icon: wheelSvg(120), name: 'Ferris wheels', about: 'From level 211. Every three moves, a wheel makes a quarter turn with everything on it.' },
 ];
 
 const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';

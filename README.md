@@ -135,6 +135,13 @@ From level 196, `m`, `n`, `p`, `q`, `r` and `s` in a `layout` are diaries with a
 on the cover. A diary stays put like a wall. It opens when the item on its cover is cleared right beside it, by a match
 or a blast. Hitting the diary itself does nothing, except with the hammer, which opens any of them.
 
+## Ferris wheel
+
+From level 211, a level can have wheels (`wheels` in the level, a letter for every square of each one). A wheel is a square with an
+even number of squares a side. After every third move, once the board has settled and belts have run, all wheels make a quarter turn
+clockwise with everything on them, and any matches that makes are cleared. The number on the hub is the moves left. Puddles and dark
+squares belong to the board, so they stay. Power-ups are not moves, so they don't count. The rules are in `src/core/wheels.ts`.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.

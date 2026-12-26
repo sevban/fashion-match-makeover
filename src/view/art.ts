@@ -2,6 +2,7 @@ import { Texture } from 'pixi.js';
 import { CAKE_SLICES } from '../core/board';
 import { BALLOON, BOUQUET, CAKE, DOOR, IVY, WALL, KINDS, coverOf, isDiary, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
 import { GOLD_EVERY } from '../core/portals';
+import { WHEEL_EVERY } from '../core/wheels';
 import { PUCKERED, RELAXED } from './lips';
 
 /**
@@ -227,6 +228,19 @@ function giftSvg(item: string, layers: number): string {
 /** A square of a sushi belt that runs to the right: rails, and arrows that show past the item on top. */
 const BELT = `<rect x="-2" y="3" width="104" height="94" fill="#2b3a5c"/><path d="M-2 8h104M-2 92h104" stroke="#c9d6ee" stroke-width="6"/>
   <path d="M6 30l16 20L6 70M42 30l16 20-16 20M78 30l16 20-16 20" fill="none" stroke="#6f8cc9" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
+/** The floor of a wheel, seen from the front: a rim with lights, and spokes that show between the items. */
+const WHEEL = (() => {
+  const round = (n: number, r: number, draw: (x: number, y: number, i: number) => string) =>
+    Array.from({ length: n }, (_, i) => draw(50 + r * Math.cos((i * 2 * Math.PI) / n), 50 + r * Math.sin((i * 2 * Math.PI) / n), i)).join('');
+  return `<rect width="100" height="100" rx="8" fill="#1d5c72"/><circle cx="50" cy="50" r="47" fill="#2c8aa3" stroke="#ffd34d" stroke-width="3.500"/><circle cx="50" cy="50" r="24" fill="none" stroke="#ffd34d" stroke-width="2"/>
+    ${round(8, 45, (x, y) => `<path d="M50 50L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#ffd34d" stroke-width="2"/>`)}${round(16, 47, (x, y, i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.900" fill="${i % 2 ? '#fff' : '#ff5b8d'}"/>`)}`;
+})();
+/** The hub of a wheel, with the moves left until it turns. */
+const hubArt = (left: number) => `<circle cx="50" cy="50" r="44" fill="${left === 1 ? '#e0284f' : '#ffd34d'}" stroke="#4a1030" stroke-width="7"/><path d="M20 40a32 32 0 0 1 52-14M74 10v18H56" fill="none" stroke="${left === 1 ? '#fff' : '#a86400'}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="50" y="74" text-anchor="middle" font-family="system-ui, sans-serif" font-size="50" font-weight="800" fill="${left === 1 ? '#fff' : '#4a1030'}">${left}</text>`;
+/** A wheel by itself, as the help shows it. */
+export const wheelSvg = (px = TEXTURE_PX) => wrap(shadowed(`${WHEEL}<g transform="translate(29 29) scale(.42)">${hubArt(WHEEL_EVERY)}</g>`), px);
+
 /** A square of ice, with light on it and marks from skates. */
 const ICE = `<rect x="-2" y="-2" width="104" height="104" fill="#9fdcf5"/><path d="M-2 62L62-2H96L-2 96z" fill="#c9f0fd"/><path d="M8 -2h12L-2 20V8z" fill="#fff"/>
   <path d="M58 90q22-6 34-28M12 40q14-2 22-12M72 98q14-6 22-18" stroke="#fff" stroke-width="4.500" fill="none" stroke-linecap="round"/><rect x="-2" y="-2" width="104" height="104" fill="none" stroke="#6fbfe3" stroke-width="3"/>`;
@@ -352,6 +366,8 @@ export const textureFor = ({ kind, special, layers, gift, key: carries }: Pick<P
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
 export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
 export const clockTexture = (left: number) => textures.get(`clock-${Math.min(left, CLOCK_MAX)}`)!;
+export const wheelTexture = () => textures.get('wheel')!;
+export const hubTexture = (left: number) => textures.get(`hub-${left}`)!;
 export const iceTexture = () => textures.get('ice')!;
 export const beltTexture = () => textures.get('belt')!;
 export const doorstepTexture = () => textures.get('doorstep')!;
@@ -396,6 +412,8 @@ export async function loadTextures() {
     ),
     ['belt', wrap(BELT, TEXTURE_PX)],
     ['ice', wrap(ICE, TEXTURE_PX)],
+    ['wheel', wrap(WHEEL, TEXTURE_PX * 2)],
+    ...Array.from({ length: WHEEL_EVERY }, (_, i): [string, string] => [`hub-${i + 1}`, wrap(hubArt(i + 1), TEXTURE_PX / 2)]),
     ['bouquet', bouquetSvg()],
     ['doorstep', wrap(DOORSTEP, TEXTURE_PX)],
     ['golden-glow', wrap(portalGlow(GOLD, true), TEXTURE_PX)],
