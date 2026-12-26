@@ -235,12 +235,6 @@ button:disabled { opacity: .5; }
 .ending { padding-bottom: 8px; }
 .ending img { max-height: max(200px, calc(100dvh - 240px)); }
 .words figcaption { padding: 14px 8px 6px; font-size: 19px; }
-/* The large pictures sit side by side, and a swipe stops at the next one. */
-#swipe { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; min-width: 0; margin: 0; padding: 0 0 4px; overflow: auto hidden; list-style: none; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
-#swipe:focus { outline: none; }
-#swipe:focus-visible { outline: 3px solid var(--red); }
-#swipe li { display: grid; align-content: center; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
-#swipe button { min-height: 44px; margin-top: 12px; }
 /* A long press on a picture must not offer to save it. The download button does that. */
 :is(.photo, .album) img { pointer-events: none; }
 .album button b { color: var(--red); font: 400 22px/1 Shrikhand, Georgia, serif; }
@@ -264,36 +258,15 @@ dialog .won .stars i { width: 38px; height: 38px; }
   dialog .won .stars i { width: 26px; height: 26px; }
 }
 
-/* The album, an open photo and the video fill the screen. */
+/* The album and the video fill the screen. */
 dialog.full {
   width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0;
   padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
 }
 .full > #dialog-body { flex: 1; align-content: start; margin-bottom: 12px; }
 .full > button { max-width: 420px; margin-inline: auto; }
-.viewer, .video { background: var(--wine); color: #fff; }
-.viewer > #dialog-no { color: #fff; }
-.viewer :focus-visible, .video :focus-visible { outline-color: var(--gold); }
-/* The picture takes the whole width, and all the height that the words and buttons leave. */
-dialog.viewer { display: grid; grid-template: minmax(0, 1fr) auto / 1fr 1fr; gap: 8px 10px; padding: env(safe-area-inset-top, 0px) 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
-dialog.viewer:not([open]) { display: none; }
-/* A slim bar: back to the album on the left, download on the right. */
-.viewer > button { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 12px); max-width: 240px; min-height: 44px; margin: 0; font-size: 16px; }
-.viewer > #dialog-yes { grid-area: 2 / 2; min-height: 44px; margin-left: 0; font-size: 16px; }
-.viewer > #dialog-no { grid-area: 2 / 1; justify-self: end; margin: 0; background: rgb(255 255 255 / .14); }
-.viewer:has(> #dialog-no[hidden]) > #dialog-yes { grid-column: 1 / 3; justify-self: center; }
-#note { position: absolute; inset: auto 12px 12px; justify-self: center; width: fit-content; margin-inline: auto; padding: 10px 14px; border-radius: 12px; background: var(--cream); color: var(--wine); font-size: 15px; font-weight: 600; }
-#note:empty { display: none; }
-.viewer > #dialog-body { position: relative; grid-column: 1 / 3; margin: 0; grid-template-rows: minmax(0, 1fr); align-content: stretch; overflow: hidden; }
-.viewer > #dialog-body:has(h2) { grid-template-rows: auto minmax(0, 1fr); padding-top: 12px; }
-.viewer #swipe { grid-template-rows: minmax(0, 1fr); padding: 0; }
-.viewer #swipe li { display: flex; flex-direction: column; }
-.viewer #swipe button { flex: none; align-self: center; background: var(--gold); color: var(--wine); }
-.viewer .photo { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 0; background: none; box-shadow: none; border-radius: 0; text-align: center; }
-.viewer .photo img { flex: 0 1 auto; width: 100%; min-height: 0; max-height: none; margin: 0; border-radius: 0; object-fit: contain; }
-.viewer .photo picture { display: contents; }
-.viewer .photo figcaption { flex: none; padding: 14px 20px 0; font-size: 18px; }
-.viewer .words figcaption { font-size: 24px; }
+.video { background: var(--wine); color: #fff; }
+.video :focus-visible { outline-color: var(--gold); }
 .video > div { flex: 1; display: grid; place-content: center; justify-items: center; gap: 12px; font-size: 18px; }
 .video h2 { font: 400 32px/1.1 Shrikhand, Georgia, serif; }
 .video progress { width: min(280px, 100%); accent-color: var(--gold); }
@@ -301,11 +274,43 @@ dialog.viewer:not([open]) { display: none; }
 @media (min-width: 560px) {
   .full .album { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 }
+
+/* An open photo is a pop-up over the album. The pictures are one above the other, and the top of the next one shows below.
+   The height fits a 3:4 picture with three lines under it. */
+#viewer { --peek: 64px; --wide: min(420px, calc(100vw - 24px)); width: var(--wide); padding: 0; overflow: hidden; }
+#swipe { position: relative; display: grid; grid-auto-rows: calc(100% - var(--peek)); gap: 12px; height: min((var(--wide) - 48px) * 4 / 3 + 172px, 100dvh - 104px); margin: 0; padding: 10px 10px 0; overflow: hidden auto; list-style: none; scroll-snap-type: y mandatory; scroll-padding-top: 10px; overscroll-behavior: contain; scrollbar-width: none; }
+#swipe:focus { outline: none; }
+#swipe:focus-visible { outline: 3px solid var(--red); outline-offset: -3px; }
+#swipe li { display: flex; flex-direction: column; min-height: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+#swipe button { flex: none; margin-top: 8px; }
+#swipe .photo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#swipe .words { justify-content: center; }
+#swipe .photo img { flex: 0 1 auto; width: 100%; min-height: 0; max-height: none; margin: 0; object-fit: contain; }
+#swipe .photo figcaption { flex: none; }
+#close { position: absolute; z-index: 1; top: 16px; right: 16px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--wine); box-shadow: 0 0 0 3px var(--cream); }
+#photo:has(.ending) { display: grid; gap: 10px; padding: 18px 14px 14px; }
+#photo h2 { padding: 4px 48px; font: 400 28px/1.1 Shrikhand, Georgia, serif; }
+#bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 2px solid #f3c3a5; }
+#bar svg { flex: none; }
+#bar button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+#up, #down { flex: none; width: 44px; padding: 0; border-radius: 50%; }
+#place { flex: none; min-width: 66px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#download { flex: 1; background: var(--red); }
+#note { position: absolute; inset: auto 12px 72px; width: fit-content; margin-inline: auto; padding: 10px 14px; border-radius: 12px; background: var(--wine); color: #fff; font-size: 15px; font-weight: 600; }
+#note:empty { display: none; }
+@media (max-width: 359px) {
+  #place { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fresh #down:enabled svg { animation: nudge 1.1s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateY(6px); } }
+}
 /* A sideways phone has the words beside the picture. */
 @media (min-width: 560px) and (max-height: 479px) {
-  .viewer #swipe li { flex-direction: row; align-items: center; justify-content: center; gap: 12px; padding-inline: 16px; }
-  .viewer #swipe button { margin: 0; }
-  .viewer .photo:not(.ending) { flex: 0 1 auto; height: 100%; flex-direction: row; align-items: center; }
-  .viewer .photo:not(.ending) img { width: auto; height: 100%; }
-  .viewer .photo:not(.ending) figcaption { flex: 0 1 300px; text-align: left; }
+  #viewer { --peek: 34px; --wide: 540px; }
+  #swipe .photo { flex-direction: row; align-items: center; justify-content: flex-start; padding: 6px; }
+  #swipe .photo img { width: auto; height: 100%; }
+  #swipe .photo figcaption { flex: 1; padding-right: 56px; }
+  #swipe li:has(button) { position: relative; }
+  #swipe li button { position: absolute; right: 12px; bottom: 10px; }
 }

@@ -31,13 +31,13 @@ function thumbnail(level: number): string {
   return picture ? `<img src="${picture}" alt="">` : `<b>${level}</b>`;
 }
 
-/** Every picture so far at full size, side by side to swipe through. The last one of a chapter can play its ending. */
+/** Every picture so far at full size, one above the other to scroll through. The last one of a chapter can play its ending. */
 export function swipeHtml(beaten: number): string {
   const slides = Array.from({ length: beaten }, (_, i) => {
     const ending = endingFor(i + 1) ? `<button type="button" data-ending="${i + 1}">Play the ending</button>` : '';
     return `<li>${photoHtml(i + 1)}${ending}</li>`;
   });
-  return `<ul id="swipe" tabindex="0" aria-label="Photos, swipe for more">${slides.join('')}</ul>`;
+  return `<ul id="swipe" tabindex="0" aria-label="Photos, scroll for more">${slides.join('')}</ul>`;
 }
 
 /** Every girl unlocked so far with her pictures, and a hint of who comes next. */

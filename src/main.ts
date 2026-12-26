@@ -10,7 +10,7 @@ import { itemSvg } from './itemArt';
 import { load, store } from './storage';
 import { girlFor, pictureFor, unlockedBy } from './story/story';
 import { albumHtml, endingHtml, meetHtml, photoHtml, swipeHtml } from './story/album';
-import { $, AD_ICON, BACK_ICON, DOWNLOAD_ICON, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { $, AD_ICON, CLOSE_ICON, DOWN_ICON, DOWNLOAD_ICON, UP_ICON, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -103,9 +103,6 @@ function play(number: number, boosts: Boost[]) {
 function ask(html: string, action: string, then: () => void, no: { label: string; then: () => void } = { label: 'Back to the map', then: showMap }) {
   $('dialog-body').innerHTML = html;
   $('dialog-yes').textContent = action;
-  $('dialog-yes').style.visibility = '';
-  $('dialog-yes').removeAttribute('aria-label');
-  $<HTMLButtonElement>('dialog-yes').disabled = false;
   $('dialog-yes').onclick = () => {
     dialog.close();
     then();
@@ -155,37 +152,48 @@ function openShop() {
   ask(shopHtml(wallet), 'Done', showGold, { label: 'Done', then: showGold });
 }
 
-/** Every picture so far, scrolled to the one from level `at`. Tapping one shows it large. */
-function openPhotos(at = 0) {
+/** Every picture so far. Tapping one opens it on top. */
+function openPhotos() {
   ask(albumHtml(save.stars.length), 'Done', () => {}, { label: 'Done', then: () => {} });
   dialog.className = 'full';
-  $('album').querySelector(`[data-photo="${at}"]`)?.scrollIntoView({ block: 'center' });
   $('album').onclick = (e) => {
     const level = Number(clicked(e, 'photo'));
     if (level) openPhoto(level);
   };
 }
 
-/** One picture on the whole screen. Swiping left or right moves to the next or the one before. */
+const viewer = $<HTMLDialogElement>('viewer');
+$('close').innerHTML = CLOSE_ICON;
+$('up').innerHTML = UP_ICON;
+$('down').innerHTML = DOWN_ICON;
+$('close').onclick = () => viewer.close();
+
+/** One picture in a pop-up over the album. Scrolling up or down moves to the one before or the next. */
 function openPhoto(level: number) {
-  // Closing the dialog resets the scroll, so the place is kept as it changes.
   let at = level;
-  const back = { label: 'View album', then: () => openPhotos(at) };
   void prepare();
-  ask(`${swipeHtml(save.stars.length)}<p id="note" role="status"></p>`, 'Download', () => {}, back);
-  dialog.className = 'full viewer';
-  $('dialog-no').innerHTML = `${BACK_ICON}${back.label}`;
-  const button = $<HTMLButtonElement>('dialog-yes');
+  $('photo').innerHTML = swipeHtml(save.stars.length);
+  $('bar').hidden = false;
   const swipe = $('swipe');
+  const slides = [...swipe.children] as HTMLElement[];
+  const button = $<HTMLButtonElement>('download');
   const note = $('note');
-  const label = () => {
+  button.disabled = false;
+  note.textContent = '';
+  const show = () => {
     const free = save.downloads.includes(at);
     button.innerHTML = `${free ? DOWNLOAD_ICON : AD_ICON}Download`;
     button.setAttribute('aria-label', free ? 'Download' : 'Download, after a video');
-    // A picture that is only words has nothing to download. The space stays, so nothing jumps during a swipe.
+    // A picture that is only words has nothing to download. The space stays, so nothing jumps during a scroll.
     button.style.visibility = pictureFor(at) ? '' : 'hidden';
+    $('place').textContent = `${at} of ${slides.length}`;
+    $<HTMLButtonElement>('up').disabled = at === 1;
+    $<HTMLButtonElement>('down').disabled = at === slides.length;
   };
-  label();
+  const go = (to: number, behavior: ScrollBehavior) => slides[to - 1]?.scrollIntoView({ block: 'start', behavior });
+  const glide = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+  $('up').onclick = () => go(at - 1, glide());
+  $('down').onclick = () => go(at + 1, glide());
   button.onclick = async () => {
     const wanted = at;
     button.disabled = true;
@@ -193,37 +201,46 @@ function openPhoto(level: number) {
     if (!save.downloads.includes(wanted) && (await watchVideo())) {
       save.downloads.push(wanted);
       store(save);
-      label();
+      show();
     }
     if (save.downloads.includes(wanted)) {
       note.textContent = 'Saving…';
       const result = await download(pictureFor(wanted)!, `${girlFor(wanted)!.name.toLowerCase()}-${wanted}`);
-      // The player may have left while it was saving, and then the button belongs to another dialog.
+      // The player may have closed the photo, or opened another, while it was saving.
       if (!swipe.isConnected) return;
       note.textContent = result;
     }
     button.disabled = false;
   };
-  swipe.scrollLeft = (level - 1) * swipe.clientWidth;
   swipe.onscroll = () => {
-    if (!dialog.open || !swipe.clientWidth) return;
-    const now = Math.round(swipe.scrollLeft / swipe.clientWidth) + 1;
+    const step = slides.length > 1 ? slides[1].offsetTop - slides[0].offsetTop : 0;
+    if (!step) return;
+    const now = Math.min(slides.length, Math.round(swipe.scrollTop / step) + 1);
     if (now === at) return;
     at = now;
+    viewer.classList.remove('fresh');
     if (!button.disabled) note.textContent = '';
-    label();
+    show();
   };
-  // Turning the phone changes the width of every picture.
-  new ResizeObserver(() => (swipe.scrollLeft = (at - 1) * swipe.clientWidth)).observe(swipe);
   swipe.onclick = (e) => {
     const ending = Number(clicked(e, 'ending'));
     if (!ending) return;
     at = ending;
-    dialog.close();
-    ask(endingHtml(ending), back.label, back.then, back);
-    dialog.className = 'full viewer';
-    button.innerHTML = `${BACK_ICON}${back.label}`;
+    note.textContent = '';
+    $('bar').hidden = true;
+    $('photo').innerHTML = endingHtml(ending);
   };
+  viewer.onclose = () => {
+    $('photo').innerHTML = '';
+    $('album').querySelector(`[data-photo="${at}"]`)?.scrollIntoView({ block: 'nearest' });
+  };
+  // Until the first scroll, the arrow down moves to show that there is more.
+  viewer.className = 'fresh';
+  show();
+  viewer.showModal();
+  go(level, 'instant');
+  // Turning the phone changes the height of every picture.
+  new ResizeObserver(() => go(at, 'instant')).observe(swipe);
   // The arrow keys move between pictures too.
   swipe.focus({ preventScroll: true });
 }
@@ -382,7 +399,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && aiming && !dialog.open) takeAim(null);
 });
 $('shop').addEventListener('click', openShop);
-$('photos').addEventListener('click', () => openPhotos());
+$('photos').addEventListener('click', openPhotos);
 $('gear').addEventListener('click', () => void openSettings());
 $('dialog-body').addEventListener('click', (e) => {
   if ((e.target as HTMLElement).closest('#sound')) return toggleSound();

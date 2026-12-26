@@ -140,9 +140,11 @@ export function trayHtml(wallet: Wallet, aiming: PowerUp | null, unlimited: bool
   }).join('');
 }
 
-/** Icons for the bar under an open photo. The ad one means a video plays first. */
+/** Icons for an open photo. The ad one means a video plays first. */
 const icon = (body: string, width = 24) => `<svg viewBox="0 0 ${width} 24" width="${width}" height="24" aria-hidden="true">${body}</svg>`;
 const line = (d: string) => icon(`<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`);
-export const BACK_ICON = line('M20 12H5M11 5l-7 7 7 7');
+export const CLOSE_ICON = line('M6 6l12 12M18 6L6 18');
+export const UP_ICON = line('M5 15l7-7 7 7');
+export const DOWN_ICON = line('M5 9l7 7 7-7');
 export const DOWNLOAD_ICON = line('M12 4v11M6.5 10l5.5 5.5 5.5-5.5M5 20h14');
 export const AD_ICON = icon('<rect x="1" y="3" width="36" height="18" rx="4.5" fill="#fff"/><g fill="#e0284f"><path d="M6 7.5v9l7-4.5z"/><text x="25" y="16.5" text-anchor="middle" font-family="Outfit Variable, sans-serif" font-size="13" font-weight="800">AD</text></g>', 38);
