@@ -312,14 +312,14 @@ dialog.full {
 .bar button:focus-visible { outline-color: var(--gold); outline-offset: -4px; }
 #album { flex: 1; min-height: 0; overflow-y: auto; padding: 16px calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); }
 #album ul { max-width: 900px; margin: 0 auto; }
-.girls { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 14px; padding: 0; list-style: none; }
-.girls button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 8px; width: 100%; min-height: 0; padding: 6px 6px 10px; border-radius: 12px; background: #fff; color: var(--wine); box-shadow: 0 3px 0 #f3c3a5; text-align: left; white-space: normal; }
-.girls :is(img, i) { grid-column: 1 / -1; display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; object-fit: cover; background: #ffe3ec; color: var(--red); font: 400 64px/1 Shrikhand, Georgia, serif; pointer-events: none; }
-.girls b { padding-left: 6px; font: 400 21px/1.15 Shrikhand, Georgia, serif; overflow-wrap: anywhere; }
+.girls { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; padding: 0; list-style: none; }
+.girls button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; width: 100%; min-height: 0; padding: 6px 6px 10px; border-radius: 12px; background: #fff; color: var(--wine); box-shadow: 0 3px 0 #f3c3a5; text-align: left; white-space: normal; }
+.girls :is(img, i) { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; object-fit: cover; background: #ffe3ec; color: var(--red); font: 400 64px/1 Shrikhand, Georgia, serif; pointer-events: none; }
+.girls b { margin-right: auto; padding-left: 6px; font: 400 21px/1.15 Shrikhand, Georgia, serif; overflow-wrap: anywhere; }
 .girls span { padding-right: 6px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .secret { padding: 6px 6px 10px; border: 2px dashed #d9668f; border-radius: 12px; color: #a83a63; text-align: center; }
 .secret i { background: none; color: inherit; }
-.secret span { display: block; padding: 0 4px; line-height: 1.25; }
+.secret span { display: block; padding: 0 4px; line-height: 1.25; text-wrap: balance; }
 .full > button { max-width: 420px; margin-inline: auto; }
 .video { background: var(--wine); color: #fff; }
 .video :focus-visible { outline-color: var(--gold); }
