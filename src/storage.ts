@@ -1,7 +1,7 @@
 import { LEVELS } from './core/levels';
 import type { SavedRun } from './core/level';
 import { ITEM_IDS, newWallet, type Wallet } from './core/shop';
-import { CLOUD, COLS, KINDS, ROWS } from './core/types';
+import { WALL, COLS, KINDS, ROWS } from './core/types';
 
 const KEY = 'match-3-dating:v1';
 
@@ -20,7 +20,7 @@ const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) 
 function validCell([kind, special, layers = 0, gift = false]: SavedRun['board']['cells'][number]): boolean {
   if (!count(layers) || layers > 3 || typeof gift !== 'boolean') return false;
   if (gift && (layers < 1 || special !== 'none')) return false;
-  if (kind === CLOUD) return special === 'none' && layers > 0 && layers < 3 && !gift;
+  if (kind === WALL) return special === 'none' && layers > 0 && layers < 3 && !gift;
   if (special === 'ball') return kind === -1;
   return ['none', 'row', 'col', 'firework', 'wings'].includes(special) && count(kind) && kind < KINDS.length;
 }
@@ -35,8 +35,8 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   if (!Array.isArray(puddles) || !puddles.every((c) => count(c) && c < COLS * ROWS)) return false;
   const left = {
     puddle: puddles.length,
-    lock: cells.filter(([kind, , layers, gift]) => kind !== CLOUD && layers && !gift).length,
-    cloud: cells.filter(([kind]) => kind === CLOUD).length,
+    lock: cells.filter(([kind, , layers, gift]) => kind !== WALL && layers && !gift).length,
+    wall: cells.filter(([kind]) => kind === WALL).length,
     gift: cells.filter(([, , , gift]) => gift).length,
   };
   // A level that has changed since it was saved could ask for obstacles its old board doesn't have.

@@ -15,7 +15,7 @@ const ONE: Record<string, string> = {
 };
 const PIECE_NAMES = { wings: 'wings', arrow: 'arrows', firework: 'fireworks', ball: 'disco balls' };
 
-const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', cloud: 'rain clouds', gift: 'gift boxes' };
+const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes' };
 export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', make: 'Make', clear: 'Clear' };
 
 export function goalText(g: Goal, count: number): string {
