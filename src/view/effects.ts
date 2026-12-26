@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
 import { FLY_MS } from '../core/board';
 import { COLS, ROWS, colOf, rowOf, type Blast } from '../core/types';
-import { colorOf, kissTexture, starTexture, textureFor, wingTexture } from './art';
+import { KISS_MARK_PX, colorOf, kissMarkTexture, kissTexture, starTexture, textureFor, wingTexture } from './art';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
 
 export const CELL = 100;
@@ -9,6 +9,8 @@ export const centerX = (cell: number) => (colOf(cell) + 0.5) * CELL;
 export const centerY = (cell: number) => (rowOf(cell) + 0.5) * CELL;
 
 const GOLD = 0xffd34d;
+const MIDDLE_X = (COLS * CELL) / 2;
+const MIDDLE_Y = (ROWS * CELL) / 2;
 const MAX_STARS = 260;
 /** Wings are drawn larger in flight than on the board, so the flapping shows. */
 const WING = 0.72;
@@ -28,6 +30,8 @@ export class Effects {
   readonly layer = new Container();
   private stars: Star[] = [];
   private spare: Sprite[] = [];
+  /** Messages share the middle of the board, so they take turns. */
+  private showing = Promise.resolve();
 
   constructor(ticker: Ticker, private tweens: Tweens, private calm: () => boolean) {
     ticker.add((t) => this.moveStars(Math.min(t.deltaMS, 50) / 1000));
@@ -186,22 +190,76 @@ export class Effects {
       .then(() => text.destroy());
   }
 
-  praise(word: string) {
+  /** A message across the board. It waits for the one before to go. */
+  praise(word: string, onShow = () => {}): Promise<void> {
+    return this.inTurn(async () => {
+      onShow();
+      const text = this.words(word);
+      await this.tweens.to(1000, (t) => this.pop(text, t, 0.3), { ease: (t) => t });
+      text.destroy();
+    });
+  }
+
+  /** For big combos: huge lips press onto the board, leave a message, then swell and fade away. */
+  bigKiss(word: string, onLand = () => {}): Promise<void> {
+    return this.inTurn(async () => {
+      const lips = new Sprite({ texture: kissMarkTexture(), anchor: 0.5, rotation: -0.1, alpha: 0 });
+      lips.position.set(MIDDLE_X, MIDDLE_Y);
+      const text = this.words(word);
+      text.alpha = 0;
+      this.layer.addChildAt(lips, this.layer.getChildIndex(text));
+      const full = (COLS * CELL * 1.05) / KISS_MARK_PX;
+      const LAND = 0.2;
+      const LEAVE = 0.66;
+      let landed = false;
+      await this.tweens.to(1700, (t) => {
+        const press = Math.min(1, t / LAND);
+        const leave = Math.max(0, (t - LEAVE) / (1 - LEAVE));
+        lips.scale.set(full * (this.calm() ? 1 : 0.15 + 0.75 * backOut(press) + 0.1 * t + 0.6 * leave ** 2));
+        lips.alpha = Math.min(1, press * 2) * (1 - leave);
+        if (press < 1) return;
+        if (!landed) {
+          landed = true;
+          onLand();
+          this.sparkle(MIDDLE_X, MIDDLE_Y, 0xff5b8d, 36, 2.2);
+        }
+        this.pop(text, (t - LAND) / (1 - LAND), 0.2);
+      }, { ease: (t) => t });
+      lips.destroy();
+      text.destroy();
+    });
+  }
+
+  /** Resolves once the last message has gone. */
+  get quiet(): Promise<void> {
+    return this.showing;
+  }
+
+  private inTurn(show: () => Promise<void>): Promise<void> {
+    this.showing = this.showing.then(show);
+    return this.showing;
+  }
+
+  private words(word: string): Text {
     const text = new Text({
       text: word,
       resolution: 2,
       anchor: 0.5,
-      style: { fontFamily: 'Shrikhand, serif', fontSize: 104, fill: GOLD, stroke: { color: 0x5a1236, width: 20, join: 'round' }, padding: 24 },
+      rotation: -0.06,
+      style: {
+        fontFamily: 'Shrikhand, serif', fontSize: 104, lineHeight: 108, align: 'center', wordWrap: true, wordWrapWidth: COLS * CELL - 60,
+        fill: GOLD, stroke: { color: 0x5a1236, width: 20, join: 'round' }, padding: 24,
+      },
     });
-    text.position.set((COLS * CELL) / 2, (ROWS * CELL) / 2);
+    text.position.set(MIDDLE_X, MIDDLE_Y);
     this.layer.addChild(text);
-    void this.tweens
-      .to(1000, (t) => {
-        text.scale.set(this.calm() ? 1 : 0.4 + 0.6 * backOut(Math.min(1, t * 3.3)));
-        text.rotation = -0.06;
-        text.alpha = Math.min(1, (1 - t) * 4);
-      }, { ease: (t) => t })
-      .then(() => text.destroy());
+    return text;
+  }
+
+  /** Springs up over the first `grow` of the time, and fades at the end. */
+  private pop(text: Text, t: number, grow: number) {
+    text.scale.set(this.calm() ? 1 : 0.4 + 0.6 * backOut(Math.min(1, t / grow)));
+    text.alpha = Math.min(1, (1 - t) * 4);
   }
 
   private flash(wait: number, ms: number, draw: (g: Graphics, t: number) => void) {

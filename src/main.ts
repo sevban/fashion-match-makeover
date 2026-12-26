@@ -220,7 +220,7 @@ async function choosePower(id: PowerUp) {
   }
 }
 
-function settled() {
+async function settled() {
   const { number, status, level } = run!;
   if (status === 'playing') {
     saveRun();
@@ -230,6 +230,8 @@ function settled() {
   save.run = null;
   if (status === 'lost') {
     store(save);
+    // A last big combo gets its moment before the dialog covers it.
+    await view.whenQuiet();
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
     ask(`<h2>Out of moves</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => offer(number));
     $('rescue').onclick = (e) => {
@@ -244,7 +246,8 @@ function settled() {
   wallet.gold += earned;
   save.stars[number - 1] = Math.max(save.stars[number - 1] ?? 0, run!.stars);
   store(save);
-  view.praise('Perfect match!');
+  await view.whenQuiet();
+  void view.praise('Perfect match!');
   const last = number === LEVELS.length;
   const text = last ? 'That was the last level for now. More are on the way.' : run!.unlimited ? 'Beaten with unlimited moves.' : `${run!.movesLeft} ${run!.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
   window.setTimeout(
