@@ -33,6 +33,6 @@ it('chimes for a new special piece, but not for a firework that wings deliver', 
 });
 
 it('taps for a board that lands as a patter, first to last, without crowding', () => {
-  expect(patter([500, 419, 441, 454, 463, 489])).toEqual([419, 454, 489]);
+  expect(patter([520, 419, 441, 464, 473, 509])).toEqual([419, 464, 509]);
   expect(patter([])).toEqual([]);
 });

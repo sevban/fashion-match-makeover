@@ -1,7 +1,7 @@
 import { FLY_MS } from '../core/board';
 import type { Blast, Step } from '../core/types';
 
-export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'drop' | 'land';
+export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'drop' | 'land' | 'refill' | 'settle';
 
 /** A sound to play `at` milliseconds from now. */
 export interface Cue {
@@ -16,7 +16,7 @@ const GAP_MS = 70;
 /** A sound held up this long, waiting for the browser to allow audio, would no longer fit the picture. */
 const LATE_MS = 200;
 /** Pieces landing closer together than this share one tap, so a full board sounds like a patter and not a buzz. */
-const PATTER_MS = 35;
+const PATTER_MS = 45;
 const VOLUME = 1;
 /** How far into the kiss sound the lips smack. */
 export const SMACK_MS = 180;
@@ -95,6 +95,16 @@ export class Sounds {
   /** Pieces of a new board land. `before` counts the taps so far, and each one sounds a note higher. */
   land(before: number) {
     this.play([{ sound: 'land', at: 0, size: before }]);
+  }
+
+  /** New pieces start to fall into the gaps. */
+  refill() {
+    this.play([{ sound: 'refill', at: 0, size: 0 }]);
+  }
+
+  /** Those new pieces land. `before` counts the taps so far. */
+  settle(before: number) {
+    this.play([{ sound: 'settle', at: 0, size: before }]);
   }
 
   /** Items going through portals. */
@@ -176,14 +186,25 @@ export class Synth {
 
   /** Air rushing past, up to the first landing. */
   private drop(t: number) {
-    this.noise(t, 'bandpass', 1.2, { length: 0.42, gain: 0.5, from: 1900, to: 420, attack: 0.25 });
+    this.noise(t, 'bandpass', 1.2, { length: 0.57, gain: 0.5, from: 1700, to: 380, attack: 0.34 });
   }
 
   /** A wooden tap with a little weight under it. */
   private land(t: number, before: number) {
-    this.tone(t, 'triangle', { length: 0.13, gain: 0.26, from: note(330, before), attack: 0.002 });
+    this.tone(t, 'triangle', { length: 0.17, gain: 0.26, from: note(330, before), attack: 0.002 });
     this.tone(t, 'sine', { length: 0.07, gain: 0.35, from: 190, to: 85, attack: 0.002 });
     this.noise(t, 'bandpass', 2, { length: 0.025, gain: 0.35, from: 2200, attack: 0.001 });
+  }
+
+  /** A short puff of air. */
+  private refill(t: number) {
+    this.noise(t, 'bandpass', 1.5, { length: 0.2, gain: 0.6, from: 1500, to: 600, attack: 0.08 });
+  }
+
+  /** A rounder, lower tap than a new board's, because it comes after every match. */
+  private settle(t: number, before: number) {
+    this.tone(t, 'triangle', { length: 0.14, gain: 0.5, from: note(262, before), attack: 0.002 });
+    this.tone(t, 'sine', { length: 0.09, gain: 0.6, from: 170, to: 75, attack: 0.002 });
   }
 
   /** A soft swirl that dips and comes back up. */
