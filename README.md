@@ -200,6 +200,11 @@ Every level opens on a picture that fills the screen, with the goals, the boosts
 
 The story knows levels only by number, so levels can change without touching it.
 
+## Settings for testing
+
+The gear opens the settings. Under "For testing", "Unlock all albums" shows every photo of every girl without touching the levels beaten,
+and "Set gold" gives any amount up to 999,999. Take both out of `settingsHtml` in `src/ui.ts` before the game is released.
+
 ## Branches
 
 Each feature is built on its own `feature/...` branch.

@@ -13,7 +13,7 @@ import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
 import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
-import { $, AD_ICON, BACK_ICON, VERBS, boostsHtml, buyHtml, goalText, goalsHtml, goldHtml, helpHtml, howManyHtml, mapHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { $, AD_ICON, BACK_ICON, MOST_GOLD, VERBS, boostsHtml, buyHtml, goalText, goalsHtml, goldHtml, helpHtml, howManyHtml, mapHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -399,6 +399,9 @@ function openShop() {
   ask(shopHtml(wallet), 'Done', showGold, { label: 'Done', then: showGold });
 }
 
+/** How many levels' photos the albums show: the ones beaten, or all of them while testing. */
+const photosOpen = () => (save.allAlbums ? LEVELS.length : save.stars.length);
+
 const albums = $<HTMLDialogElement>('albums');
 /** The chapter of the girl whose album is open, or 0 for the list of girls. */
 let album = 0;
@@ -411,10 +414,10 @@ function showAlbum(chapter: number) {
   if (!album) listTop = body.scrollTop;
   const from = album;
   album = chapter;
-  const beaten = save.stars.length;
+  const open = photosOpen();
   $('albums-title').textContent = chapter ? GIRLS[chapter - 1].name : 'Photos';
   $('albums-back').setAttribute('aria-label', chapter ? 'Back to all girls' : 'Back to the map');
-  body.innerHTML = chapter ? albumHtml(chapter, beaten) : girlsHtml(beaten);
+  body.innerHTML = chapter ? albumHtml(chapter, open) : girlsHtml(open);
   body.scrollTop = chapter ? 0 : listTop;
   const focus = !chapter && from ? body.querySelector<HTMLElement>(`[data-girl="${from}"]`) : $('albums-back');
   focus?.focus({ preventScroll: true });
@@ -460,7 +463,7 @@ function openPhoto(level: number) {
   const first = (chapter - 1) * CHAPTER + 1;
   let saving = false;
   void prepare();
-  $('photo').innerHTML = swipeHtml(chapter, save.stars.length, save.downloads);
+  $('photo').innerHTML = swipeHtml(chapter, photosOpen(), save.downloads);
   const swipe = $('swipe');
   const slides = [...swipe.children] as HTMLElement[];
   const note = $('note');
@@ -533,7 +536,7 @@ const CLOSE = { label: 'Close', then: () => {} };
 async function openSettings() {
   await view.whenIdle();
   if (dialog.open || (document.body.dataset.screen === 'game' && run!.status !== 'playing')) return;
-  ask(settingsHtml(save.muted), 'Help', openHelp, CLOSE, true);
+  ask(settingsHtml(save), 'Help', openHelp, CLOSE, true);
 }
 
 function toggleSound() {
@@ -541,8 +544,29 @@ function toggleSound() {
   store(save);
   // A chime shows that the sound is back.
   view.sounds.create();
-  $('dialog-body').innerHTML = settingsHtml(save.muted);
-  $('sound').focus({ preventScroll: true });
+  redrawSettings('sound');
+}
+
+/** Shows the settings as they are now, with the keyboard still on the one that changed. */
+function redrawSettings(changed: string) {
+  $('dialog-body').innerHTML = settingsHtml(save);
+  $(changed).focus({ preventScroll: true });
+}
+
+function toggleAlbums() {
+  save.allAlbums = !save.allAlbums;
+  store(save);
+  redrawSettings('all-albums');
+}
+
+/** Gives the player the amount of gold typed in the settings. */
+function setGold() {
+  const amount = $<HTMLInputElement>('gold-amount').valueAsNumber;
+  if (Number.isNaN(amount)) return $('gold-amount').focus();
+  wallet.gold = Math.min(MOST_GOLD, Math.max(0, Math.trunc(amount)));
+  store(save);
+  showGold();
+  redrawSettings('set-gold');
 }
 
 function openHelp() {
@@ -689,7 +713,8 @@ $('shop').addEventListener('click', openShop);
 $('photos').addEventListener('click', openPhotos);
 $('gear').addEventListener('click', () => void openSettings());
 $('dialog-body').addEventListener('click', (e) => {
-  if ((e.target as HTMLElement).closest('#sound')) return toggleSound();
+  const setting = (e.target as HTMLElement).closest('#sound, #all-albums, #set-gold')?.id;
+  if (setting) return setting === 'sound' ? toggleSound() : setting === 'all-albums' ? toggleAlbums() : setGold();
   const id = clicked(e, 'buy') as keyof typeof SHOP | undefined;
   if (!id || !buy(wallet, id)) return;
   store(save);
@@ -697,6 +722,10 @@ $('dialog-body').addEventListener('click', (e) => {
   $('dialog-body').innerHTML = shopHtml(wallet);
   $('dialog-body').scrollTop = at;
   $('dialog-body').querySelector<HTMLElement>(`[data-buy=${id}]`)!.focus({ preventScroll: true });
+});
+// Not a form, because a page inside another one may not be allowed to submit forms.
+$('dialog-body').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.target as HTMLElement).id === 'gold-amount') setGold();
 });
 
 async function boot() {
