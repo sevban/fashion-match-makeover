@@ -9,9 +9,10 @@ import { shut } from './closing';
 import { download, prepare } from './download';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
-import { endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
-import { albumHtml, downloadHtml, endingHtml, meetHtml, photoHtml, swipeHtml } from './story/album';
-import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { GIRLS } from './story/girls';
+import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
+import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, photoHtml, swipeHtml } from './story/album';
+import { $, BACK_ICON, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -211,15 +212,52 @@ function openShop() {
   ask(shopHtml(wallet), 'Done', showGold, { label: 'Done', then: showGold });
 }
 
-/** Every picture so far. Tapping one opens it on top. */
-function openPhotos() {
-  ask(albumHtml(save.stars.length), 'Done', () => {}, { label: 'Done', then: () => {} });
-  dialog.className = 'full';
-  $('album').onclick = (e) => {
-    const level = Number(clicked(e, 'photo'));
-    if (level) openPhoto(level);
-  };
+const albums = $<HTMLDialogElement>('albums');
+/** The chapter of the girl whose album is open, or 0 for the list of girls. */
+let album = 0;
+/** Where the list of girls was scrolled to, so that Back returns there. */
+let listTop = 0;
+
+/** The girls as albums, or the photos of one of them. */
+function showAlbum(chapter: number) {
+  const body = $('album');
+  if (!album) listTop = body.scrollTop;
+  const from = album;
+  album = chapter;
+  const beaten = save.stars.length;
+  $('albums-title').textContent = chapter ? GIRLS[chapter - 1].name : 'Photos';
+  $('albums-back').setAttribute('aria-label', chapter ? 'Back to all girls' : 'Back to the map');
+  body.innerHTML = chapter ? albumHtml(chapter, beaten) : girlsHtml(beaten);
+  body.scrollTop = chapter ? 0 : listTop;
+  const focus = !chapter && from ? body.querySelector<HTMLElement>(`[data-girl="${from}"]`) : $('albums-back');
+  focus?.focus({ preventScroll: true });
 }
+
+function openPhotos() {
+  album = listTop = 0;
+  $('album').scrollTop = 0;
+  albums.showModal();
+  showAlbum(0);
+}
+
+/** From a girl's album to the list of girls, and from there to the map. */
+function leaveAlbum() {
+  if (album) showAlbum(0);
+  else albums.close();
+}
+
+$('albums-back').innerHTML = BACK_ICON;
+$('albums-back').addEventListener('click', leaveAlbum);
+albums.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  leaveAlbum();
+});
+$('album').addEventListener('click', (e) => {
+  const girl = Number(clicked(e, 'girl'));
+  const level = Number(clicked(e, 'photo'));
+  if (girl) showAlbum(girl);
+  else if (level) openPhoto(level);
+});
 
 const viewer = $<HTMLDialogElement>('viewer');
 const closeViewer = () => void shut(viewer, $('photo'));
@@ -228,17 +266,19 @@ viewer.addEventListener('cancel', (e) => {
   closeViewer();
 });
 
-/** One picture in a pop-up over the album. Scrolling up or down brings the pop-up of the one before or the next. */
+/** One picture in a pop-up over the album. Scrolling up or down brings the pop-up of the same girl's photo before or after it. */
 function openPhoto(level: number) {
   let at = level;
+  const chapter = chapterOf(level);
+  const first = (chapter - 1) * CHAPTER + 1;
   let saving = false;
   void prepare();
-  $('photo').innerHTML = swipeHtml(save.stars.length, save.downloads);
+  $('photo').innerHTML = swipeHtml(chapter, save.stars.length, save.downloads);
   const swipe = $('swipe');
   const slides = [...swipe.children] as HTMLElement[];
   const note = $('note');
   note.textContent = '';
-  const go = (to: number, behavior: ScrollBehavior) => slides[to - 1].scrollIntoView({ block: 'start', behavior });
+  const go = (to: number, behavior: ScrollBehavior) => slides[to - first].scrollIntoView({ block: 'start', behavior });
   const get = async (wanted: number, button: HTMLElement) => {
     if (saving) return;
     saving = true;
@@ -263,8 +303,8 @@ function openPhoto(level: number) {
   swipe.onscroll = () => {
     // Drawing the animation can slow a swipe down so much that it snaps back.
     still();
-    const now = Math.round(swipe.scrollTop / swipe.clientHeight) + 1;
-    if (!slides[now - 1] || now === at) return;
+    const now = Math.round(swipe.scrollTop / swipe.clientHeight) + first;
+    if (!slides[now - first] || now === at) return;
     at = now;
     viewer.className = '';
     if (!saving) note.textContent = '';
@@ -291,7 +331,7 @@ function openPhoto(level: number) {
     document.querySelector(`#album [data-photo="${at}"]`)?.scrollIntoView({ block: 'nearest' });
   };
   // Until the first scroll, the pop-up moves up a little once to show that there is more below.
-  viewer.className = level < slides.length ? 'fresh' : '';
+  viewer.className = slides[level - first + 1] ? 'fresh' : '';
   viewer.showModal();
   go(level, 'instant');
   // Turning the phone changes the height of every picture.

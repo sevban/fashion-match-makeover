@@ -147,6 +147,7 @@ export function trayHtml(wallet: Wallet, aiming: PowerUp | null, unlimited: bool
 const icon = (body: string, width = 24) => `<svg viewBox="0 0 ${width} 24" width="${width}" height="24" aria-hidden="true">${body}</svg>`;
 const line = (d: string) => icon(`<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`);
 export const CLOSE_ICON = line('M6 6l12 12M18 6L6 18');
+export const BACK_ICON = line('M15 5l-7 7 7 7');
 export const MORE_ICON = line('M5 5l7 6 7-6M5 13l7 6 7-6');
 export const DOWNLOAD_ICON = line('M12 4v11M6.5 10l5.5 5.5 5.5-5.5M5 20h14');
 export const AD_ICON = icon('<rect x="1" y="3" width="36" height="18" rx="4.5" fill="#fff"/><path d="M6 7.5v9l7-4.5z" fill="#e0284f"/><path d="M17.5 16.5l3.2-9 3.2 9M18.7 13.6h4M27.5 7.5v9h1.5a4.5 4.5 0 0 0 0-9z" fill="none" stroke="#e0284f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>', 38);

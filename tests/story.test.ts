@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTER } from '../src/core/shop';
-import { albumHtml, endingHtml, photoHtml, swipeHtml } from '../src/story/album';
+import { albumHtml, endingHtml, girlsHtml, photoHtml, swipeHtml } from '../src/story/album';
 import { GIRLS } from '../src/story/girls';
 import { SCENES } from '../src/story/scenes';
 import { girlFor, pictureFor, sceneFor, unlockedBy } from '../src/story/story';
@@ -28,7 +28,7 @@ describe('the story', () => {
     expect(pictureFor(31)).toBeNull();
     expect(photoHtml(31)).toContain(sceneFor(31)!.text);
     expect(photoHtml(31)).not.toContain('<img');
-    expect(albumHtml(31)).not.toContain('null');
+    expect(albumHtml(3, 31) + girlsHtml(31)).not.toContain('null');
     expect(photoHtml(301)).toBe('');
   });
   it("ends Mia's story with an animation after level 15, and no other level", () => {
@@ -39,20 +39,29 @@ describe('the story', () => {
     expect([girlFor(1), girlFor(15), girlFor(16)]).toEqual([GIRLS[0], GIRLS[0], GIRLS[1]]);
     expect([unlockedBy(14), unlockedBy(15), unlockedBy(30), unlockedBy(300)]).toEqual([undefined, GIRLS[1], GIRLS[2], undefined]);
   });
-  it('lets you swipe through every picture reached so far, and no others', () => {
-    const swipe = swipeHtml(16);
-    expect(swipe.match(/<li /g)).toHaveLength(16);
-    // The number counts the photos of one girl.
-    expect([swipe.includes('>15/15<'), swipe.match(/>01\/15</g)?.length, swipe.includes('>16/')]).toEqual([true, 2, false]);
-    expect(swipe).toContain(sceneFor(16)!.text);
-    expect(swipe).not.toContain(sceneFor(17)!.text);
+  it("lets you scroll through one girl's pictures reached so far, and no others", () => {
+    const mia = swipeHtml(1, 16);
+    expect(mia.match(/<li /g)).toHaveLength(CHAPTER);
+    expect([mia.includes('>01/15<'), mia.includes('>15/15<'), mia.includes(sceneFor(16)!.text)]).toEqual([true, true, false]);
     // The last photo has its button twice, and the pop-up's width decides which one shows.
-    expect(swipe.match(/data-do="ending"/g)).toHaveLength(2);
+    expect(mia.match(/data-do="ending"/g)).toHaveLength(2);
+    const leila = swipeHtml(2, 17);
+    expect(leila.match(/<li /g)).toHaveLength(2);
+    expect([leila.includes('>02/15<'), leila.includes(sceneFor(17)!.text), leila.includes(sceneFor(18)!.text)]).toEqual([true, true, false]);
+    // The last one has nothing to scroll on to.
+    expect(leila.match(/data-do="next"/g)).toHaveLength(1);
   });
 
-  it('shows only the pictures and girls reached so far in the album', () => {
-    const shown = (beaten: number) => albumHtml(beaten).match(/data-photo/g)?.length ?? 0;
-    expect([shown(0), shown(3), shown(15)]).toEqual([0, 3, 15]);
-    expect([albumHtml(14).includes(GIRLS[1].name), albumHtml(15).includes(GIRLS[1].name)]).toEqual([false, true]);
+  it('shows each unlocked girl as an album, and keeps the next one a secret', () => {
+    const girls = (beaten: number) => girlsHtml(beaten).match(/data-girl/g)?.length;
+    expect([girls(0), girls(14), girls(15), girls(300)]).toEqual([1, 1, 2, 20]);
+    expect(girlsHtml(14)).not.toContain(GIRLS[1].name);
+    expect(girlsHtml(14)).toContain('Beat level 15');
+    expect(girlsHtml(300)).not.toContain('secret');
+  });
+
+  it("shows only one girl's pictures reached so far in her album", () => {
+    const shown = (chapter: number, beaten: number) => albumHtml(chapter, beaten).match(/data-photo/g)?.length ?? 0;
+    expect([shown(1, 0), shown(1, 3), shown(1, 40), shown(2, 15), shown(2, 17)]).toEqual([0, 3, 15, 0, 2]);
   });
 });
