@@ -3,7 +3,7 @@ import { findMatches, findMoves, iceIn, isCombo, slide, swapValue, type IceMap, 
 import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
 import { WHEEL_EVERY, readWheels, type Wheel, type WheelMap } from './wheels';
 import {
-  BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, carries, colOf, coverOf, heldBy, isBouquet, isDiary, isFixed, isGap, rowOf,
+  BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, RIVAL, WALL, COLS, KINDS, ROWS, adjacent, carries, colOf, coverOf, heldBy, isBouquet, isDiary, isFixed, isGap, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
@@ -46,7 +46,7 @@ export interface SavedBoard {
   wheel?: number;
 }
 
-/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, b balloon, 1 to 9 item with an alarm clock that rings after twice that many moves, m n p q r s diary with each of the KINDS on its cover, u v w dance partners, two of each letter, t item with a love potion, # gap, @ bouquet. */
+/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, b balloon, 1 to 9 item with an alarm clock that rings after twice that many moves, m n p q r s diary with each of the KINDS on its cover, u v w dance partners, two of each letter, t item with a love potion, R rival, # gap, @ bouquet. */
 export type Layout = string[];
 const DIARIES = 'mnpqrs';
 const PARTNERS = 'uvw';
@@ -285,7 +285,7 @@ export class Board {
     }
   }
 
-  /** Play out every cascade after the first step. Once it is quiet love potions work, belts run, wheels turn and balloons float, which can start more, and ivy spreads. None of that happens when a power-up made the move. */
+  /** Play out every cascade after the first step. Once it is quiet love potions work, belts run, wheels turn, balloons float and rivals walk, which can start more, and ivy spreads. None of that happens when a power-up made the move. */
   private settle(first: Step | null, { pair = false, move = false } = {}): Turn {
     const steps = first ? [first] : [];
     const cascade = () => {
@@ -308,6 +308,9 @@ export class Board {
     if (move) {
       const floated = this.floatStep(steps.length + 1);
       if (floated) steps.push(floated);
+      cascade();
+      const walked = this.walkStep(steps.length + 1, new Set(steps.flatMap((s) => s.breaks.map((b) => b.id))));
+      if (walked) steps.push(walked);
       cascade();
     }
     if (move && !steps.some((s) => s.breaks.some((b) => b.type === 'ivy'))) steps.push(...this.growStep(steps.length + 1));
@@ -353,12 +356,13 @@ export class Board {
         else if (PARTNERS.includes(mark)) piece.partner = PARTNERS.indexOf(mark) + 1;
         else if (mark === 't') piece.potion = this.another(piece.kind);
         else if (mark >= '1' && mark <= '9') piece.clock = 2 * Number(mark);
-        else if (mark !== '.') piece.layers = mark === 'g' ? 3 : mark === 'O' ? 2 : 1;
+        else if (mark !== '.') piece.layers = mark === 'g' || mark === 'R' ? 3 : mark === 'O' ? 2 : 1;
         if (mark === 'g') piece.gift = true;
         if (mark === 'o' || mark === 'O') piece.kind = WALL;
         if (mark === 'i') piece.kind = IVY;
         if (mark === 'D') piece.kind = DOOR;
         if (mark === 'b') piece.kind = BALLOON;
+        if (mark === 'R') piece.kind = RIVAL;
         if (DIARIES.includes(mark)) piece.kind = coverOf(DIARIES.indexOf(mark));
         if (mark === 'C') {
           piece.kind = CAKE;
@@ -397,7 +401,7 @@ export class Board {
 
   private emptyStep(chain: number): Step {
     this.taken.clear();
-    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [], slides: [], grown: [], delivered: [], gifts: [], sent: 0 };
+    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [], slides: [], grown: [], walks: [], delivered: [], gifts: [], sent: 0 };
   }
 
   /** Any item in play but this one. */
@@ -466,6 +470,22 @@ export class Board {
       if (from !== to) step.slides.push({ id: piece!.id, from, to });
     }
     return step.slides.length ? step : null;
+  }
+
+  /** Each rival who wasn't hit steps onto a plain item beside them and takes it. They keep off belts and wheels. */
+  private walkStep(chain: number, hit: Set<number | undefined>): Step | null {
+    const step = this.emptyStep(chain);
+    const moving = new Set([...this.belts.flat(), ...this.wheels.flatMap((w) => w.turn.map(([from]) => from))]);
+    for (const [from, rival] of this.grid.slice().entries()) {
+      if (rival!.kind !== RIVAL || hit.has(rival!.id)) continue;
+      const ways = this.grid.flatMap((p, cell) => (p && adjacent(from, cell) && p.kind >= 0 && p.special === 'none' && !p.layers && !carries(p) && !moving.has(cell) ? [cell] : []));
+      if (!ways.length) continue;
+      const to = ways[Math.floor(this.rng() * ways.length)];
+      step.walks.push({ id: rival!.id, from, to, taken: this.grid[to]!.id });
+      this.grid[to] = rival;
+      this.grid[from] = null;
+    }
+    return step.walks.length ? this.finish(step) : null;
   }
 
   /** Ivy takes over one plain item beside it, never in the dark or on a belt or wheel, and never the last move of a section. */
@@ -621,7 +641,7 @@ export class Board {
         const left = --piece.layers;
         step.breaks.push({ type, id: piece.id, cell, delay, left });
         if (!left) delete piece.gift;
-        ((type === 'wall' || type === 'ivy' || type === 'balloon' || type === 'diary') && !left ? done : spared).add(cell);
+        ((type === 'wall' || type === 'ivy' || type === 'balloon' || type === 'diary' || type === 'rival') && !left ? done : spared).add(cell);
         continue;
       }
       if (this.puddles.delete(cell)) step.breaks.push({ type: 'puddle', cell, delay, left: 0 });
@@ -742,7 +762,7 @@ export class Board {
     for (const route of this.routes) {
       const ways = this.ways(route);
       const crossed = (from: number, to: number) => ways.filter((w) => from <= w && w < to).length;
-      // Walls, ivy, doors, cakes, balloons, diaries and gift boxes stay put, so everything else moves between the squares they leave open.
+      // Walls, ivy, doors, cakes, balloons, diaries, rivals and gift boxes stay put, so everything else moves between the squares they leave open.
       const open = route.filter((c) => !this.grid[c] || !isFixed(this.grid[c])).reverse();
       let filled = 0;
       for (const from of open) {

@@ -42,7 +42,7 @@ const COL_WAIT_MS = 34;
 const REFILL_VOLUME = 0.75;
 const HINT_AFTER_MS = 7000;
 const SKIP_AFTER_MS = 500;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933, clock: 0x5fd8e6, diary: 0xb27aff, partner: 0xff7ab8, potion: 0xff8fd0 };
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933, clock: 0x5fd8e6, diary: 0xb27aff, partner: 0xff7ab8, potion: 0xff8fd0, rival: 0x8a6bd8 };
 const HELD = {
   wall: 'Match beside a wall to knock it down.',
   ivy: 'Match beside ivy to clear it, or it spreads.',
@@ -50,6 +50,7 @@ const HELD = {
   balloon: 'Match beside a balloon to pop it.',
   diary: 'Clear the item on the cover, beside the diary, to open it.',
   cake: 'Match beside the cake to take a slice.',
+  rival: 'Match beside the rival three times to send them home.',
   gift: 'Match beside a gift box to unwrap it.',
   lock: 'Match this item where it is to open its lock.',
 };
@@ -435,7 +436,7 @@ export class BoardView {
     return this.tool !== 'switch' && this.board.grid[cell]!.special !== 'none';
   }
 
-  /** Walls, ivy, doors, cakes, balloons, diaries, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
+  /** Walls, ivy, doors, cakes, balloons, diaries, rivals, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
   private refuse(cell: number): boolean {
     const piece = this.board.grid[cell]!;
     const held = heldBy(piece);
@@ -593,6 +594,7 @@ export class BoardView {
     if (step.turned) return this.turnWheels(step.slides);
     if (step.slides.length) return this.carry(step.slides);
     if (step.grown.length) return this.grow(step);
+    if (step.walks.length) await this.walk(step.walks);
     if (step.transforms.length) {
       this.sounds.create();
       await Promise.all(
@@ -754,6 +756,25 @@ export class BoardView {
     );
   }
 
+  /** Rivals hop onto the next square, and the item there disappears into a pocket. */
+  private async walk(walks: Step['walks']) {
+    await Promise.all(
+      walks.map(async ({ id, from, to, taken }) => {
+        const [rival, item] = [this.nodes.get(id)!, this.nodes.get(taken)!];
+        this.nodes.delete(taken);
+        this.leaving.add(item);
+        this.fixed.addChild(rival.sprite);
+        const [x, y] = [centerX(from), centerY(from)];
+        await this.tweens.to(340, (t) => {
+          rival.sprite.position.set(x + (centerX(to) - x) * t, y + (centerY(to) - y) * t - CELL * 0.2 * Math.sin(t * Math.PI));
+          item.scale = 1 - t;
+        }, { ease: easeInOut });
+        this.leaving.delete(item);
+        item.sprite.destroy();
+      }),
+    );
+  }
+
   /** Ivy creeps out of the square beside it and covers an item. */
   private async grow(step: Step) {
     this.on.onStep(step);
@@ -836,7 +857,7 @@ export class BoardView {
       return;
     }
     const node = this.nodes.get(id!)!;
-    const gone = (type === 'wall' || type === 'ivy' || type === 'door' || type === 'balloon' || type === 'diary') && !left;
+    const gone = (type === 'wall' || type === 'ivy' || type === 'door' || type === 'balloon' || type === 'diary' || type === 'rival') && !left;
     if (gone) this.nodes.delete(id!);
     await this.tweens.after(delay);
     this.effects.burst(cell, BREAK_COLORS[type], 10);

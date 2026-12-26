@@ -154,6 +154,13 @@ From level 241, `t` in a `layout` is an item with a love potion. After every mov
 shown in its bottle, and the bottle shows a new one. That can make a match by itself. Potions work before belts, wheels and balloons
 move, and not after a power-up. Clearing the item in any way clears its potion.
 
+## The rival
+
+From level 256, `R` in a `layout` is a rival. They fill a square, never fall, and need three hits from matches beside them or blasts.
+After every move in which they weren't hit, once balloons have floated, a rival steps onto a plain item beside them. That item is gone
+and doesn't count towards a goal, and the square they left fills up from above. They never step on special pieces, items that carry
+something, belts or wheels, and stay put when a power-up is used.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.
