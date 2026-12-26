@@ -21,17 +21,19 @@ const HEART = 'M0 .95C-1.25 .1-1.05-.85-.5-.85-.2-.85 0-.62 0-.4 0-.62 .2-.85 .5
 const heart = (x: number, y: number, size: number, attrs: string) =>
   `<path transform="translate(${x} ${y}) scale(${size})" d="${HEART}" ${attrs}/>`;
 
+/** One rose seen from above. */
+const roseHead = (x: number, y: number) =>
+  `<g transform="translate(${x} ${y})"><circle r="23" fill="#c4183f"/><path d="M-22-4a22 22 0 0 1 44 0c-4 16-40 16-44 0z" fill="#f5365c"/>
+  <path d="M-20 6c8 10 32 10 40 0" stroke="#8f0d2c" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M-11-3c0-12 20-13 21-1 0 9-13 10-14 2 0-5 6-6 7-2" stroke="#8f0d2c" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M-16-8c2-5 6-8 10-9" stroke="#ff9db3" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>`;
+
 export const ITEMS: Record<KindName, Item> = {
   rose: {
     color: 0xf5365c,
-    outline: '<circle cx="50" cy="35" r="28"/><path d="M46 55h8v40h-8z"/><path d="M50 82C34 84 22 76 20 62c16-2 28 6 30 20zM50 76c2-14 12-22 30-20 0 14-12 24-30 20z"/>',
-    art: `<path d="M50 58v35" stroke="#1d8a4a" stroke-width="7" stroke-linecap="round"/>
-      <path d="M50 82C34 84 22 76 20 62c16-2 28 6 30 20z" fill="#35b765"/><path d="M50 76c2-14 12-22 30-20 0 14-12 24-30 20z" fill="#259a52"/>
-      <path d="M22 32c0 20 12 31 28 31s28-11 28-31c-8-4-16-2-28 2-12-4-20-6-28-2z" fill="#d81f45"/>
-      <path d="M50 63c16 0 28-11 28-31-14 0-28 10-28 31z" fill="#b01235"/>
-      <circle cx="50" cy="29" r="21" fill="#f5365c"/>
-      <path d="M33 26c2-11 14-17 24-12 9 4 11 15 4 21-6 5-15 2-15-5 0-5 6-7 9-3" stroke="#9c0f30" stroke-width="4" fill="none" stroke-linecap="round"/>
-      <path d="M29 42c4 8 12 13 21 14" stroke="#ff94aa" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+    outline: '<circle cx="27" cy="33" r="23"/><circle cx="73" cy="33" r="23"/><circle cx="50" cy="67" r="23"/><path d="M34 54Q8 52 6 74q22 10 34-2zM66 54q26-2 28 20-22 10-34-2zM36 22Q36 6 50 4q14 2 14 18z"/>',
+    art: `<path d="M34 54Q8 52 6 74q22 10 34-2zM36 26Q36 6 50 4q14 2 14 22z" fill="#35b765"/><path d="M66 54q26-2 28 20-22 10-34-2z" fill="#259a52"/>
+      ${roseHead(27, 33)}${roseHead(73, 33)}${roseHead(50, 67)}`,
   },
   coffee: {
     color: 0x2f9bff,
@@ -77,12 +79,12 @@ export const ITEMS: Record<KindName, Item> = {
   },
   ticket: {
     color: 0x2fc27a,
-    outline: '<path transform="rotate(-20 50 50)" d="M4 27h92v15a8 8 0 0 0 0 16v15H4V58a8 8 0 0 0 0-16z"/>',
-    art: `<g transform="rotate(-20 50 50)"><path d="M4 27h92v15a8 8 0 0 0 0 16v15H4V58a8 8 0 0 0 0-16z" fill="#2fc27a"/>
-      <path d="M4 64h92v9H4z" fill="#1c9c5d"/><path d="M70 27h26v15a8 8 0 0 0 0 16v15H70z" fill="#5fdf9f"/><path d="M70 64h26v9H70z" fill="#37bd7c"/>
-      <path d="M70 30v42" stroke="#0f7a48" stroke-width="3.5" stroke-dasharray="5 4.5"/>
+    outline: '<path d="M3 25h94v16a9 9 0 0 0 0 18v16H3V59a9 9 0 0 0 0-18z"/>',
+    art: `<path d="M3 25h94v16a9 9 0 0 0 0 18v16H3V59a9 9 0 0 0 0-18z" fill="#2fc27a"/>
+      <path d="M3 66h94v9H3z" fill="#1c9c5d"/><path d="M70 25h27v16a9 9 0 0 0 0 18v16H70z" fill="#5fdf9f"/><path d="M70 66h27v9H70z" fill="#37bd7c"/>
+      <path d="M70 29v43" stroke="#0f7a48" stroke-width="3.5" stroke-dasharray="5 4.5"/>
       <path d="M40 32l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffe07d"/>
-      <path d="M9 32h14" stroke="#c4ffe0" stroke-width="4" stroke-linecap="round"/>${heart(84, 49, 7, 'fill="#fff"')}</g>`,
+      <path d="M8 31h14" stroke="#c4ffe0" stroke-width="4" stroke-linecap="round"/>${heart(83, 49, 7, 'fill="#fff"')}`,
   },
 };
 
@@ -91,6 +93,18 @@ const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 /** Cupid's arrow across the item, with a heart at each end to show which way it clears. */
 const ARROW = `<path d="M6 50h88" stroke="#5a1236" stroke-width="15" stroke-linecap="round"/><path d="M6 50h88" stroke="#ffd34d" stroke-width="7" stroke-linecap="round"/>
   <g fill="#ff3d6e" stroke="#5a1236" stroke-width=".2"><path transform="translate(3 50) rotate(90) scale(14)" d="${HEART}"/><path transform="translate(97 50) rotate(-90) scale(14)" d="${HEART}"/></g>`;
+
+/** The firework: a spiky burst with sparks flying off it and the item in the middle. */
+const spikes = (points: number, outer: number, inner: number) =>
+  `M${Array.from({ length: points * 2 }, (_, i) => {
+    const [r, angle] = [i % 2 ? inner : outer, (i * Math.PI) / points];
+    return `${(50 + r * Math.sin(angle)).toFixed(1)} ${(50 - r * Math.cos(angle)).toFixed(1)}`;
+  }).join('L')}z`;
+const BURST = spikes(8, 59, 33);
+const SPARKS = Array.from({ length: 8 }, (_, i) => {
+  const angle = ((i + 0.5) * Math.PI) / 4;
+  return `<circle cx="${(50 + 49 * Math.sin(angle)).toFixed(1)}" cy="${(50 - 49 * Math.cos(angle)).toFixed(1)}" r="5" fill="${i % 2 ? '#ff3d6e' : '#ffd34d'}" stroke="#fff" stroke-width="2.5"/>`;
+}).join('');
 
 /** Wings behind the item. Also what flies across the board. */
 const wing = `<path d="M46 60C30 66 14 60 8 50c6 1 9 0 11-2C6 44-4 32-5 16c8 7 14 8 19 7C8 17 6 8 8-1 18 18 42 20 50 46z" fill="#fff" stroke="#5a1236" stroke-width="4" stroke-linejoin="round"/>
@@ -127,11 +141,8 @@ export function pieceSvg(kind: number, special: Special, px = TEXTURE_PX): strin
     else if (special === 'wings') body = `${WINGS}<g transform="translate(17 27) scale(.66)">${sticker}</g>`;
     else {
       const c = hex(item.color);
-      body = `<rect x="-4" y="-2" width="108" height="107" rx="16" fill="#fff"/><rect x="0" y="2" width="100" height="99" rx="13" fill="${c}"/>
-        <rect x="0" y="2" width="100" height="99" rx="13" fill="#fff" fill-opacity=".45"/>
-        <path d="M0 51h100M50 2v99" stroke="${c}" stroke-width="13"/>
-        <g transform="translate(16 24) scale(.68)">${sticker}</g>
-        <path d="M50 12C40-6 20-4 24 8c2 8 16 8 26 4zM50 12C60-6 80-4 76 8c-2 8-16 8-26 4z" fill="#d92b4b" stroke="#fff" stroke-width="3"/><circle cx="50" cy="11" r="6" fill="#ffd34d" stroke="#fff" stroke-width="2"/>`;
+      body = `<path d="${BURST}" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="${BURST}" fill="${c}"/>${SPARKS}
+        <circle cx="50" cy="50" r="35" fill="#4a1030"/><g transform="translate(21 21) scale(.58)">${sticker}</g>`;
     }
   }
   return wrap(body, px);
@@ -170,7 +181,7 @@ export async function loadTextures() {
     ['ball', pieceSvg(-1, 'ball')],
     ['flyer', wrap(`${WINGS}${heart(50, 54, 25, 'fill="#fff" stroke="#fff" stroke-width=".35"')}${heart(50, 54, 24, 'fill="#ff3d6e"')}`, TEXTURE_PX)],
     ...KINDS.flatMap((_, kind) =>
-      (['none', 'row', 'col', 'box', 'wings'] as Special[]).map((s): [string, string] => [key(kind, s), pieceSvg(kind, s)]),
+      (['none', 'row', 'col', 'firework', 'wings'] as Special[]).map((s): [string, string] => [key(kind, s), pieceSvg(kind, s)]),
     ),
   ];
   await Promise.all(jobs.map(async ([name, svg]) => textures.set(name, await rasterise(svg))));

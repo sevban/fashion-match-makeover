@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Board } from '../src/core/board';
-import { canPlay, findMatches, findMoves } from '../src/core/matches';
+import { findMatches, findMoves } from '../src/core/matches';
 import { seeded } from '../src/core/rng';
 import { COLS, ROWS, cellAt, type Special } from '../src/core/types';
 
-const MARKS: Record<string, Special> = { '-': 'row', '|': 'col', '#': 'box', '*': 'ball', '~': 'wings' };
+const MARKS: Record<string, Special> = { '-': 'row', '|': 'col', '#': 'firework', '*': 'ball', '~': 'wings' };
 
 /** A quiet board (no matches) with some cells replaced: "0" is a kind, "0-" a kind with a special. */
 function boardWith(changes: Record<string, string>, seed = 1): Board {
@@ -66,10 +66,10 @@ describe('earning special pieces', () => {
     const b = boardWith({ '1,4': '0', '2,4': '0', '3,3': '0', '4,4': '0' });
     expect(earned(b, [3, 3], [3, 4])).toEqual([[cellAt(3, 4), 'row', 0]]);
   });
-  it('an L makes a gift box', () => {
+  it('an L makes a firework', () => {
     const b = boardWith({ '4,1': '0', '4,2': '0', '5,3': '0', '6,3': '0', '4,4': '0' });
     // Swapping 4,4 into 4,3 completes the row 1..3 and the column 4..6.
-    expect(earned(b, [4, 4], [4, 3])).toEqual([[cellAt(4, 3), 'box', 0]]);
+    expect(earned(b, [4, 4], [4, 3])).toEqual([[cellAt(4, 3), 'firework', 0]]);
   });
   it('a 2x2 square makes wings, and an extra item in line goes with it', () => {
     expect(earned(boardWith({ '4,1': '0', '4,2': '0', '5,1': '0', '5,3': '0' }), [5, 3], [5, 2])).toEqual([[cellAt(5, 2), 'wings', 0]]);
@@ -91,23 +91,42 @@ describe('setting off special pieces', () => {
     for (let col = 0; col < COLS; col++) expect(c.has(cellAt(4, col))).toBe(true);
     expect(c.size).toBe(8);
   });
-  it('a gift box clears the 3x3 around it and sets off an arrow it hits', () => {
+  it('a firework clears the 3x3 around it and sets off an arrow it hits', () => {
     const b = boardWith({ '4,1': '0', '4,2': '0#', '3,3': '0', '5,1': '1|' });
     const c = cleared(b.swap(cellAt(3, 3), cellAt(4, 3)));
     for (let row = 0; row < ROWS; row++) expect(c.has(cellAt(row, 1))).toBe(true);
-    expect(c.size).toBe(9 + 5);
+    expect(c.size).toBe(8 + 5);
+    expect(c.has(cellAt(4, 2))).toBe(false);
   });
   it('two arrows clear a row and a column', () => {
     const b = boardWith({ '4,3': '0-', '4,4': '1-' });
     expect(cleared(b.swap(cellAt(4, 3), cellAt(4, 4))).size).toBe(15);
   });
-  it('an arrow and a gift box clear three rows and three columns', () => {
+  it('an arrow and a firework clear three rows and three columns', () => {
     const b = boardWith({ '4,3': '0-', '4,4': '1#' });
     expect(cleared(b.swap(cellAt(4, 3), cellAt(4, 4))).size).toBe(24 + 24 - 9);
   });
-  it('two gift boxes clear 5x5', () => {
+  it('a firework explodes again after everything falls, and is gone after that', () => {
+    const b = boardWith({ '4,3': '0#' });
+    const t = b.activate(cellAt(4, 3));
+    const id = t.steps[0].primed[0].id;
+    // The item under it went, so it fell one row.
+    expect(t.steps[0].falls.find((f) => f.id === id)!.to).toBe(cellAt(5, 3));
+    expect(t.steps[1].blasts[0]).toMatchObject({ type: 'firework', cell: cellAt(5, 3), reach: 1 });
+    expect(t.steps[1].clears).toHaveLength(9);
+    expect(b.grid.some((p) => p!.id === id || p!.primed)).toBe(false);
+  });
+  it('two fireworks clear 5x5, twice', () => {
     const b = boardWith({ '4,3': '0#', '4,4': '1#' });
-    expect(cleared(b.swap(cellAt(4, 3), cellAt(4, 4))).size).toBe(25);
+    const t = b.swap(cellAt(4, 3), cellAt(4, 4));
+    expect(cleared(t).size).toBe(24);
+    expect(t.steps[1].blasts[0].reach).toBe(2);
+  });
+  it('a firework matched into a new special piece still gets its second explosion', () => {
+    const b = boardWith({ '4,1': '0', '4,2': '0', '3,3': '0#', '4,4': '0' });
+    const t = b.swap(cellAt(3, 3), cellAt(4, 3));
+    expect(t.steps[0].created.map((c) => [c.piece.special, c.cell === cellAt(4, 3)])).toEqual([['col', false]]);
+    expect(t.steps[1].blasts[0].type).toBe('firework');
   });
   it('a disco ball clears every item of the kind it is swapped with', () => {
     const b = boardWith({ '4,3': '*', '4,4': '0', '0,0': '0', '7,7': '0' });
@@ -115,7 +134,7 @@ describe('setting off special pieces', () => {
       new Set([cellAt(4, 4), cellAt(4, 3), cellAt(0, 0), cellAt(7, 7)]),
     );
   });
-  it('a disco ball and a gift box turn that kind into gift boxes and set them off', () => {
+  it('a disco ball and a firework turn that kind into fireworks and set them off', () => {
     const b = boardWith({ '4,3': '*', '4,4': '0#', '1,1': '0' });
     const t = b.swap(cellAt(4, 3), cellAt(4, 4));
     expect(t.steps[0].transforms).toHaveLength(1);
@@ -129,23 +148,24 @@ describe('setting off special pieces', () => {
 });
 
 describe('wings', () => {
-  it('fly to one plain item elsewhere when matched', () => {
+  it('clear a plus shape, then fly to one plain item elsewhere', () => {
     const b = boardWith({ '4,1': '0~', '4,2': '0', '3,3': '0', '0,0': '1#' });
     const t = b.swap(cellAt(3, 3), cellAt(4, 3));
     const [target] = t.steps[0].blasts[0].targets;
     expect(t.steps[0].blasts[0].type).toBe('wings');
-    expect(cleared(t)).toEqual(new Set([cellAt(4, 1), cellAt(4, 2), cellAt(4, 3), target]));
-    expect(cleared(t).size).toBe(4);
+    expect(cleared(t)).toEqual(new Set([cellAt(4, 1), cellAt(4, 2), cellAt(4, 3), cellAt(3, 1), cellAt(5, 1), cellAt(4, 0), target]));
+    expect(cleared(t).size).toBe(7);
     expect(target).not.toBe(cellAt(0, 0));
   });
   it('two wings send three to different items', () => {
     const b = boardWith({ '4,3': '0~', '4,4': '1~' });
-    expect(cleared(b.swap(cellAt(4, 3), cellAt(4, 4))).size).toBe(5);
+    expect(cleared(b.swap(cellAt(4, 3), cellAt(4, 4))).size).toBe(2 + 3 + 3);
   });
-  it('carry a gift box and an arrow to where they land', () => {
-    for (const [mark, type] of [['1#', 'box'], ['1-', 'row']]) {
+  it('carry a firework and an arrow to where they land', () => {
+    for (const [mark, type] of [['1#', 'firework'], ['1-', 'row']]) {
       const b = boardWith({ '4,3': '0~', '4,4': mark });
       const [flight, blast] = b.swap(cellAt(4, 3), cellAt(4, 4)).steps[0].blasts;
+      expect(flight.type).toBe('wings');
       expect([blast.type, blast.cell]).toEqual([type, flight.targets[0]]);
       expect(blast.delay).toBeGreaterThan(0);
     }
@@ -154,7 +174,7 @@ describe('wings', () => {
     const b = boardWith({ '4,3': '*', '4,4': '0~', '0,0': '0', '7,7': '0' });
     const t = b.swap(cellAt(4, 3), cellAt(4, 4));
     expect(t.steps[0].blasts.filter((x) => x.type === 'wings')).toHaveLength(3);
-    expect(cleared(t).size).toBe(4 + 3);
+    expect(cleared(t).size).toBe(4 + 3 + (2 + 2 + 2));
   });
 });
 
@@ -164,7 +184,7 @@ describe('tapping', () => {
     return cleared(b.activate(cellAt(4, 3))).size;
   };
   it('sets off each special piece where it is', () => {
-    expect([tap('0-'), tap('0|'), tap('0#'), tap('0~')]).toEqual([8, 8, 9, 2]);
+    expect([tap('0-'), tap('0|'), tap('0#'), tap('0~')]).toEqual([8, 8, 8, 6]);
   });
   it('a disco ball clears the commonest item', () => {
     const b = boardWith({ '4,3': '*' });
@@ -174,11 +194,19 @@ describe('tapping', () => {
   it('does nothing to a plain item', () => {
     expect(boardWith({}).activate(0).valid).toBe(false);
   });
-  it('counts as a move, so a stuck board with a special piece is not shuffled', () => {
-    const b = boardWith({});
-    expect(canPlay(b.grid)).toBe(findMoves(b.grid).length > 0);
-    b.grid[0]!.special = 'row';
-    expect(canPlay(b.grid)).toBe(true);
+});
+
+describe('swapping a special piece with a plain item', () => {
+  it('sets it off where it lands, even with no match', () => {
+    const b = boardWith({ '4,3': '0-' });
+    const t = b.swap(cellAt(4, 3), cellAt(3, 3));
+    expect(t.valid).toBe(true);
+    for (let col = 0; col < COLS; col++) expect(cleared(t).has(cellAt(3, col))).toBe(true);
+  });
+  it('also clears a match the plain item makes', () => {
+    const b = boardWith({ '4,1': '0', '4,2': '0', '3,3': '0', '4,3': '1-' });
+    const c = cleared(b.swap(cellAt(3, 3), cellAt(4, 3)));
+    expect(c.size).toBe(8 + 3);
   });
 });
 
@@ -212,10 +240,10 @@ describe('long play', () => {
         expect(where).toEqual(new Map(b.grid.map((p, c) => [p!.id, c])));
         expect(b.score - before).toBe(t.steps.reduce((n, x) => n + x.points, 0));
         expect(findMatches(b.grid)).toEqual([]);
-        expect(canPlay(b.grid)).toBe(true);
+        expect(findMoves(b.grid).length).toBeGreaterThan(0);
       }
     }
-    expect([...seen].sort()).toEqual(['ball', 'box', 'col', 'row', 'wings']);
+    expect([...seen].sort()).toEqual(['ball', 'col', 'firework', 'row', 'wings']);
   });
 
   it('a saved board comes back the same', () => {
