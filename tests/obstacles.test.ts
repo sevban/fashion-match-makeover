@@ -136,7 +136,7 @@ describe('levels with obstacles', () => {
     expect(withLayout[0][0]).toBe(4);
     for (const [, level] of withLayout) {
       expect(level.layout!.map((row) => row.length)).toEqual(Array(ROWS).fill(COLS));
-      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g, dark: /d/g, door: /D/g, cake: /CC/g, balloon: /b/g, clock: /[1-9]/g, diary: /[mnpqrs]/g, partner: /[uvw]/g };
+      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g, dark: /d/g, door: /D/g, cake: /CC/g, balloon: /b/g, clock: /[1-9]/g, diary: /[mnpqrs]/g, partner: /[uvw]/g, potion: /t/g };
       for (const g of level.goals) if (g.type === 'clear') expect(level.layout!.join('').match(marks[g.obstacle])).toHaveLength(g.count * (g.obstacle === 'cake' ? 2 : 1));
     }
   });
@@ -189,6 +189,7 @@ describe('levels with obstacles', () => {
         gift: board.grid.filter((p) => p!.gift).length,
         diary: board.grid.filter((p) => isDiary(p!.kind)).length,
         partner: board.grid.filter((p) => p!.partner).length,
+        potion: board.grid.filter((p) => p!.potion !== undefined).length,
         clock: board.grid.filter((p) => p!.clock !== undefined).length,
       };
       level.goals.forEach((g, i) => g.type === 'clear' && expect(run.done[i] + left[g.obstacle]).toBe(g.count));

@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import { setsOf, type Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
-import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, puddleTexture, textureFor, wheelTexture } from './art';
+import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, puddleTexture, textureFor, wheelTexture } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { STAR_GAP, starsAt, type Ending } from './finale';
 import { CELL, centerX, centerY } from './grid';
@@ -42,7 +42,7 @@ const COL_WAIT_MS = 34;
 const REFILL_VOLUME = 0.75;
 const HINT_AFTER_MS = 7000;
 const SKIP_AFTER_MS = 500;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933, clock: 0x5fd8e6, diary: 0xb27aff, partner: 0xff7ab8 };
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933, clock: 0x5fd8e6, diary: 0xb27aff, partner: 0xff7ab8, potion: 0xff8fd0 };
 const HELD = {
   wall: 'Match beside a wall to knock it down.',
   ivy: 'Match beside ivy to clear it, or it spreads.',
@@ -61,7 +61,7 @@ interface Node {
   scale: number;
   /** A firework about to explode again. It trembles until then. */
   primed: boolean;
-  /** Its alarm clock or dance partner's badge, over the corner of the item. */
+  /** Its alarm clock, love potion or dance partner's badge, over the corner of the item. */
   badge?: Sprite;
 }
 
@@ -589,6 +589,7 @@ export class BoardView {
   }
 
   private async play(step: Step, swapCell: number) {
+    if (step.brewed) return this.brew(step.transforms);
     if (step.turned) return this.turnWheels(step.slides);
     if (step.slides.length) return this.carry(step.slides);
     if (step.grown.length) return this.grow(step);
@@ -637,7 +638,7 @@ export class BoardView {
             if (!popped) {
               popped = true;
               this.effects.burst(c.cell, colorOf(node.piece.kind), step.clears.length > 20 ? 4 : 7);
-              if (node.badge) this.effects.burst(c.cell, node.piece.partner ? PARTNER_COLORS[node.piece.partner - 1] : BREAK_COLORS.clock, 10);
+              if (node.badge) this.effects.burst(c.cell, node.piece.partner ? PARTNER_COLORS[node.piece.partner - 1] : node.piece.potion !== undefined ? BREAK_COLORS.potion : BREAK_COLORS.clock, 10);
               if (node.piece.key) {
                 this.effects.burst(c.cell, GOLD, 14);
                 this.sounds.create();
@@ -699,6 +700,23 @@ export class BoardView {
       ...step.falls.map((f) => drop(this.nodes.get(f.id)!, f.to, fallen(f.from, f.to))),
       ...step.spawns.map((s) => drop(this.add(s.piece, s.to), s.to, s.drop)),
     ]);
+  }
+
+  /** Items with a love potion shrink into the bottle, and come out as the next item. */
+  private async brew(transforms: Step['transforms']) {
+    await Promise.all(
+      transforms.map(({ id, piece }) => {
+        const node = this.nodes.get(id)!;
+        return this.tweens.to(300, (t) => {
+          if (t >= 0.5 && node.piece !== piece) {
+            this.dress(node, piece);
+            node.badge!.texture = potionTexture(piece.potion!);
+            this.effects.burst(this.board.grid.findIndex((p) => p!.id === id), BREAK_COLORS.potion, 4);
+          }
+          node.scale = 0.35 + 0.65 * Math.abs(1 - 2 * t);
+        }, { ease: easeInOut });
+      }),
+    );
   }
 
   /** Each wheel goes round with its items, which stay upright like the cars of a Ferris wheel. */
@@ -795,7 +813,7 @@ export class BoardView {
     if (ids) return this.finishCake(ids, delay);
     // A badge goes with its item.
     if (type === 'partner' && from !== undefined) this.effects.ribbon(from, cell, delay, PARTNER_COLORS[this.nodes.get(id!)!.piece.partner! - 1]);
-    if (type === 'clock' || type === 'partner') return;
+    if (type === 'clock' || type === 'partner' || type === 'potion') return;
     if (type === 'puddle') {
       const sprite = this.wet.get(cell)!;
       this.wet.delete(cell);
@@ -872,8 +890,8 @@ export class BoardView {
     this.dress(node, piece);
     (isFixed(piece) ? this.fixed : this.pieces).addChild(sprite);
     this.nodes.set(piece.id, node);
-    if (piece.clock !== undefined || piece.partner) {
-      const badge = new Sprite({ texture: piece.partner ? partnerTexture(piece.partner) : clockTexture(piece.clock!), anchor: 0.5 });
+    if (piece.clock !== undefined || piece.partner || piece.potion !== undefined) {
+      const badge = new Sprite({ texture: piece.partner ? partnerTexture(piece.partner) : piece.potion !== undefined ? potionTexture(piece.potion) : clockTexture(piece.clock!), anchor: 0.5 });
       node.badge = badge;
       this.badges.addChild(badge);
       sprite.once('destroyed', () => badge.destroy());

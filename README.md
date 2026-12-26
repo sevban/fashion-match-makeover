@@ -148,6 +148,12 @@ From level 226, `u`, `v` and `w` in a `layout` are dance partners, two of each l
 cleared, in any way, its partner is cleared a moment later wherever it is. That counts as clearing the item, so it can open a diary or
 set off whatever else the item carries, and both count towards the goal.
 
+## Love potions
+
+From level 241, `t` in a `layout` is an item with a love potion. After every move, once the board is quiet, the item turns into the one
+shown in its bottle, and the bottle shows a new one. That can make a match by itself. Potions work before belts, wheels and balloons
+move, and not after a power-up. Clearing the item in any way clears its potion.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.

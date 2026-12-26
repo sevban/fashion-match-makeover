@@ -166,6 +166,11 @@ const PARTNER_FACES = [
 export const PARTNER_COLORS = [0xff3d6e, 0x1f7ae0, 0x259a52];
 const partnerArt = (pair: number) => `<circle cx="50" cy="50" r="42" fill="${PARTNER_FACES[pair - 1][0]}" stroke="#fff" stroke-width="6"/><circle cx="50" cy="50" r="46" fill="none" stroke="#4a1030" stroke-width="4"/>${PARTNER_FACES[pair - 1][1]}`;
 
+/** A potion bottle, with whatever is in it. */
+const potionArt = (inside: string) => `<path d="M37 4h26v16c20 6 35 21 35 42 0 22-20 36-48 36S2 84 2 62c0-21 15-36 35-42z" fill="#fff" stroke="#4a1030" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M8 58c0-6 1-11 4-16h76c3 5 4 10 4 16 0 22-16 34-42 34S8 80 8 58z" fill="#ffb8dc"/><rect x="33" y="1" width="34" height="13" rx="5" fill="#b0703a" stroke="#4a1030" stroke-width="4"/>
+  <g transform="translate(19 27) scale(.62)">${inside}</g>`;
+
 /** A shut diary with a strap, and an item on its cover. */
 const diaryArt = (item: string) => `<path d="M14 6h70a10 10 0 0 1 10 10v72a8 8 0 0 1-8 8H14z" fill="#fff6e6" stroke="#3a1a5e" stroke-width="4"/><path d="M24 90h66" stroke="#d9c3a5" stroke-width="4"/>
   <path d="M14 2h70a10 10 0 0 1 10 10v66a8 8 0 0 1-8 8H16q-4 0-4 5 0 4 4 5-10 0-10-10V12A10 10 0 0 1 14 2z" fill="#7a3fc0" stroke="#3a1a5e" stroke-width="4"/><path d="M8 12a8 8 0 0 1 8-8h4v82h-5q-5 0-7 3z" fill="#5a2a96"/>
@@ -283,6 +288,7 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
     balloon: BALLOON_ART,
     clock: clockArt(''),
     partner: `<g transform="translate(-2 -2) scale(.62)">${partnerArt(1)}</g><g transform="translate(40 40) scale(.62)">${partnerArt(1)}</g>`,
+    potion: potionArt(heart(50, 52, 42, 'fill="#ff3d6e"')),
     diary: diaryArt(heart(50, 52, 42, 'fill="#ff3d6e"')),
   };
   return wrap(shadowed(alone[type]), px);
@@ -380,6 +386,8 @@ export const wheelTexture = () => textures.get('wheel')!;
 export const hubTexture = (left: number) => textures.get(`hub-${left}`)!;
 export const iceTexture = () => textures.get('ice')!;
 export const partnerTexture = (pair: number) => textures.get(`partner-${pair}`)!;
+/** The bottle on an item that turns into `next`. */
+export const potionTexture = (next: number) => textures.get(`potion-${next}`)!;
 export const beltTexture = () => textures.get('belt')!;
 export const doorstepTexture = () => textures.get('doorstep')!;
 export const cakeTexture = (slices: number) => textures.get(`cake-${slices}`)!;
@@ -442,6 +450,7 @@ export async function loadTextures() {
     ['balloon', wrap(shadowed(BALLOON_ART), TEXTURE_PX)],
     // Drawn at half the size of a piece.
     ...PARTNER_FACES.map((_, i): [string, string] => [`partner-${i + 1}`, wrap(partnerArt(i + 1), TEXTURE_PX / 2)]),
+    ...KINDS.map((name, kind): [string, string] => [`potion-${kind}`, wrap(potionArt(ITEMS[name].art), TEXTURE_PX / 2)]),
     ...Array.from({ length: CLOCK_MAX + 1 }, (_, left): [string, string] => [`clock-${left}`, wrap(clockArt(left), TEXTURE_PX / 2)]),
     ['door', wrap(shadowed(DOOR_ART), TEXTURE_PX)],
     ...KINDS.map((name, kind): [string, string] => [`${kind}-key`, wrap(shadowed(`${ITEMS[name].art}<g transform="translate(14 14)">${KEY_ART}</g>`), TEXTURE_PX)]),

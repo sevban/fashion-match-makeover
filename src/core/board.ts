@@ -40,11 +40,13 @@ export interface SavedBoard {
   golden?: number[];
   /** Cells with a dancer, and its pair. Missing when there are none. */
   partners?: [cell: number, pair: number][];
+  /** Cells with a love potion, and the kind each item turns into next. Missing when there are none. */
+  potions?: [cell: number, next: number][];
   /** Moves left until the wheels turn. Missing when there are none. */
   wheel?: number;
 }
 
-/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, b balloon, 1 to 9 item with an alarm clock that rings after twice that many moves, m n p q r s diary with each of the KINDS on its cover, u v w dance partners, two of each letter, # gap, @ bouquet. */
+/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, b balloon, 1 to 9 item with an alarm clock that rings after twice that many moves, m n p q r s diary with each of the KINDS on its cover, u v w dance partners, two of each letter, t item with a love potion, # gap, @ bouquet. */
 export type Layout = string[];
 const DIARIES = 'mnpqrs';
 const PARTNERS = 'uvw';
@@ -130,6 +132,7 @@ export class Board {
     if (saved) {
       this.grid = saved.cells.map(([kind, special, layers, gift, key, clock]) => ({ ...this.make(kind, special), ...(layers ? { layers } : {}), ...(gift ? { gift } : {}), ...(key ? { key } : {}), ...(clock === undefined ? {} : { clock }) }));
       for (const [cell, pair] of saved.partners ?? []) this.grid[cell]!.partner = pair;
+      for (const [cell, next] of saved.potions ?? []) this.grid[cell]!.potion = next;
       this.puddles = new Set(saved.puddles);
       this.dark = new Set(saved.dark);
       this.score = saved.score;
@@ -153,6 +156,7 @@ export class Board {
       ...(this.dark.size ? { dark: [...this.dark] } : {}),
       ...(this.golden.length ? { golden: this.golden.map((g) => g.left) } : {}),
       ...(this.grid.some((p) => p!.partner) ? { partners: this.grid.flatMap((p, cell): [number, number][] => (p!.partner ? [[cell, p!.partner]] : [])) } : {}),
+      ...(this.grid.some((p) => p!.potion !== undefined) ? { potions: this.grid.flatMap((p, cell): [number, number][] => (p!.potion !== undefined ? [[cell, p!.potion]] : [])) } : {}),
       ...(this.wheels.length ? { wheel: this.wheelIn } : {}),
     };
   }
@@ -203,6 +207,7 @@ export class Board {
     if (held) return held !== 'door' && held !== 'diary' && this.wantedObstacles.includes(held);
     if (piece.key && this.wantedObstacles.includes('door')) return true;
     if (piece.partner && this.wantedObstacles.includes('partner')) return true;
+    if (piece.potion !== undefined && this.wantedObstacles.includes('potion')) return true;
     if (piece.clock !== undefined && this.wantedObstacles.includes('clock')) return true;
     return this.sends(cell) || this.lowers(cell) || this.wanted.includes(piece.kind) || (this.puddles.has(cell) && this.wantedObstacles.includes('puddle'));
   }
@@ -280,13 +285,17 @@ export class Board {
     }
   }
 
-  /** Play out every cascade after the first step. Once it is quiet belts run, wheels turn and balloons float, which can start more, and ivy spreads. None of that happens when a power-up made the move. */
+  /** Play out every cascade after the first step. Once it is quiet love potions work, belts run, wheels turn and balloons float, which can start more, and ivy spreads. None of that happens when a power-up made the move. */
   private settle(first: Step | null, { pair = false, move = false } = {}): Turn {
     const steps = first ? [first] : [];
     const cascade = () => {
       for (let step; (step = this.deliverStep(steps.length + 1) ?? this.echoStep(steps.length + 1) ?? this.matchStep(steps.length + 1)); ) steps.push(step);
     };
     cascade();
+    if (move && this.grid.some((p) => p!.potion !== undefined)) {
+      steps.push(this.brewStep(steps.length + 1));
+      cascade();
+    }
     if (move && this.belts.length) {
       steps.push(this.beltStep(steps.length + 1));
       cascade();
@@ -342,6 +351,7 @@ export class Board {
         else if (mark === 'd') this.dark.add(cell);
         else if (mark === 'k') piece.key = true;
         else if (PARTNERS.includes(mark)) piece.partner = PARTNERS.indexOf(mark) + 1;
+        else if (mark === 't') piece.potion = this.another(piece.kind);
         else if (mark >= '1' && mark <= '9') piece.clock = 2 * Number(mark);
         else if (mark !== '.') piece.layers = mark === 'g' ? 3 : mark === 'O' ? 2 : 1;
         if (mark === 'g') piece.gift = true;
@@ -375,7 +385,7 @@ export class Board {
           [this.grid[from], this.grid[to]] = [this.grid[to], this.grid[from]];
         }
         // Some sets of pieces cannot be arranged, mostly in small sections: change some kinds.
-        if (attempt > MAX_TRIES / 2) for (const c of cells) if (this.grid[c]!.special === 'none') this.grid[c]!.kind = this.make().kind;
+        if (attempt > MAX_TRIES / 2) for (const c of cells) if (this.grid[c]!.special === 'none' && this.grid[c]!.potion === undefined) this.grid[c]!.kind = this.make().kind;
         if (findMatches(this.grid).some((m) => cells.includes(m.cells[0]))) continue;
         const moves = this.moves();
         // Obstacles can leave a section with nothing to swap. The player can still work on the others.
@@ -388,6 +398,24 @@ export class Board {
   private emptyStep(chain: number): Step {
     this.taken.clear();
     return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [], slides: [], grown: [], delivered: [], gifts: [], sent: 0 };
+  }
+
+  /** Any item in play but this one. */
+  private another(kind: number): number {
+    const others = this.kinds.filter((k) => k !== kind);
+    return others[Math.floor(this.rng() * others.length)];
+  }
+
+  /** Every item with a love potion turns into the next one. */
+  private brewStep(chain: number): Step {
+    const step: Step = { ...this.emptyStep(chain), brewed: true };
+    for (const piece of this.grid) {
+      if (piece!.potion === undefined) continue;
+      piece!.kind = piece!.potion;
+      piece!.potion = this.another(piece!.kind);
+      step.transforms.push({ id: piece!.id, piece: { ...piece! } });
+    }
+    return step;
   }
 
   private beltStep(chain: number): Step {
@@ -609,6 +637,7 @@ export class Board {
       step.clears.push({ id: piece.id, kind: piece.kind, cell, delay });
       for (const [near, p] of this.grid.entries()) if (p?.kind === coverOf(piece.kind) && isDiary(p.kind) && adjacent(near, cell)) queue.push({ cell: near, delay, opens: true });
       if (piece.clock !== undefined) step.breaks.push({ type: 'clock', id: piece.id, cell, delay, left: 0 });
+      if (piece.potion !== undefined) step.breaks.push({ type: 'potion', id: piece.id, cell, delay, left: 0 });
       if (piece.partner) {
         step.breaks.push({ type: 'partner', id: piece.id, cell, delay, left: 0, ...(from === undefined ? {} : { from }) });
         const other = this.grid.findIndex((p, c) => c !== cell && p?.partner === piece.partner);
