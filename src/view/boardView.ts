@@ -1,7 +1,7 @@
 import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
 import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import type { Board } from '../core/board';
-import { CLOUD, COLS, ROWS, adjacent, cellAt, colOf, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
+import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isFixed, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
 import { TEXTURE_UNITS, colorOf, puddleTexture, textureFor } from './art';
 import { CELL, Effects, centerX, centerY } from './effects';
 import { Sounds, blastCues, makesSpecial } from './sound';
@@ -13,7 +13,12 @@ const SPAN = COLS * CELL + PAD * 2;
 const PIECE_SCALE = ((CELL * 0.9) / 100) * (TEXTURE_UNITS / 240);
 const PUDDLE_SCALE = ((CELL - 4) / 100) * (TEXTURE_UNITS / 240);
 const HINT_AFTER_MS = 7000;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, cloud: 0xdceaff };
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, cloud: 0xdceaff, gift: 0xff5fae };
+const HELD = {
+  cloud: 'Match beside a cloud to clear it.',
+  gift: 'Match beside a gift box to unwrap it.',
+  lock: 'Match this item where it is to open its lock.',
+};
 const PRAISE = ['Sweet!', 'Charming!', 'Smitten!', 'Swept away!'];
 
 interface Node {
@@ -43,7 +48,7 @@ export class BoardView {
   private puddles = new Container();
   private pieces = new Container();
   /** Above the pieces, which drop past behind them. */
-  private clouds = new Container();
+  private fixed = new Container();
   private cursor = new Graphics();
   private nodes = new Map<number, Node>();
   private wet = new Map<number, Sprite>();
@@ -84,7 +89,7 @@ export class BoardView {
     }
     const mask = new Graphics().roundRect(-PAD / 2, -PAD / 2, COLS * CELL + PAD, ROWS * CELL + PAD, 24).fill(0xffffff);
     this.pieces.mask = mask;
-    this.world.addChild(tiles, this.puddles, mask, this.cursor, this.pieces, this.clouds, this.effects.layer);
+    this.world.addChild(tiles, this.puddles, mask, this.cursor, this.pieces, this.fixed, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -115,7 +120,7 @@ export class BoardView {
     await Promise.all(
       board.grid.map((piece, cell) => {
         const node = this.add(piece!, cell);
-        if (this.motion.matches || piece!.kind === CLOUD) return;
+        if (this.motion.matches || isFixed(piece!)) return;
         const y = centerY(cell);
         node.sprite.y = y - ROWS * CELL - 80;
         return this.tweens.to(480, (t) => (node.sprite.y = y - (ROWS * CELL + 80) * (1 - t)), {
@@ -267,12 +272,13 @@ export class BoardView {
     return this.tool !== 'switch' && this.board.grid[cell]!.special !== 'none';
   }
 
-  /** Clouds and locked items can't be moved. Says why, and gives the piece a nudge. */
+  /** Clouds, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
   private refuse(cell: number): boolean {
     const piece = this.board.grid[cell]!;
-    if (!piece.layers) return false;
+    const held = heldBy(piece);
+    if (!held) return false;
     this.select(null);
-    this.on.onMessage(piece.kind === CLOUD ? 'Match beside a cloud to clear it.' : 'Match this item where it is to open its lock.');
+    this.on.onMessage(HELD[held]);
     const node = this.nodes.get(piece.id)!;
     void this.tweens.to(260, (t) => (node.scale = 1 + 0.1 * Math.sin(t * Math.PI)));
     return true;
@@ -442,7 +448,9 @@ export class BoardView {
     if (gone) this.nodes.delete(id!);
     await this.tweens.after(delay);
     this.effects.burst(cell, BREAK_COLORS[type], 10);
-    if (!gone) this.dress(node, { ...node.piece, layers: left });
+    if (!gone) this.dress(node, { ...node.piece, layers: left, gift: type === 'gift' && left > 0 });
+    // Out of its box, the item falls with the rest.
+    if (type === 'gift' && !left) this.pieces.addChild(node.sprite);
     // A cloud blows away, and anything that is still there jolts.
     await this.tweens.to(240, (t) => {
       if (gone) {
@@ -483,7 +491,7 @@ export class BoardView {
     sprite.position.set(centerX(cell), centerY(cell));
     const node: Node = { sprite, piece, scale: 1, primed: !!piece.primed };
     this.dress(node, piece);
-    (piece.kind === CLOUD ? this.clouds : this.pieces).addChild(sprite);
+    (isFixed(piece) ? this.fixed : this.pieces).addChild(sprite);
     this.nodes.set(piece.id, node);
     return node;
   }

@@ -10,7 +10,7 @@ const ALL = KINDS.map((_, k) => k);
 /**
  * Move limits come from `npm run difficulty`, which plays each level many times with a casual
  * simulated player. Run it again after changing a goal or the rules.
- * Puddles arrive at level 4, love locks at 6 and rain clouds at 9. `Layout` in board.ts explains the maps.
+ * Puddles arrive at level 4, love locks at 6, rain clouds at 9 and gift boxes at 11. `Layout` in board.ts explains the maps.
  */
 export const LEVELS: Level[] = [
   { moves: 20, kinds: without('ticket'), goals: [collect('rose', 10)], tip: 'Swap two neighbours to line up three roses.' },
@@ -87,7 +87,20 @@ export const LEVELS: Level[] = [
       '........',
     ],
   },
-  { moves: 33, kinds: ALL, goals: [collect('rose', 35), collect('letter', 25)], tip: 'Match five in a line to make a disco ball.' },
+  {
+    moves: 27, kinds: ALL, goals: [clear('gift', 4), collect('rose', 24)],
+    tip: 'Match beside a gift box three times to unwrap it. The item inside is yours to use.',
+    layout: [
+      '........',
+      '........',
+      '..g..g..',
+      '........',
+      '........',
+      '..g..g..',
+      '........',
+      '........',
+    ],
+  },
   {
     moves: 29, kinds: ALL, goals: [clear('puddle', 18), clear('cloud', 8)],
     layout: [
@@ -116,29 +129,29 @@ export const LEVELS: Level[] = [
     ],
   },
   {
-    moves: 38, kinds: ALL, goals: [clear('lock', 4), clear('puddle', 12), collect('rose', 20)],
+    moves: 36, kinds: ALL, goals: [clear('lock', 4), clear('puddle', 12), clear('gift', 2)],
     layout: [
       '~~....~~',
       '~......~',
       '........',
       '..x..x..',
-      '..x..x..',
+      '..xggx..',
       '........',
       '~......~',
       '~~....~~',
     ],
   },
   {
-    moves: 35, kinds: ALL, goals: [clear('cloud', 8), clear('puddle', 20), clear('lock', 4), collect('rose', 30)],
-    tip: 'Clouds, puddles and locks: use your special pieces.',
+    moves: 35, kinds: ALL, goals: [clear('cloud', 8), clear('puddle', 20), clear('lock', 4), clear('gift', 4)],
+    tip: 'Everything at once. Use your special pieces.',
     layout: [
       '........',
       '..x..x..',
-      '...xx...',
+      '.g.xx.g.',
       'O..oo..O',
       'O......O',
       '~~~~~~~~',
-      '~~.oo.~~',
+      '~~goog~~',
       '~~~~~~~~',
     ],
   },

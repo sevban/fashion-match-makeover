@@ -41,6 +41,7 @@ an arrow or a firework carry its power to where they land.
 | Puddle | Lies under an item | Clearing the item on top |
 | Love lock | Stops an item from being swapped | A match that includes the item, or a blast. The item stays |
 | Rain cloud | Fills a square, and items drop past behind it | A match beside it, or a blast. Storm clouds take two hits |
+| Gift box | Fills a square like a cloud, with an item inside | Three matches beside it or blasts, a layer of paper each. The item stays |
 
 Levels place them with a small map, `layout` in `src/core/levels.ts`. Wings fly to whichever obstacles the level asks for.
 

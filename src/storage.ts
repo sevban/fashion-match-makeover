@@ -17,9 +17,10 @@ export interface Save {
 
 const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
 
-function validCell([kind, special, layers = 0]: SavedRun['board']['cells'][number]): boolean {
-  if (!count(layers) || layers > 2) return false;
-  if (kind === CLOUD) return special === 'none' && layers > 0;
+function validCell([kind, special, layers = 0, gift = false]: SavedRun['board']['cells'][number]): boolean {
+  if (!count(layers) || layers > 3 || typeof gift !== 'boolean') return false;
+  if (gift && (layers < 1 || special !== 'none')) return false;
+  if (kind === CLOUD) return special === 'none' && layers > 0 && layers < 3 && !gift;
   if (special === 'ball') return kind === -1;
   return ['none', 'row', 'col', 'firework', 'wings'].includes(special) && count(kind) && kind < KINDS.length;
 }
@@ -34,8 +35,9 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   if (!Array.isArray(puddles) || !puddles.every((c) => count(c) && c < COLS * ROWS)) return false;
   const left = {
     puddle: puddles.length,
-    lock: cells.filter(([kind, , layers]) => kind !== CLOUD && layers).length,
+    lock: cells.filter(([kind, , layers, gift]) => kind !== CLOUD && layers && !gift).length,
     cloud: cells.filter(([kind]) => kind === CLOUD).length,
+    gift: cells.filter(([, , , gift]) => gift).length,
   };
   // A level that has changed since it was saved could ask for obstacles its old board doesn't have.
   return level.goals.every((g, i) => g.type !== 'clear' || run.done[i] + left[g.obstacle] >= g.count);

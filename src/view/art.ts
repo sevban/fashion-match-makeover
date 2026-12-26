@@ -139,6 +139,28 @@ const cloudSvg = (layers: number) => {
 const PUDDLE = `<rect x="0" y="0" width="100" height="100" rx="22" fill="#2a8fd8"/><path d="M8 24Q8 7 26 7h48q19 0 19 18-5-9-22-9H30Q12 16 8 24z" fill="#a5e2ff"/>
   <path d="M92 74q0 19-19 19H29" stroke="#8ad4ff" stroke-width="5" stroke-linecap="round" fill="none"/>`;
 
+/** A gift box round an item. It starts closed, then the paper tears open in two steps until the item is free. */
+const torn = (points: number, outer: number, inner: number) =>
+  `M${Array.from({ length: points * 2 }, (_, i) => {
+    // Uneven steps, so the edge looks ripped.
+    const r = (i % 2 ? inner : outer) * (1 + 0.08 * Math.sin(i * 2.3));
+    const angle = (i * Math.PI) / points;
+    return `${(50 + r * Math.sin(angle)).toFixed(1)} ${(50 - r * Math.cos(angle)).toFixed(1)}`;
+  }).join('L')}z`;
+const BOX = 'M14 2h72a12 12 0 0 1 12 12v72a12 12 0 0 1-12 12H14A12 12 0 0 1 2 86V14A12 12 0 0 1 14 2z';
+const DOTS = [[20, 20], [80, 20], [20, 80], [80, 80], [22, 50], [78, 50], [50, 82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#ffc4e2"/>`).join('');
+function giftSvg(item: string, layers: number): string {
+  const ribbon = '<path d="M42 2h16v96H42zM2 42h96v16H2z" fill="#fff6d8"/><path d="M54 2h4v96h-4zM2 54h96v4H2z" fill="#f0cf7a"/>';
+  if (layers === 3) {
+    const bow = '<path d="M50 48C36 20 12 22 14 42c2 16 24 14 36 6zM50 48c14-28 38-26 36-6-2 16-24 14-36 6z" fill="#fff6d8" stroke="#a3195f" stroke-width="4" stroke-linejoin="round"/><path d="M48 50L32 78l12-3 6 9 6-9 12 3-16-28z" fill="#fff6d8" stroke="#a3195f" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="48" r="9" fill="#ffd34d" stroke="#a3195f" stroke-width="4"/>';
+    return `<path d="${BOX}" fill="#ff5fae"/><path d="M2 80v6a12 12 0 0 0 12 12h72a12 12 0 0 0 12-12v-6z" fill="#d93a8b"/>${DOTS}${ribbon}${bow}`;
+  }
+  const hole = layers === 2 ? torn(9, 35, 26) : torn(13, 45, 39);
+  return `<path d="${BOX}" fill="#8a1552"/><g transform="translate(8 8) scale(.84)">${item}</g>
+    <path d="${BOX}${hole}" fill="#ff5fae" fill-rule="evenodd"/><clipPath id="paper${layers}"><path d="${BOX}${hole}" clip-rule="evenodd"/></clipPath>
+    <g clip-path="url(#paper${layers})">${DOTS}${layers === 2 ? ribbon : ''}</g><path d="${hole}" fill="none" stroke="#ffe3f1" stroke-width="4" stroke-linejoin="round"/>`;
+}
+
 /** An obstacle by itself, as goals show it. */
 export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
   const alone = {
@@ -146,6 +168,7 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
       <path d="M25 48c3-10 14-10 22-11" stroke="#a5e2ff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M52 68c10 0 20-1 24-7" stroke="#8ad4ff" stroke-width="5" fill="none" stroke-linecap="round"/>`,
     lock: `<g transform="translate(-61 -53) scale(1.5)">${PADLOCK}</g>`,
     cloud: cloudSvg(1),
+    gift: giftSvg('', 3),
   };
   return wrap(shadowed(alone[type]), px);
 }
@@ -189,8 +212,8 @@ const STAR = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" vie
 const textures = new Map<string, Texture>();
 const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `${kind}-${special}`);
 
-export const textureFor = ({ kind, special, layers }: Pick<Piece, 'kind' | 'special' | 'layers'>) =>
-  textures.get(kind === CLOUD ? `cloud-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
+export const textureFor = ({ kind, special, layers, gift }: Pick<Piece, 'kind' | 'special' | 'layers' | 'gift'>) =>
+  textures.get(kind === CLOUD ? `cloud-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const puddleTexture = () => textures.get('puddle')!;
 export const starTexture = () => textures.get('star')!;
 export const wingTexture = () => textures.get('wing')!;
@@ -218,6 +241,9 @@ export async function loadTextures() {
     ['ball', pieceSvg(-1, 'ball')],
     ['wing', wrap(wing, TEXTURE_PX)],
     ['puddle', wrap(PUDDLE, TEXTURE_PX)],
+    ...KINDS.flatMap((name, kind) =>
+      [1, 2, 3].map((n): [string, string] => [`${kind}-gift-${n}`, wrap(shadowed(giftSvg(ITEMS[name].art, n)), TEXTURE_PX)]),
+    ),
     ['cloud-1', wrap(shadowed(cloudSvg(1)), TEXTURE_PX)],
     ['cloud-2', wrap(shadowed(cloudSvg(2)), TEXTURE_PX)],
     ...KINDS.map((_, kind): [string, string] => [`${kind}-locked`, pieceSvg(kind, 'none', TEXTURE_PX, true)]),
