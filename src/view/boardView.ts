@@ -269,6 +269,15 @@ export class BoardView {
     }
   }
 
+  /** Stops drawing while the board is out of sight. */
+  sleep() {
+    this.app.stop();
+  }
+
+  wakeUp() {
+    this.app.start();
+  }
+
   /** Resolves once nothing is moving. */
   async whenIdle() {
     while (this.busy) await new Promise<void>((done) => this.waiting.push(done));

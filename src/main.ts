@@ -102,14 +102,21 @@ function showGold() {
   $('gold').innerHTML = goldHtml(wallet.gold);
 }
 
+/** The map as it was last drawn. */
+let drawnMap = '';
+
 function showMap() {
+  const arriving = document.body.dataset.screen !== 'map';
   document.body.dataset.screen = 'map';
+  view.sleep();
   showGold();
-  $('path').innerHTML = mapHtml(save.stars);
+  // With hundreds of levels, drawing it takes a phone a few frames. Closing a dialog over the map changes nothing on it.
+  const map = mapHtml(save.stars);
+  if (map !== drawnMap) $('path').innerHTML = drawnMap = map;
   $('continue').hidden = !save.run;
   if (save.run) $('continue').textContent = `Continue level ${save.run.level}`;
   // On a small screen the next level can be below the fold.
-  $('path').querySelector('.next')?.scrollIntoView({ block: 'center' });
+  if (arriving) $('path').querySelector('.next')?.scrollIntoView({ block: 'center' });
   const beaten = save.stars.length;
   $('progress').textContent =
     beaten === LEVELS.length ? 'Every level beaten. Replay any of them for more stars.' : `${beaten} of ${LEVELS.length} levels beaten`;
@@ -117,6 +124,7 @@ function showMap() {
 
 function showGame() {
   document.body.dataset.screen = 'game';
+  view.wakeUp();
   $('level').textContent = `Level ${run!.number}`;
   tell(run!.level.tip ?? TIP);
   shown = run!.done.slice();
@@ -136,17 +144,24 @@ function play(number: number, boosts: Boost[]) {
   void showGame();
 }
 
-/** A dialog with one main button, and a second one that goes back to the map unless told otherwise. */
-function ask(html: string, action: string, then: () => void, no: { label: string; then: () => void } = { label: 'Back to the map', then: showMap }) {
+interface Button {
+  label: string;
+  then: () => void;
+  /** It opens another dialog. */
+  leadsOn?: boolean;
+}
+
+/** A dialog with one main button, and a second one that goes back to the map unless told otherwise. `leadsOn` is for the main one. */
+function ask(html: string, action: string, then: () => void, no: Button = { label: 'Back to the map', then: showMap }, leadsOn = false) {
   $('dialog-body').innerHTML = html;
   $('dialog-yes').textContent = action;
   $('dialog-yes').onclick = async () => {
-    if (await shut(dialog)) then();
+    if (await shut(dialog, { leadsOn })) then();
   };
   $('dialog-no').hidden = action === no.label;
   $('dialog-no').textContent = no.label;
   $('dialog-no').onclick = async () => {
-    if (await shut(dialog)) no.then();
+    if (await shut(dialog, { leadsOn: no.leadsOn })) no.then();
   };
   dialog.className = '';
   dialog.showModal();
@@ -222,7 +237,7 @@ function openPhotos() {
 }
 
 const viewer = $<HTMLDialogElement>('viewer');
-const closeViewer = () => void shut(viewer, $('photo'));
+const closeViewer = () => void shut(viewer, { moving: $('photo') });
 viewer.addEventListener('cancel', (e) => {
   e.preventDefault();
   closeViewer();
@@ -306,7 +321,7 @@ const CLOSE = { label: 'Close', then: () => {} };
 async function openSettings() {
   await view.whenIdle();
   if (dialog.open || (document.body.dataset.screen === 'game' && run!.status !== 'playing')) return;
-  ask(settingsHtml(save.muted), 'Help', openHelp, CLOSE);
+  ask(settingsHtml(save.muted), 'Help', openHelp, CLOSE, true);
 }
 
 function toggleSound() {
@@ -387,7 +402,7 @@ async function settled() {
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
     const rang = run!.board.rang && run!.movesLeft > 0;
     await view.finale({ lines: rang ? ['An alarm', 'rang!'] : ['Out of', 'moves!'], stars: null });
-    ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => offer(number));
+    ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => offer(number), undefined, true);
     $('rescue').onclick = async (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
       if (id && (await shut(dialog))) giveMoves(id);
@@ -404,16 +419,17 @@ async function settled() {
   const photo = photoHtml(number);
   const onward = () => (last ? showMap() : offer(number + 1));
   const next = unlockedBy(number);
-  const meet = () => ask(meetHtml(next!, number + 1, last), last ? 'Back to the map' : `Meet ${next!.name}`, onward);
+  const meet = () => ask(meetHtml(next!, number + 1, last), last ? 'Back to the map' : `Meet ${next!.name}`, onward, undefined, !last);
   const ending = endingHtml(number);
-  const who = { label: 'Who’s next?', then: meet };
-  const after = ending ? { label: 'Continue', then: () => ask(ending, who.label, who.then, who) } : who;
+  const who: Button = { label: 'Who’s next?', then: meet, leadsOn: true };
+  const after: Button = ending ? { label: 'Continue', then: () => ask(ending, who.label, who.then, who, true), leadsOn: true } : who;
   ask(
     `<h2>Level ${number} complete</h2>${photo}<div class="${photo ? 'won' : ''}">${starsHtml(run!.stars)}<p class="earned">${goldHtml(`+${earned}`)}</p></div>${photo ? '' : `<p>${text}</p>`}`,
     next ? after.label : last ? 'Back to the map' : 'Next level',
     next ? after.then : onward,
     // The only way on from the end of a chapter is to meet the next girl.
     next && after,
+    !!next || !last,
   );
 }
 
