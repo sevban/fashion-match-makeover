@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
-import { FLY_MS } from '../core/board';
+import { BEAM_MS, FLY_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
 import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, starTexture, textureFor, wingTexture } from './art';
 import { playFinale, type Ending } from './finale';
@@ -87,19 +87,21 @@ export class Effects {
     } else if (b.type === 'ball') {
       this.glow(b.delay, 520, x, y, 260, PINK);
       for (const [i, target] of b.targets.entries()) {
-        const wait = b.delay + i * 22;
-        this.flash(wait, 380, (g, t) => {
-          const head = Math.min(1, t * 2);
-          const tail = Math.max(0, t * 2 - 1);
-          const dx = centerX(target) - x;
-          const dy = centerY(target) - y;
-          g.moveTo(x + dx * tail, y + dy * tail)
-            .lineTo(x + dx * head, y + dy * head)
-            .stroke({ width: 12, color: 0xffffff, cap: 'round' })
-            .circle(x + dx * head, y + dy * head, 26 * (1 - tail))
-            .fill(GOLD);
+        const wait = b.delay + b.beams![i];
+        const [dx, dy] = [centerX(target) - x, centerY(target) - y];
+        // It reaches the item part of the way through, then thins out along its whole length.
+        this.flash(wait, BEAM_MS * 2.5, (g, t) => {
+          const head = Math.min(1, t * 2.5);
+          const fade = 1 - Math.max(0, (t - 0.4) / 0.6);
+          const line = (width: number, color: number, alpha: number) =>
+            g.moveTo(x, y).lineTo(x + dx * head, y + dy * head).stroke({ width: width * fade, color, alpha, cap: 'round' });
+          line(34, PINK, 0.45);
+          line(20, GOLD, 0.9);
+          line(9, 0xffffff, 1);
+          g.circle(x + dx * head, y + dy * head, 28 * fade).fill(GOLD).circle(x + dx * head, y + dy * head, 14 * fade).fill(0xffffff);
         });
-        this.glow(wait + 180, 280, centerX(target), centerY(target), 110, GOLD);
+        this.glow(wait, 200, x, y, 120, PINK);
+        this.glow(wait + BEAM_MS, 300, centerX(target), centerY(target), 150, GOLD);
       }
     } else this.explode(b, x, y);
   }
@@ -145,7 +147,7 @@ export class Effects {
     const from = across ? x : y;
     const thick = (b.reach * 2 + 1) * CELL * (b.heavy ? 1 : 0.62);
     let dropped = 0;
-    this.glow(b.delay, 340, x, y, 150 + (b.heavy ? 60 : b.reach * 90), 0xffffff);
+    this.glow(b.delay, 340, x, y, 150 + b.reach * 90, 0xffffff);
     this.flash(b.delay, 440, (g, t) => {
       const reach = size * Math.min(1, t * 1.9);
       const [start, end] = [Math.max(0, from - reach), Math.min(size, from + reach)];

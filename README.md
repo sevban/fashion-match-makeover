@@ -33,7 +33,7 @@ npm run difficulty  # how often a casual player beats each level, or only some: 
 
 Tap a special piece to set it off, swap it with a neighbour that makes no match, or swap two together for a bigger blast. Wings swapped with
 an arrow or a firework carry its power to where they land. An arrow swapped with a firework
-fires three rows from top to bottom, then three columns from left to right.
+fires three rows at once, then three columns at once. A disco ball's beams go out one by one, clockwise.
 
 ## Combos
 

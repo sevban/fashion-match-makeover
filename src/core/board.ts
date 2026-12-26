@@ -4,22 +4,24 @@ import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type Gold
 import { WHEEL_EVERY, readWheels, type Wheel, type WheelMap } from './wheels';
 import {
   BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, cellAt, carries, colOf, coverOf, heldBy, isBouquet, isDiary, isFixed, isGap, rowOf,
-  type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
+  type Blast, type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
 const SWEEP_MS = 32;
 const BURST_MS = 45;
-/** An arrow swapped with a firework fires three rows, one after another, takes a breath, then does the same with three columns. */
-const LINE_MS = 130;
-const BREATH_MS = 120;
+/** An arrow swapped with a firework fires three rows together, then three columns together this much later. */
+const COLUMNS_MS = 440;
 /** Slices in a whole cake. */
 export const CAKE_SLICES = 8;
 /** From a key being picked up to its doors opening. */
 const KEY_MS = 220;
 /** From a dancer being cleared to its partner going too. */
 const DANCE_MS = 260;
-const BALL_WAIT_MS = 180;
-const BALL_EACH_MS = 22;
+/** A disco ball's beams go one after another. With many of them they speed up, to keep near this long in all. */
+const BEAMS_MS = 1400;
+const BEAM_GAP_MS = { least: 45, most: 120 };
+/** How long a beam takes to reach its item. */
+export const BEAM_MS = 120;
 /** From take-off to landing. */
 export const FLY_MS = 900;
 /** How often to try for a move in every section before one anywhere will do. */
@@ -601,20 +603,18 @@ export class Board {
     return this.finish(step);
   }
 
-  /** Three rows from top to bottom, then three columns from left to right. Fewer at the edge of the board. */
+  /** Three rows at once, then three columns at once. Fewer at the edge of the board. */
   private volley(step: Step, queue: Hit[], cell: number) {
     const [row, col] = [rowOf(cell), colOf(cell)];
     const rows = [row - 1, row, row + 1].filter((r) => r >= 0 && r < ROWS).map((r) => cellAt(r, col));
     const cols = [col - 1, col, col + 1].filter((c) => c >= 0 && c < COLS).map((c) => cellAt(row, c));
-    // The two swapped pieces wait for the line through them.
-    for (const hit of queue) hit.delay = rows.indexOf(cell) * LINE_MS;
     const line = (type: 'row' | 'col', from: number, delay: number) => {
       if (this.grid[from] && !isGap(this.grid[from])) queue.push({ cell: from, delay });
       this.fire(step, queue, type, from, delay, 0);
       step.blasts.at(-1)!.heavy = true;
     };
-    rows.forEach((from, i) => line('row', from, i * LINE_MS));
-    cols.forEach((from, i) => line('col', from, (rows.length + i) * LINE_MS + BREATH_MS));
+    for (const from of rows) line('row', from, 0);
+    for (const from of cols) line('col', from, COLUMNS_MS);
   }
 
   /** Clear every seed, setting off any special piece that gets hit. `used` pieces have gone off already. */
@@ -668,6 +668,15 @@ export class Board {
       this.fire(step, queue, piece.special, cell, delay, 0);
     }
     for (const cell of done) this.grid[cell] = null;
+    for (const blast of step.blasts) if (blast.beams) this.skipBeams(step, blast, blast.beams);
+  }
+
+  /** A disco ball sends no beam to an item that something else, such as an arrow it set off, has cleared by then. */
+  private skipBeams(step: Step, blast: Blast, beams: number[]) {
+    const gone = new Map([...step.clears, ...step.breaks].map((hit) => [hit.cell, hit.delay]));
+    const kept = blast.targets.map((cell, i) => ({ cell, at: beams[i] })).filter(({ cell, at }) => (gone.get(cell) ?? Infinity) > blast.delay + at);
+    blast.targets = kept.map((k) => k.cell);
+    blast.beams = kept.map((k) => k.at);
   }
 
   /** Open the set of doors nearest to where a key was picked up. */
@@ -731,6 +740,7 @@ export class Board {
     const row = rowOf(cell);
     const col = colOf(cell);
     const hits: Hit[] = [];
+    let gap = 0;
     const every = this.grid.map((_, c) => c).filter((c) => c !== cell && this.grid[c] && !isGap(this.grid[c]));
     if (type === 'row') {
       for (const c of every) if (Math.abs(rowOf(c) - row) <= reach) hits.push({ cell: c, delay: delay + Math.abs(colOf(c) - col) * SWEEP_MS });
@@ -743,12 +753,14 @@ export class Board {
       }
     } else {
       const target = kind >= 0 ? kind : this.commonestKind();
-      every
-        .filter((c) => this.grid[c]!.kind === target)
-        .forEach((c, i) => hits.push({ cell: c, delay: delay + BALL_WAIT_MS + i * BALL_EACH_MS }));
+      // Clockwise from the top, like light turning round the room.
+      const angle = (c: number) => (Math.atan2(colOf(c) - col, row - rowOf(c)) + Math.PI * 2) % (Math.PI * 2);
+      const lit = every.filter((c) => this.grid[c]!.kind === target).sort((a, b) => angle(a) - angle(b));
+      gap = Math.round(Math.min(BEAM_GAP_MS.most, Math.max(BEAM_GAP_MS.least, BEAMS_MS / lit.length)));
+      for (const [i, c] of lit.entries()) hits.push({ cell: c, delay: delay + BEAM_MS + i * gap });
     }
     queue.push(...hits);
-    step.blasts.push({ type, cell, delay, reach, targets: hits.map((h) => h.cell) });
+    step.blasts.push({ type, cell, delay, reach, targets: hits.map((h) => h.cell), ...(type === 'ball' ? { beams: hits.map((_, i) => i * gap) } : {}) });
   }
 
   private commonestKind(): number {
