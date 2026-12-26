@@ -12,6 +12,8 @@ export interface Cue {
    * fall takes, or how many notes up a landing is.
    */
   size: number;
+  /** For a landing: 1 is full volume. */
+  volume?: number;
 }
 
 /** The same sound twice within this time is only louder, not richer, so the second one is left out. */
@@ -90,14 +92,14 @@ export class Sounds {
     this.play([{ sound: 'combo', at: 0, size: Math.min(level, 3) }]);
   }
 
-  /** Pieces start to fall, on a new board or into the gaps after a match. */
+  /** A new board starts to fall. */
   fall(ms: number) {
     this.play([{ sound: 'fall', at: 0, size: ms }]);
   }
 
   /** Pieces land, a number of notes above the lowest tap. */
-  land(note: number) {
-    this.play([{ sound: 'land', at: 0, size: note }]);
+  land(note: number, volume = 1) {
+    this.play([{ sound: 'land', at: 0, size: note, volume }]);
   }
 
   /** Items going through portals. */
@@ -145,8 +147,8 @@ export class Synth {
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
   }
 
-  play({ sound, at, size }: Cue) {
-    this[sound](this.ctx.currentTime + at / 1000, size);
+  play({ sound, at, size, volume = 1 }: Cue) {
+    this[sound](this.ctx.currentTime + at / 1000, size, volume);
   }
 
   /** A quick rising chime. */
@@ -184,10 +186,10 @@ export class Synth {
   }
 
   /** A wooden tap with a little weight under it. */
-  private land(t: number, up: number) {
-    this.tone(t, 'triangle', { length: 0.17, gain: 0.36, from: note(330, up), attack: 0.002 });
-    this.tone(t, 'sine', { length: 0.07, gain: 0.5, from: 190, to: 85, attack: 0.002 });
-    this.noise(t, 'bandpass', 2, { length: 0.025, gain: 0.5, from: 2200, attack: 0.001 });
+  private land(t: number, up: number, volume: number) {
+    this.tone(t, 'triangle', { length: 0.17, gain: 0.36 * volume, from: note(330, up), attack: 0.002 });
+    this.tone(t, 'sine', { length: 0.07, gain: 0.5 * volume, from: 190, to: 85, attack: 0.002 });
+    this.noise(t, 'bandpass', 2, { length: 0.025, gain: 0.5 * volume, from: 2200, attack: 0.001 });
   }
 
   /** A soft swirl that dips and comes back up. */
