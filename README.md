@@ -122,6 +122,8 @@ Every level ends with a picture, and beating a chapter's last level unlocks the 
 - `src/story/scenes.ts`: the scene after each level. Chapters 1 and 2 have drawings, and `later.ts` has the words for chapters 3 to 20, which show alone until they get a picture.
 - `src/story/figure.ts`, `places.ts`, `props.ts`: the drawings, made in code in a comic-book style. `ink.ts` has the ink lines and brush strokes they share. To use finished art for a level, add `src/story/pictures/7.webp` (or `.jpg`, `.png`, `.svg`), named by level number. Make it 3:4, and save it at about 810x1080 so the game stays small.
 - `src/story/endings/`: an animation that plays once a girl's last level is beaten, after its picture. It is an animated WebP named by chapter, so `1.webp` ends Mia's story.
+- `src/ads.ts`: the video a player watches before a photo can be downloaded. It is a stand-in with a countdown until the game has an ad service, which replaces `watchVideo`. A photo stays unlocked once its video is watched.
+- `src/download.ts`: saves a photo to the device as a JPEG.
 
 The story knows levels only by number, so levels can change without touching it.
 
