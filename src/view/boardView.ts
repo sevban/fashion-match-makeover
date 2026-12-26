@@ -323,7 +323,7 @@ export class BoardView {
       this.wake();
       this.focus = null;
       if (this.tool === 'kiss') {
-        void this.kiss(cell);
+        void this.hammer(cell);
         return;
       }
       if (this.refuse(cell)) return;
@@ -372,7 +372,7 @@ export class BoardView {
         return;
       }
       if (!arrow) {
-        if (this.tool === 'kiss') void this.kiss(this.focus);
+        if (this.tool === 'kiss') void this.hammer(this.focus);
         else if (this.refuse(this.focus)) return;
         else if (this.selected !== this.focus) this.select(this.focus);
         else if (this.tapsOff(this.focus)) void this.setOff(this.focus);
@@ -455,15 +455,15 @@ export class BoardView {
     await this.finishTurn(turn, b, tool);
   }
 
-  private async kiss(cell: number) {
-    if (isBouquet(this.board.grid[cell]!)) return this.on.onMessage('A bouquet can’t be cleared. Kiss something under it.');
-    if (heldBy(this.board.grid[cell]!) === 'door') return this.on.onMessage('A kiss can’t open a door. Kiss the item with the key.');
+  private async hammer(cell: number) {
+    if (isBouquet(this.board.grid[cell]!)) return this.on.onMessage('A bouquet can’t be cleared. Hit something under it.');
+    if (heldBy(this.board.grid[cell]!) === 'door') return this.on.onMessage('The hammer can’t open a door. Hit the item with the key.');
     const turn = this.board.zap(cell);
     if (!turn.valid) return;
     this.busy = true;
     this.tool = null;
     this.select(null);
-    await this.effects.kiss(cell);
+    await this.effects.hammer(cell);
     await this.finishTurn(turn, cell, 'kiss');
   }
 
