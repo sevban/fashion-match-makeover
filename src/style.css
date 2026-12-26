@@ -297,8 +297,10 @@ dialog > button { flex: none; width: 100%; white-space: normal; }
 .looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .looks button { display: grid; justify-items: center; gap: 7px; padding: 10px 4px; border: 3px solid #f3c3a5; background: #fff; color: var(--wine); }
 .looks [aria-pressed=true] { border-color: var(--red); background: #ffe3ec; }
-.looks i { width: 46px; height: 46px; border-radius: 50%; background: var(--beaten) 0 0 / 100% 100%; box-shadow: 0 4px 7px rgb(200 10 90 / .35); }
+.looks:not(.styles) i { width: 46px; height: 46px; border-radius: 50%; background: var(--beaten) 0 0 / 100% 100%; box-shadow: 0 4px 7px rgb(200 10 90 / .35); }
 .looks [data-look=plain] i { border: 4px solid #fff; background: linear-gradient(#ff5a8a, var(--red)); }
+/* A small button of each style. */
+.styles i { width: calc(100% - 12px); height: 32px; margin: 7px 0; border: 2px solid #fff; border-radius: 16px; background: linear-gradient(#f5406a, #d81f49); }
 .set-gold { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .set-gold input { min-height: 48px; padding: 0 14px; border: 3px solid #f3c3a5; border-radius: 12px; background: #fff; color: var(--wine); font: 700 18px/1 'Outfit Variable', system-ui, sans-serif; -webkit-user-select: text; user-select: text; }
 /* The edge of the pop-up would cut off a ring around the button. */
@@ -318,6 +320,34 @@ button {
 }
 #hint { background: rgb(255 255 255 / .85); color: var(--wine); }
 button:active { transform: translateY(2px); }
+/* The main buttons come in three styles, and the player picks one in the settings. Flat is how they are drawn above. */
+button, .styles i { --top: #3d0b28; --middle: #611740; --low: #86265c; --glow: #ff9ccb; --mirror: .3; --under: rgb(74 16 48 / .4); --shine: #c98bb0; --metal: #6b2450; --dark: #2c0619; --pool: #a04a80; --rim-light: #f3cfe2; --rim-dark: #5e1b43; }
+:is(#continue, #dialog-yes, #buy-yes), .styles i { --top: #e3204f; --middle: #f22a58; --low: #ff5a72; --glow: #ffbe82; --under: rgb(225 20 75 / .4); --shine: #ff9cf4; --metal: #ff3fd0; --dark: #8a0f6c; --pool: #ff5fd8; --rim-light: #ffd9f6; --rim-dark: #b3126f; }
+#hint { --top: #fff; --middle: #fff2f8; --low: #ffe3f0; --glow: #fff; --mirror: .9; --under: rgb(150 20 90 / .22); --shine: #fff; --metal: #f6effc; --dark: #cbb9df; --pool: #fff; --rim-light: #fff; --rim-dark: #ab9bc4; }
+/* Glass: a window mirrored along the upper edge, light gathering at the bottom, and a coloured glow underneath. */
+body[data-buttons=glossy] :is(#continue, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button), .styles [data-style=glossy] i {
+  border: 0; border-radius: 30px;
+  background:
+    radial-gradient(76% 170% at 56% 192%, #0000 99.4%, rgb(255 255 255 / calc(var(--mirror) * .8)) 100%, rgb(255 255 255 / .8) 128%),
+    radial-gradient(58% 62% at 56% 108%, var(--glow), #0000),
+    linear-gradient(var(--top), var(--middle) 55%, var(--low));
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / .85), inset 0 0 0 2.5px rgb(120 0 50 / .2),
+    inset 0 -4px 4px -3px rgb(255 235 225 / .8), inset 7px 0 6px -6px rgb(255 255 255 / .6), inset -7px 0 6px -6px rgb(255 255 255 / .6),
+    0 5px 12px var(--under);
+}
+/* Polished metal, lit from above, like the metal level numbers. */
+body[data-buttons=metallic] :is(#continue, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button), .styles [data-style=metallic] i {
+  border: 3px solid #0000; border-radius: 30px;
+  background:
+    radial-gradient(46% 26% at 50% 4%, rgb(255 255 255 / .85), #0000) padding-box,
+    radial-gradient(60% 40% at 50% 104%, var(--pool), #0000) padding-box,
+    linear-gradient(var(--shine), var(--metal) 24%, var(--dark) 48% 60%, var(--metal) 92%) padding-box,
+    linear-gradient(100deg, #fff, var(--rim-dark) 22%, var(--rim-light) 45%, var(--rim-dark) 72%, #fff) border-box;
+  box-shadow: 0 4px 10px var(--under);
+}
+/* Letters on dark glass or metal need an edge of their own. */
+body:not([data-buttons=flat]) :is(#continue, #dialog-yes, #buy-yes, #purse button, #till button:not(#hint), #set-gold, .shop button, #swipe div button) { text-shadow: 0 1px 2px rgb(60 0 35 / .7); }
 button:disabled { opacity: .5; }
 :focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
 #stage { position: relative; min-height: 0; }
@@ -363,7 +393,7 @@ button:disabled { opacity: .5; }
   #goals { justify-content: start; }
   #goals svg { width: 56px; height: 56px; }
   #goals li { font-size: 22px; }
-  #hint { background: var(--gold); }
+  #hint { background: var(--gold); --top: #ffc02e; --middle: #ffcf45; --low: #ffdf70; --glow: #fffbd0; --shine: #fff6c4; --metal: #ffd84a; --dark: #f0a21c; --pool: #fff0a0; --rim-light: #fff3bd; --rim-dark: #b8690c; }
   /* The meter or a fifth goal needs a row, so the buttons share one. */
   #till:has(#meter:not([hidden]), li:nth-child(5)) { gap: 14px; }
   #till:has(#meter:not([hidden]), li:nth-child(5)) div { grid-template-columns: 1fr 1fr; }

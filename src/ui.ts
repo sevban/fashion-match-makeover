@@ -1,4 +1,4 @@
-import { LOOKS } from './city/looks';
+import { BUTTONS, LOOKS } from './city/looks';
 import { LOVE_FULL, type Goal, type Level } from './core/level';
 import { BOOSTS, POWERUPS, SHOP, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
 import { KINDS, type KindName, type Obstacle } from './core/types';
@@ -99,9 +99,14 @@ const switchHtml = (id: string, label: string, on: boolean, icon = '') =>
 /** The most gold the testing setting gives. */
 export const MOST_GOLD = 999_999;
 
-export const settingsHtml = ({ muted, look, allAlbums, wallet }: Pick<Save, 'muted' | 'look' | 'allAlbums' | 'wallet'>) =>
+/** A row of choices, each with a picture of what it looks like. */
+const choicesHtml = (what: 'look' | 'style', title: string, names: Record<string, string>, picked: string) =>
+  `<h3 id="${what}s">${title}</h3><div class="looks${what === 'style' ? ' styles' : ''}" role="group" aria-labelledby="${what}s">${Object.entries(names).map(([id, name]) => `<button id="${what}-${id}" type="button" data-${what}="${id}" aria-pressed="${id === picked}"><i></i>${name}</button>`).join('')}</div>`;
+
+export const settingsHtml = ({ muted, look, buttons, allAlbums, wallet }: Pick<Save, 'muted' | 'look' | 'buttons' | 'allAlbums' | 'wallet'>) =>
   `<h2>Settings</h2>${switchHtml('sound', 'Sound', !muted, `<svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}${muted ? CROSS : WAVES}</svg>`)}
-    <h3 id="looks">Look</h3><div class="looks" role="group" aria-labelledby="looks">${Object.entries(LOOKS).map(([id, name]) => `<button id="look-${id}" type="button" data-look="${id}" aria-pressed="${id === look}"><i></i>${name}</button>`).join('')}</div>
+    ${choicesHtml('look', 'Look', LOOKS, look)}
+    ${choicesHtml('style', 'Buttons', BUTTONS, buttons)}
     <h3>For testing</h3>${switchHtml('all-albums', 'Unlock all albums', allAlbums)}
     <div class="set-gold"><input id="gold-amount" type="number" inputmode="numeric" min="0" max="${MOST_GOLD}" step="1" value="${wallet.gold}" aria-label="Gold amount"><button id="set-gold" type="button">Set gold</button></div>
     <p role="status">You have ${goldHtml(wallet.gold)}</p>`;
