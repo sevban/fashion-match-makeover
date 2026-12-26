@@ -2,12 +2,14 @@ import { beltTurns, readBelts, type BeltMap } from './belts';
 import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
 import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
 import {
-  BOUQUET, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isBouquet, isFixed, isGap, rowOf,
+  BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isBouquet, isFixed, isGap, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
 const SWEEP_MS = 32;
 const BURST_MS = 45;
+/** Slices in a whole cake. */
+export const CAKE_SLICES = 8;
 /** From a key being picked up to its doors opening. */
 const KEY_MS = 220;
 const BALL_WAIT_MS = 180;
@@ -35,7 +37,7 @@ export interface SavedBoard {
   golden?: number[];
 }
 
-/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, # gap, @ bouquet. */
+/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, # gap, @ bouquet. */
 export type Layout = string[];
 
 /** The parts that gaps split the board into, as lists of squares. An item can only be swapped within its own. */
@@ -60,8 +62,8 @@ export function sectionsAround(gaps: ReadonlySet<number>): number[][] {
 
 export const gapsIn = (layout: Layout = []) => new Set([...layout.join('')].flatMap((mark, cell) => (mark === '#' ? [cell] : [])));
 
-/** The doors in play, in the sets that one key opens. */
-export const doorsAmong = (kinds: number[]) => sectionsAround(new Set(kinds.flatMap((kind, cell) => (kind === DOOR ? [] : [cell]))));
+/** The squares of one kind, in sets that join up: the doors that one key opens, or the quarters of a cake. */
+export const setsOf = (kind: number, kinds: number[]) => sectionsAround(new Set(kinds.flatMap((k, cell) => (k === kind ? [] : [cell]))));
 
 /**
  * The rules, with no drawing. A swap settles the whole board at once and returns the steps it took,
@@ -197,8 +199,8 @@ export class Board {
   zap(cell: number): Turn {
     const piece = this.grid[cell];
     if (!piece || isGap(piece) || isBouquet(piece) || piece.kind === DOOR) return { valid: false, steps: [], shuffle: null };
-    // Even a solid wall or a gift box goes in one.
-    if (piece.layers) piece.layers = 1;
+    // Even a solid wall or a gift box goes in one, but only a slice of a cake.
+    if (piece.layers && piece.kind !== CAKE) piece.layers = 1;
     const step = this.emptyStep(1);
     this.blow(step, [{ cell, delay: 0 }], new Set());
     return this.settle(this.finish(step));
@@ -290,6 +292,10 @@ export class Board {
         if (mark === 'o' || mark === 'O') piece.kind = WALL;
         if (mark === 'i') piece.kind = IVY;
         if (mark === 'D') piece.kind = DOOR;
+        if (mark === 'C') {
+          piece.kind = CAKE;
+          piece.layers = CAKE_SLICES;
+        }
         // The layer keeps it out of every swap.
         if (mark === '#') piece.kind = GAP;
         if (mark === '@') {
@@ -301,7 +307,7 @@ export class Board {
     } while (++attempt < MAX_TRIES ? this.stuck().length || this.hidden(this.hint()!) : !findMoves(this.grid).length);
   }
 
-  /** Move the same pieces around within their sections until each has a move and no match. Walls, ivy, doors, gift boxes, gaps and bouquets stay where they are. */
+  /** Move the same pieces around within their sections until each has a move and no match. Walls, ivy, doors, cakes, gift boxes, gaps and bouquets stay where they are. */
   private rearrange(sections = this.sections): { id: number; to: number }[] {
     for (const [i, section] of sections.entries()) {
       const cells = section.filter((c) => !isFixed(this.grid[c]!) && !isBouquet(this.grid[c]!));
@@ -396,7 +402,7 @@ export class Board {
     const seeds: Hit[] = (matches.length ? [] : setOff).map((cell) => ({ cell, delay: 0 }));
     for (const m of matches) {
       for (const cell of m.cells) seeds.push({ cell, delay: 0 });
-      // A match also hits the walls, ivy and gift boxes beside it.
+      // A match also hits the walls, ivy, cakes and gift boxes beside it.
       for (const [cell, p] of this.grid.entries()) {
         if (p && isFixed(p) && !isGap(p) && m.cells.some((c) => adjacent(c, cell))) seeds.push({ cell, delay: 0 });
       }
@@ -482,6 +488,11 @@ export class Board {
       this.light(step, cell, delay);
       if (isBouquet(piece) || piece.kind === DOOR) continue;
       if (piece.layers) {
+        if (piece.kind === CAKE) {
+          this.slice(step, queue, cell, delay, done);
+          spared.add(cell);
+          continue;
+        }
         // One hit a step, however many reach it.
         const type = heldBy(piece)!;
         const left = --piece.layers;
@@ -512,12 +523,23 @@ export class Board {
   private unlock(step: Step, from: number, delay: number, done: Set<number>) {
     const far = (cell: number) => Math.abs(rowOf(cell) - rowOf(from)) + Math.abs(colOf(cell) - colOf(from));
     const nearest = (doors: number[]) => Math.min(...doors.map(far));
-    const sets = doorsAmong(this.grid.map((p, cell) => (p && !done.has(cell) ? p.kind : GAP)));
+    const sets = setsOf(DOOR, this.grid.map((p, cell) => (p && !done.has(cell) ? p.kind : GAP)));
     if (!sets.length) return;
     for (const cell of sets.reduce((best, doors) => (nearest(doors) < nearest(best) ? doors : best))) {
       step.breaks.push({ type: 'door', id: this.grid[cell]!.id, cell, delay, left: 0 });
       done.add(cell);
     }
+  }
+
+  /** Take a slice of the cake at this cell. The last one clears it and sets off a blast that hits everything. */
+  private slice(step: Step, queue: Hit[], cell: number, delay: number, done: Set<number>) {
+    const cake = setsOf(CAKE, this.grid.map((p) => p?.kind ?? GAP)).find((cells) => cells.includes(cell))!;
+    const left = this.grid[cell]!.layers! - 1;
+    for (const c of cake) this.grid[c]!.layers = left;
+    step.breaks.push({ type: 'cake', id: this.grid[cell]!.id, cell, delay, left, ...(left ? {} : { ids: cake.map((c) => this.grid[c]!.id) }) });
+    if (left) return;
+    for (const c of cake) done.add(c);
+    this.fire(step, queue, 'all', cell, delay + BURST_MS, 0);
   }
 
   private light(step: Step, cell: number, delay: number) {
@@ -589,7 +611,7 @@ export class Board {
     for (const route of this.routes) {
       const ways = this.ways(route);
       const crossed = (from: number, to: number) => ways.filter((w) => from <= w && w < to).length;
-      // Walls, ivy, doors and gift boxes stay put, so everything else moves between the squares they leave open.
+      // Walls, ivy, doors, cakes and gift boxes stay put, so everything else moves between the squares they leave open.
       const open = route.filter((c) => !this.grid[c] || !isFixed(this.grid[c])).reverse();
       let filled = 0;
       for (const from of open) {

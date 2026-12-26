@@ -1,9 +1,9 @@
 import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
 import { Application, Container, Graphics, Sprite } from 'pixi.js';
-import type { Board } from '../core/board';
+import { setsOf, type Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
-import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
-import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, portalTexture, puddleTexture, textureFor } from './art';
+import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
+import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, portalTexture, puddleTexture, textureFor } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { CELL, centerX, centerY } from './grid';
 import { along } from './route';
@@ -16,6 +16,8 @@ const SPAN = COLS * CELL + PAD * 2;
 /** Pieces are drawn inside the cell with a small gap round them. */
 const PIECE_SCALE = ((CELL * 0.9) / 100) * (TEXTURE_UNITS / 240);
 const PORTAL_SCALE = (CELL / 100) * (TEXTURE_UNITS / 240);
+/** Over four squares, from a texture twice as wide. */
+const CAKE_SCALE = ((CELL * 1.94) / 100) * (TEXTURE_UNITS / 480);
 /** Hides a whole piece, and leaves room for the ring round a chosen square. */
 const COVER_SCALE = ((CELL * 0.92) / 100) * (TEXTURE_UNITS / 240);
 const PUDDLE_SCALE = ((CELL - 4) / 100) * (TEXTURE_UNITS / 240);
@@ -26,11 +28,12 @@ const HOLE_COLOR = 0xff9fbf;
 /** How much of the tray shows between a gap and the squares beside it. */
 const GAP_RIM = 8;
 const HINT_AFTER_MS = 7000;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f };
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1 };
 const HELD = {
   wall: 'Match beside a wall to knock it down.',
   ivy: 'Match beside ivy to clear it, or it spreads.',
   door: 'Clear the item that carries a key to open this door.',
+  cake: 'Match beside the cake to take a slice.',
   gift: 'Match beside a gift box to unwrap it.',
   lock: 'Match this item where it is to open its lock.',
 };
@@ -83,6 +86,8 @@ export class BoardView {
   /** Covers over the dark squares. Items move about underneath. */
   private unlit = new Map<number, Sprite>();
   private covers = new Container();
+  /** One picture for each cake, and the pieces that are its quarters. */
+  private cakes: { ids: number[]; sprite: Sprite }[] = [];
   private tweens!: Tweens;
   private effects!: Effects;
   private board!: Board;
@@ -159,6 +164,14 @@ export class BoardView {
       this.covers.addChild(sprite);
       this.unlit.set(cell, sprite);
     }
+    for (const { sprite } of this.cakes) sprite.destroy();
+    this.cakes = setsOf(CAKE, board.grid.map((p) => p!.kind)).map((cells) => {
+      const sprite = new Sprite({ texture: cakeTexture(board.grid[cells[0]]!.layers!), anchor: 0.5, scale: CAKE_SCALE });
+      const middle = (at: (cell: number) => number) => cells.reduce((sum, cell) => sum + at(cell), 0) / cells.length;
+      sprite.position.set(middle(centerX), middle(centerY));
+      this.fixed.addChild(sprite);
+      return { ids: cells.map((cell) => board.grid[cell]!.id), sprite };
+    });
     this.cut();
     for (const layer of [this.belts, this.glows, this.portals]) for (const sprite of layer.removeChildren()) sprite.destroy();
     for (const [pair, portal] of board.portals.entries()) {
@@ -369,7 +382,7 @@ export class BoardView {
     return this.tool !== 'switch' && this.board.grid[cell]!.special !== 'none';
   }
 
-  /** Walls, ivy, doors, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
+  /** Walls, ivy, doors, cakes, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
   private refuse(cell: number): boolean {
     const piece = this.board.grid[cell]!;
     const held = heldBy(piece);
@@ -646,8 +659,25 @@ export class BoardView {
     node.sprite.destroy();
   }
 
+  /** The last slice goes. */
+  private async finishCake(ids: number[], delay: number) {
+    const cake = this.cakes.find((c) => c.ids[0] === ids[0])!;
+    await this.tweens.after(delay);
+    this.cakes = this.cakes.filter((c) => c !== cake);
+    for (const id of ids) {
+      this.nodes.get(id)!.sprite.destroy();
+      this.nodes.delete(id);
+    }
+    await this.tweens.to(260, (t) => {
+      cake.sprite.scale.set(CAKE_SCALE * (1 + 0.6 * t));
+      cake.sprite.alpha = 1 - t;
+    });
+    cake.sprite.destroy();
+  }
+
   /** One hit on an obstacle. */
-  private async breakUp({ type, id, cell, delay, left }: Break) {
+  private async breakUp({ type, id, ids, cell, delay, left }: Break) {
+    if (ids) return this.finishCake(ids, delay);
     if (type === 'puddle') {
       const sprite = this.wet.get(cell)!;
       this.wet.delete(cell);
@@ -675,6 +705,7 @@ export class BoardView {
     await this.tweens.after(delay);
     this.effects.burst(cell, BREAK_COLORS[type], 10);
     if (!gone) this.dress(node, { ...node.piece, layers: left, gift: type === 'gift' && left > 0 });
+    if (type === 'cake') this.cakes.find((c) => c.ids.includes(id!))!.sprite.texture = cakeTexture(left);
     // Out of its box, the item falls with the rest.
     if (type === 'gift' && !left) this.pieces.addChild(node.sprite);
     // A wall crumbles, and anything that is still there jolts.
@@ -792,6 +823,8 @@ export class BoardView {
       cover.scale.set(COVER_SCALE * (!this.busy && cell === this.selected ? 1.06 + 0.03 * beat : 1));
       cover.rotation = !this.busy && this.hint?.includes(cell) ? (this.motion.matches ? 0.12 : 0.13 * beat) : 0;
     }
+    // A cake jolts when any of its quarters does.
+    for (const { ids, sprite } of this.cakes) sprite.scale.set(CAKE_SCALE * (1 + Math.max(...ids.map((id) => this.nodes.get(id)!.scale - 1)) / 2));
     this.ripple();
     this.cursor.clear();
     const ring = (cell: number, color: number, width: number) =>

@@ -98,6 +98,12 @@ beside it, or anything that clears the square, lights it for good. Hints point t
 From level 121, `D` in a `layout` is a shut door and `k` puts a key on an item. A door fills its square, and nothing can hit it.
 Clearing the item with a key, in any way, opens the nearest set of doors: all those that join up. Every set needs a key of its own.
 
+## Party cakes
+
+From level 136, four `C`s in a square in a `layout` are a cake of eight slices. A match beside a quarter of it, or a blast that hits
+one, takes a slice. Each quarter counts once a step, so a match along one side can take two. When the last slice goes, the cake
+clears and hits everything on the board once. Cakes need a square between them.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.

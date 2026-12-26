@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Board, doorsAmong } from '../src/core/board';
+import { Board, setsOf } from '../src/core/board';
 import { Run } from '../src/core/level';
 import { LEVELS } from '../src/core/levels';
 import { seeded } from '../src/core/rng';
@@ -79,7 +79,7 @@ describe('levels 121 to 135', () => {
   it('have doors, and a key for every set', () => {
     for (const [i, level] of LEVELS.slice(120, 135).entries()) {
       const { grid } = new Run(121 + i, level, seeded(1)).board;
-      const sets = doorsAmong(grid.map((p) => p!.kind));
+      const sets = setsOf(DOOR, grid.map((p) => p!.kind));
       expect(sets.length).toBeGreaterThan(0);
       expect(grid.filter((p) => p!.key)).toHaveLength(sets.length);
     }

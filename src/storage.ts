@@ -1,9 +1,9 @@
 import { LEVELS } from './core/levels';
 import type { SavedRun } from './core/level';
 import { ITEM_IDS, newWallet, type Wallet } from './core/shop';
-import { doorsAmong, gapsIn } from './core/board';
+import { CAKE_SLICES, gapsIn, setsOf } from './core/board';
 import { GOLD_EVERY, goldenIn } from './core/portals';
-import { BOUQUET, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS } from './core/types';
+import { BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS } from './core/types';
 
 const KEY = 'match-3-dating:v1';
 
@@ -20,6 +20,7 @@ export interface Save {
 const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
 
 function validCell([kind, special, layers = 0, gift = false, key = false]: SavedRun['board']['cells'][number]): boolean {
+  if (kind === CAKE) return special === 'none' && count(layers) && layers > 0 && layers <= CAKE_SLICES && !gift && !key;
   if (!count(layers) || layers > 3 || typeof gift !== 'boolean' || typeof key !== 'boolean') return false;
   if (key && (kind < 0 || special !== 'none' || layers || gift)) return false;
   if (gift && (layers < 1 || special !== 'none')) return false;
@@ -46,10 +47,16 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   if (!cells.every(([kind], cell) => (kind === GAP) === gaps.has(cell))) return false;
   const { golden = [] } = run.board;
   if (!Array.isArray(golden) || golden.length !== goldenIn(level.portals).length || !golden.every((n) => count(n) && n <= GOLD_EVERY)) return false;
+  const kinds = cells.map(([kind]) => kind);
+  // A cake is always whole squares of four that agree on the slices left, where the level put it.
+  const cakes = setsOf(CAKE, kinds);
+  const laid = level.layout?.join('') ?? '';
+  if (!cakes.every((cake) => cake.length === 4 && cake.every((c) => laid[c] === 'C' && cells[c][2] === cells[cake[0]][2]))) return false;
   const left = {
+    cake: cakes.length,
     puddle: puddles.length,
     dark: dark.length,
-    lock: cells.filter(([kind, , layers, gift]) => kind !== WALL && kind !== IVY && kind !== DOOR && kind !== GAP && layers && !gift).length,
+    lock: cells.filter(([kind, , layers, gift]) => kind !== WALL && kind !== IVY && kind !== DOOR && kind !== CAKE && kind !== GAP && layers && !gift).length,
     wall: cells.filter(([kind]) => kind === WALL).length,
     door: cells.filter(([kind]) => kind === DOOR).length,
     ivy: cells.filter(([kind]) => kind === IVY).length,
@@ -57,7 +64,7 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   };
   // A level that has changed since it was saved could ask for obstacles its old board doesn't have.
   // Every set of doors needs a key.
-  if (doorsAmong(cells.map(([kind]) => kind)).length > cells.filter(([, , , , key]) => key).length) return false;
+  if (setsOf(DOOR, kinds).length > cells.filter(([, , , , key]) => key).length) return false;
   const bouquets = cells.filter(([kind]) => kind === BOUQUET).length;
   return level.goals.every((g, i) => run.done[i] + (g.type === 'clear' ? left[g.obstacle] : g.type === 'deliver' ? bouquets : Infinity) >= g.count);
 }
