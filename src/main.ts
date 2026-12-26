@@ -477,3 +477,7 @@ boot().catch((error) => {
   console.error(error);
   $('loading').textContent = 'The game could not start. It needs a browser with WebGL turned on.';
 });
+
+// An iPhone can still pinch to zoom in spite of touch-action, so the gesture is stopped as it starts. Larger system text is not affected.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('touchstart', (e) => e.touches.length > 1 && e.cancelable && e.preventDefault(), { passive: false });
