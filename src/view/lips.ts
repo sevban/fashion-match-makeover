@@ -1,84 +1,58 @@
-import type { Graphics } from 'pixi.js';
+import { FillGradient, type Graphics } from 'pixi.js';
 
-type Point = [x: number, y: number];
+/** Sevban's kiss animation, on a 300x220 drawing with the mouth in the middle. */
+const MIDDLE = { x: 150, y: 118 };
+export const LIPS_WIDTH = 220;
 
-/** The left half of a mouth, with 0,0 in the middle. The right half mirrors it. */
-interface Shape {
-  /** Corner to peak to the dip of the upper lip: two curves. */
-  upper: Point[];
-  /** Corner to the bottom of the lower lip. */
-  lower: Point[];
-  /** The gap between the lips: its corner, then a curve over the top and one under the bottom. */
-  gap: Point;
-  over: Point[];
-  under: Point[];
-}
+const shade = (...stops: [offset: number, color: string][]) =>
+  new FillGradient({ type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, textureSpace: 'local', colorStops: stops.map(([offset, color]) => ({ offset, color })) });
 
-const RELAXED: Shape = {
-  upper: [[-47, -3], [-34, -12], [-23, -27], [-12, -27], [-6, -27], [-3, -21], [0, -21]],
-  lower: [[-47, -3], [-38, 15], [-22, 28], [0, 28]],
-  gap: [-44, -3],
-  over: [[-28, 0], [-10, -5], [0, -1]],
-  under: [[-28, 3], [-10, -1], [0, 3]],
-};
-const PUCKERED: Shape = {
-  upper: [[-32, 0], [-27, -8], [-22, -27], [-11, -27], [-5, -27], [-3, -20], [0, -20]],
-  lower: [[-32, 0], [-27, 13], [-19, 29], [0, 29]],
-  gap: [-8, 2],
-  over: [[-8, -2], [-4, -4], [0, -3]],
-  under: [[-8, 6], [-4, 8], [0, 8]],
-};
+const UPPER = shade([0, '#ff1a1a'], [0.55, '#d90000'], [1, '#9e0000']);
+const LOWER = shade([0, '#b80000'], [0.45, '#ff0d0d'], [0.85, '#d60000'], [1, '#8a0000']);
+const LOWER_GLOSS = shade([0, 'rgba(255,154,154,.25)'], [0.65, 'rgba(255,229,229,.72)'], [1, 'rgba(255,255,255,.88)']);
+const UPPER_GLOSS = shade([0, 'rgba(255,255,255,.55)'], [1, 'rgba(255,122,122,.1)']);
 
-/** Red lips, about 94 by 55 times `size`. `pucker` is 1 for a kiss and 0 for a closed smile. It can overshoot either a little. */
-export function drawLips(g: Graphics, pucker: number, size: number) {
-  const mix = (a: Point, b: Point): Point => [(a[0] + (b[0] - a[0]) * pucker) * size, (a[1] + (b[1] - a[1]) * pucker) * size];
-  const blend = (part: 'upper' | 'lower' | 'over' | 'under') => RELAXED[part].map((p, i) => mix(p, PUCKERED[part][i]));
-  const [upper, lower, over, under] = [blend('upper'), blend('lower'), blend('over'), blend('under')];
-  const gap = mix(RELAXED.gap, PUCKERED.gap);
+/** Each part puckered and relaxed, back to front: a start point, then curves as control, control, end. */
+const PARTS: [fill: FillGradient | number, puckered: number[], relaxed: number[]][] = [
+  // The open mouth.
+  [
+    0x140000,
+    [134, 112, 134, 102, 141, 98, 150, 98, 159, 98, 166, 102, 166, 112, 166, 122, 159, 126, 150, 126, 141, 126, 134, 122, 134, 112],
+    [114, 114, 126, 108, 138, 106, 150, 106, 162, 106, 174, 108, 186, 114, 174, 119, 162, 121, 150, 121, 138, 121, 126, 119, 114, 114],
+  ],
+  [
+    LOWER,
+    [92, 112, 102, 154, 124, 182, 150, 182, 176, 182, 198, 154, 208, 112, 188, 120, 170, 126, 150, 126, 130, 126, 112, 120, 92, 112],
+    [40, 115, 68, 158, 106, 184, 150, 184, 194, 184, 232, 158, 260, 115, 228, 118, 188, 122, 150, 122, 112, 122, 72, 118, 40, 115],
+  ],
+  [
+    UPPER,
+    [92, 112, 100, 72, 115, 52, 128, 52, 138, 52, 144, 65, 150, 68, 156, 65, 162, 52, 172, 52, 185, 52, 200, 72, 208, 112, 190, 104, 170, 100, 150, 100, 130, 100, 110, 104, 92, 112],
+    [40, 115, 62, 78, 92, 58, 112, 58, 130, 58, 142, 72, 150, 74, 158, 72, 170, 58, 188, 58, 208, 58, 238, 78, 260, 115, 232, 108, 192, 106, 150, 106, 108, 106, 68, 108, 40, 115],
+  ],
+  [
+    LOWER_GLOSS,
+    [116, 144, 128, 150, 172, 150, 184, 144, 190, 154, 180, 170, 150, 172, 120, 170, 110, 154, 116, 144],
+    [92, 146, 112, 152, 188, 152, 208, 146, 216, 152, 204, 170, 150, 172, 96, 170, 84, 152, 92, 146],
+  ],
+  [
+    UPPER_GLOSS,
+    [106, 84, 114, 68, 122, 59, 130, 60, 123, 68, 114, 76, 106, 84],
+    [72, 88, 86, 72, 102, 64, 118, 65, 106, 72, 88, 80, 72, 88],
+  ],
+  [
+    UPPER_GLOSS,
+    [194, 84, 186, 68, 178, 59, 170, 60, 177, 68, 186, 76, 194, 84],
+    [228, 88, 214, 72, 198, 64, 182, 65, 194, 72, 212, 80, 228, 88],
+  ],
+];
 
-  /** Follow curves given as control, control, end. */
-  const along = (points: Point[]) => {
-    for (let i = 0; i < points.length; i += 3) g.bezierCurveTo(...points[i], ...points[i + 1], ...points[i + 2]);
-  };
-  /** The mirror image of a half, from the middle out to the right corner. */
-  const back = (half: Point[]) => half.slice(0, -1).reverse().map(([x, y]): Point => [-x, y]);
-  /** Left to right along one half and its mirror image. */
-  const across = (half: Point[]) => along([...half.slice(1), ...back(half)]);
-  /** Right to left, to close a shape. */
-  const returning = (half: Point[]) => along([...half.slice(1).map(([x, y]): Point => [-x, y]), ...half.slice(0, -1).reverse()]);
-
-  const outline = () => {
-    g.moveTo(...upper[0]);
-    across(upper);
-    returning(lower);
-    return g.closePath();
-  };
-  outline().stroke({ width: 5 * size, color: 0xfff0f3, join: 'round' });
-  outline().fill(0xe8264f);
-  // The upper lip catches less light.
-  g.moveTo(...upper[0]);
-  across(upper);
-  g.lineTo(-gap[0], gap[1]);
-  returning([gap, ...over]);
-  g.closePath().fill(0xc41640);
-
-  // Creases gather round a pucker and smooth out as the lips relax.
-  for (let i = 0; i < 18; i++) {
-    const angle = ((i + 0.5) / 18) * Math.PI * 2;
-    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-    const [from, to] = [i % 2 ? 1.25 : 1.4, i % 2 ? 1.95 : 2.4];
-    const at = (far: number): Point => [cos * 10 * far * size, (sin * 9 * far + 2) * size];
-    g.moveTo(...at(from)).lineTo(...at(to)).stroke({ width: 1.3 * size, color: 0x8a0c2e, alpha: 0.6 * Math.max(0, pucker), cap: 'round' });
+/** `pucker` is 1 for a kiss and 0 for relaxed lips, and can overshoot either a little. */
+export function drawLips(g: Graphics, pucker: number, scale: number) {
+  for (const [fill, puckered, relaxed] of PARTS) {
+    const p = relaxed.map((to, i) => (to + (puckered[i] - to) * pucker - (i % 2 ? MIDDLE.y : MIDDLE.x)) * scale);
+    g.moveTo(p[0], p[1]);
+    for (let i = 2; i < p.length; i += 6) g.bezierCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5]);
+    g.closePath().fill(fill);
   }
-
-  g.moveTo(...gap);
-  across([gap, ...over]);
-  returning([gap, ...under]);
-  g.closePath().fill(0x5e0a24);
-
-  const shine = (a: Point, bend: Point, b: Point, width: number) =>
-    g.moveTo(...a).quadraticCurveTo(...bend, ...b).stroke({ width: width * size, color: 0xffb3c4, alpha: 0.9, cap: 'round' });
-  shine(mix([-21, 13], [-15, 17]), mix([-13, 19], [-12, 23]), mix([-3, 19], [-5, 25]), 4);
-  shine(mix([5, 19], [2, 26]), mix([7, 19], [3, 26]), mix([8, 18.5], [4, 25.5]), 4);
-  shine(mix([-24, -14], [-18, -17]), mix([-18, -20], [-16, -23]), mix([-13, -21], [-11, -25]), 3);
 }

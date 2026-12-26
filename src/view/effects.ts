@@ -3,7 +3,7 @@ import { FLY_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
 import { colorOf, glowTexture, heartTexture, kissTexture, starTexture, textureFor, wingTexture } from './art';
 import { CELL, centerX, centerY } from './grid';
-import { drawLips } from './lips';
+import { LIPS_WIDTH, drawLips } from './lips';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
 
 const GOLD = 0xffd34d;
@@ -272,11 +272,11 @@ export class Effects {
   bigKiss(word: string, onShow = () => {}): Promise<void> {
     void this.inTurn(async () => {
       onShow();
-      const lips = new Graphics({ alpha: 0, rotation: -0.08 });
+      const lips = new Graphics({ alpha: 0, rotation: -0.05 });
       lips.position.set(MIDDLE_X, MIDDLE_Y);
       this.layer.addChild(lips);
       // Wide enough for the relaxed lips to nearly span the board.
-      const size = (COLS * CELL) / 106;
+      const size = (COLS * CELL * 0.92) / LIPS_WIDTH;
       let smacked = false;
       let drawn = -1;
       await this.tweens.to(KISS_MS, (t) => {
