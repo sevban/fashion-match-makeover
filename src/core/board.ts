@@ -1,7 +1,7 @@
 import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
 import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
 import {
-  GAP, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isFixed, isGap, rowOf,
+  BOUQUET, GAP, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isBouquet, isFixed, isGap, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
@@ -16,6 +16,7 @@ const MAX_TRIES = 400;
 /** What a golden portal can drop. */
 const GOLDEN: Special[] = ['row', 'col', 'firework', 'wings'];
 const POINTS_PER_PIECE = 20;
+const POINTS_PER_BOUQUET = 200;
 const CREATE_BONUS: Record<Special, number> = { none: 0, wings: 40, row: 60, col: 60, firework: 100, ball: 200 };
 
 export interface SavedBoard {
@@ -27,7 +28,7 @@ export interface SavedBoard {
   golden?: number[];
 }
 
-/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, # gap. */
+/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, # gap, @ bouquet. */
 export type Layout = string[];
 
 /** The parts that gaps split the board into, as lists of squares. An item can only be swapped within its own. */
@@ -65,6 +66,8 @@ export class Board {
   wantedObstacles: Obstacle[] = [];
   /** The level still needs items sent through portals. */
   wantsSent = false;
+  /** The level still needs bouquets delivered. */
+  wantsDelivered = false;
   puddles = new Set<number>();
   readonly portals: Portal[];
   readonly golden: GoldenPortal[];
@@ -122,13 +125,20 @@ export class Board {
     return this.wantsSent && this.beyond.has(cell) && !heldBy(this.grid[cell]!);
   }
 
+  /** Whether clearing this cell would bring a bouquet closer to the bottom. */
+  lowers(cell: number): boolean {
+    if (!this.wantsDelivered || heldBy(this.grid[cell]!)) return false;
+    const route = this.routes.find((r) => r.includes(cell));
+    return !!route && route.slice(0, route.indexOf(cell)).some((c) => isBouquet(this.grid[c]!));
+  }
+
   /** Whether clearing this cell would help the level's goals. */
   useful(cell: number): boolean {
     const piece = this.grid[cell]!;
     const held = heldBy(piece);
     // The item in a lock or gift box stays when it opens, so only the obstacle counts.
     if (held) return this.wantedObstacles.includes(held);
-    return this.sends(cell) || this.wanted.includes(piece.kind) || (this.puddles.has(cell) && this.wantedObstacles.includes('puddle'));
+    return this.sends(cell) || this.lowers(cell) || this.wanted.includes(piece.kind) || (this.puddles.has(cell) && this.wantedObstacles.includes('puddle'));
   }
 
   swap(a: number, b: number): Turn {
@@ -152,7 +162,7 @@ export class Board {
   /** Clear one cell, whatever it holds. A special piece goes off. */
   zap(cell: number): Turn {
     const piece = this.grid[cell];
-    if (!piece || isGap(piece)) return { valid: false, steps: [], shuffle: null };
+    if (!piece || isGap(piece) || isBouquet(piece)) return { valid: false, steps: [], shuffle: null };
     // Even a solid wall or a gift box goes in one.
     if (piece.layers) piece.layers = 1;
     const step = this.emptyStep(1);
@@ -182,7 +192,7 @@ export class Board {
   /** Turn plain items into special pieces, at random spots. */
   plant(specials: Special[]) {
     for (const special of specials) {
-      const plain = this.grid.filter((p) => p?.special === 'none' && !p.layers);
+      const plain = this.grid.filter((p) => p?.special === 'none' && !p.layers && !isBouquet(p));
       const piece = plain[Math.floor(this.rng() * plain.length)];
       if (!piece) return;
       piece.special = special;
@@ -193,7 +203,7 @@ export class Board {
   /** Play out every cascade after the first step. */
   private settle(first: Step | null, pair = false): Turn {
     const steps = first ? [first] : [];
-    for (let step; (step = this.echoStep(steps.length + 1) ?? this.matchStep(steps.length + 1)); ) steps.push(step);
+    for (let step; (step = this.deliverStep(steps.length + 1) ?? this.echoStep(steps.length + 1) ?? this.matchStep(steps.length + 1)); ) steps.push(step);
     this.score += steps.reduce((sum, s) => sum + s.points, 0);
 
     const stuck = this.stuck();
@@ -236,15 +246,19 @@ export class Board {
         if (mark === 'o' || mark === 'O') piece.kind = WALL;
         // The layer keeps it out of every swap.
         if (mark === '#') piece.kind = GAP;
+        if (mark === '@') {
+          piece.kind = BOUQUET;
+          delete piece.layers;
+        }
       }
       // Obstacles can leave a small section with nothing to swap at first.
     } while (++attempt < MAX_TRIES ? this.stuck().length : !findMoves(this.grid).length);
   }
 
-  /** Move the same pieces around within their sections until each has a move and no match. Walls, gift boxes and gaps stay where they are. */
+  /** Move the same pieces around within their sections until each has a move and no match. Walls, gift boxes, gaps and bouquets stay where they are. */
   private rearrange(sections = this.sections): { id: number; to: number }[] {
     for (const section of sections) {
-      const cells = section.filter((c) => !isFixed(this.grid[c]!));
+      const cells = section.filter((c) => !isFixed(this.grid[c]!) && !isBouquet(this.grid[c]!));
       for (let attempt = 0; ; attempt++) {
         for (let i = cells.length - 1; i > 0; i--) {
           const [from, to] = [cells[i], cells[Math.floor(this.rng() * (i + 1))]];
@@ -263,7 +277,19 @@ export class Board {
 
   private emptyStep(chain: number): Step {
     this.taken.clear();
-    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [], gifts: [], sent: 0 };
+    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [], delivered: [], gifts: [], sent: 0 };
+  }
+
+  /** Hand over the bouquets that have nowhere further to fall. */
+  private deliverStep(chain: number): Step | null {
+    const cells = this.routes.map((route) => route.at(-1)!).filter((c) => isBouquet(this.grid[c]!));
+    if (!cells.length) return null;
+    const step = this.emptyStep(chain);
+    for (const cell of cells) {
+      step.delivered.push({ id: this.grid[cell]!.id, cell });
+      this.grid[cell] = null;
+    }
+    return this.finish(step);
   }
 
   /** The second explosion of any firework that went off in the step before. */
@@ -369,6 +395,7 @@ export class Board {
       const piece = this.grid[cell];
       if (!piece || done.has(cell) || spared.has(cell)) continue;
       this.taken.add(cell);
+      if (isBouquet(piece)) continue;
       if (piece.layers) {
         // One hit a step, however many reach it.
         const type = heldBy(piece)!;
@@ -403,7 +430,7 @@ export class Board {
   /** Send wings to a plain item or an obstacle elsewhere on the board, and say where they will land. */
   private fly(step: Step, queue: Hit[], from: number, delay: number, loose = false): number | null {
     // Special pieces are left alone, so wings never use up something the player is saving.
-    const free = this.grid.flatMap((p, c) => (p && p.special === 'none' && !isGap(p) && !(loose && p.layers) && c !== from && !this.taken.has(c) && !queue.some((h) => h.cell === c) ? [c] : []));
+    const free = this.grid.flatMap((p, c) => (p && p.special === 'none' && !isGap(p) && !isBouquet(p) && !(loose && p.layers) && c !== from && !this.taken.has(c) && !queue.some((h) => h.cell === c) ? [c] : []));
     if (!free.length) return null;
     const useful = free.filter((c) => this.useful(c));
     const choice = useful.length ? useful : free;
@@ -488,7 +515,7 @@ export class Board {
       });
     }
     const bonus = step.created.reduce((sum, c) => sum + CREATE_BONUS[c.piece.special], 0);
-    step.points = ((step.clears.length + step.breaks.length) * POINTS_PER_PIECE + bonus) * step.chain;
+    step.points = ((step.clears.length + step.breaks.length) * POINTS_PER_PIECE + step.delivered.length * POINTS_PER_BOUQUET + bonus) * step.chain;
     return step;
   }
 }

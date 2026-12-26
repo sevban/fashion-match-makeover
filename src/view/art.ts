@@ -1,5 +1,5 @@
 import { Texture } from 'pixi.js';
-import { WALL, KINDS, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
+import { BOUQUET, WALL, KINDS, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
 import { GOLD_EVERY } from '../core/portals';
 import { PUCKERED, RELAXED } from './lips';
 
@@ -167,6 +167,16 @@ function giftSvg(item: string, layers: number): string {
     <g clip-path="url(#paper${layers})">${DOTS}${layers === 2 ? ribbon : ''}</g><path d="${hole}" fill="none" stroke="#ffe3f1" stroke-width="4" stroke-linejoin="round"/>`;
 }
 
+const flower = (x: number, y: number, size: number, petals: string, middle: string) =>
+  `<g transform="translate(${x} ${y}) scale(${size})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-8" rx="6.500" ry="8.500" transform="rotate(${a})" fill="${petals}" stroke="#5a1236" stroke-width="1.500"/>`).join('')}<circle r="5.500" fill="${middle}"/></g>`;
+/** A bunch of flowers in a paper cone. */
+export const bouquetSvg = (px = TEXTURE_PX) => wrap(shadowed(`<path d="M12 50Q2 34 14 30M88 50q10-16-2-20M50 20V4" stroke="#259a52" stroke-width="7" fill="none" stroke-linecap="round"/>
+  ${flower(26, 27, 1.15, '#fff', '#ffc21f')}${flower(74, 27, 1.15, '#fff', '#ffc21f')}${flower(50, 18, 1.2, '#ff7ab8', '#fff3c4')}${flower(35, 43, 1.1, '#ffb02e', '#8a3b00')}${flower(65, 43, 1.1, '#ff7ab8', '#fff3c4')}
+  <path d="M8 46Q50 66 92 46L60 98H40z" fill="#fff6e6" stroke="#5a1236" stroke-width="4" stroke-linejoin="round"/><path d="M50 57l42-11-32 52h-6z" fill="#f3d3b4"/>
+  <path d="M29 76h42l-6 10H35z" fill="#e0284f"/><path d="M50 81c-8-12-22-10-20-1 1 8 14 6 20 1zM50 81c8-12 22-10 20-1-1 8-14 6-20 1z" fill="#ff5b8d" stroke="#5a1236" stroke-width="2.500"/>`), px);
+/** Marks the end of a route, where bouquets are handed over. */
+const DOORSTEP = '<path d="M4 91h92v7q0 3-4 3H8q-4 0-4-3z" fill="#ffd34d" stroke="#5a1236" stroke-width="2.500"/><path d="M41 93l9 5 9-5" fill="none" stroke="#5a1236" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>';
+
 /** An obstacle by itself, as goals show it. */
 export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
   const alone = {
@@ -261,9 +271,10 @@ const textures = new Map<string, Texture>();
 const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `${kind}-${special}`);
 
 export const textureFor = ({ kind, special, layers, gift }: Pick<Piece, 'kind' | 'special' | 'layers' | 'gift'>) =>
-  textures.get(kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
+  textures.get(kind === BOUQUET ? 'bouquet' : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
 export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
+export const doorstepTexture = () => textures.get('doorstep')!;
 export const puddleTexture = () => textures.get('puddle')!;
 export const starTexture = () => textures.get('star')!;
 export const heartTexture = () => textures.get('heart')!;
@@ -301,6 +312,8 @@ export async function loadTextures() {
     ...KINDS.flatMap((name, kind) =>
       [1, 2, 3].map((n): [string, string] => [`${kind}-gift-${n}`, wrap(shadowed(giftSvg(ITEMS[name].art, n)), TEXTURE_PX)]),
     ),
+    ['bouquet', bouquetSvg()],
+    ['doorstep', wrap(DOORSTEP, TEXTURE_PX)],
     ['golden-glow', wrap(portalGlow(GOLD, true), TEXTURE_PX)],
     ...Array.from({ length: GOLD_EVERY + 1 }, (_, left): [string, string] => [`golden-${left}`, wrap(goldenRim(left), TEXTURE_PX)]),
     ...PORTAL_COLORS.flatMap((color, pair) =>

@@ -6,7 +6,9 @@ export type Goal =
   | { type: 'collect'; kind: number; count: number }
   | { type: 'clear'; obstacle: Obstacle; count: number }
   /** Make items fall through portals. */
-  | { type: 'send'; count: number };
+  | { type: 'send'; count: number }
+  /** Bring bouquets down to the bottom. */
+  | { type: 'deliver'; count: number };
 
 export interface Level {
   moves: number;
@@ -34,6 +36,7 @@ export type Status = 'playing' | 'won' | 'lost';
 /** How far one step gets towards a goal. */
 export function progress(goal: Goal, step: Turn['steps'][number]): number {
   if (goal.type === 'send') return step.sent;
+  if (goal.type === 'deliver') return step.delivered.length;
   if (goal.type === 'clear') return step.breaks.filter((b) => b.type === goal.obstacle && !b.left).length;
   return step.clears.filter((c) => c.kind === goal.kind).length;
 }
@@ -91,6 +94,7 @@ export class Run {
   }
 
   private aim() {
+    this.board.wantsDelivered = this.level.goals.some((goal, i) => goal.type === 'deliver' && this.done[i] < goal.count);
     this.board.wantsSent = this.level.goals.some((goal, i) => goal.type === 'send' && this.done[i] < goal.count);
     this.board.wanted = this.level.goals.flatMap((goal, i) =>
       goal.type === 'collect' && this.done[i] < goal.count ? [goal.kind] : [],

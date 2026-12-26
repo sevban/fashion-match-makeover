@@ -2,8 +2,8 @@ import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security p
 import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import type { Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
-import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
-import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, colorOf, goldenTexture, portalTexture, puddleTexture, textureFor } from './art';
+import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
+import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, colorOf, doorstepTexture, goldenTexture, portalTexture, puddleTexture, textureFor } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { CELL, centerX, centerY } from './grid';
 import { along } from './route';
@@ -152,6 +152,13 @@ export class BoardView {
           sprite.position.set(centerX(cell), centerY(cell));
           layer.addChild(sprite);
         }
+      }
+    }
+    if (board.grid.some((p) => isBouquet(p!))) {
+      for (const route of board.routes) {
+        const sprite = new Sprite({ texture: doorstepTexture(), anchor: 0.5, scale: PORTAL_SCALE });
+        sprite.position.set(centerX(route.at(-1)!), centerY(route.at(-1)!));
+        this.portals.addChild(sprite);
       }
     }
     this.golden.clear();
@@ -396,6 +403,7 @@ export class BoardView {
   }
 
   private async kiss(cell: number) {
+    if (isBouquet(this.board.grid[cell]!)) return this.on.onMessage('A bouquet can’t be cleared. Kiss something under it.');
     const turn = this.board.zap(cell);
     if (!turn.valid) return;
     this.busy = true;
@@ -483,6 +491,7 @@ export class BoardView {
     await Promise.all([
       ...swell,
       ...step.breaks.map((b) => this.breakUp(b)),
+      ...step.delivered.map((d) => this.handOver(d)),
       ...step.clears.map((c) => {
         const node = this.nodes.get(c.id)!;
         this.nodes.delete(c.id);
@@ -511,7 +520,7 @@ export class BoardView {
       }),
     ]);
 
-    const middle = step.clears.find((c) => c.cell === swapCell) ?? step.clears[Math.floor(step.clears.length / 2)];
+    const middle = step.clears.find((c) => c.cell === swapCell) ?? step.clears[Math.floor(step.clears.length / 2)] ?? step.delivered[0];
     if (middle) this.effects.points(middle.cell, step.points);
     this.on.onStep(step);
 
@@ -551,6 +560,21 @@ export class BoardView {
       ...step.falls.map((f) => drop(this.nodes.get(f.id)!, f.to, fallen(f.from, f.to))),
       ...step.spawns.map((s) => drop(this.add(s.piece, s.to), s.to, s.drop)),
     ]);
+  }
+
+  /** A bouquet swells with pride, then drops off the board. */
+  private async handOver({ id, cell }: Step['delivered'][number]) {
+    const node = this.nodes.get(id)!;
+    this.nodes.delete(id);
+    this.leaving.add(node);
+    this.sounds.create();
+    this.effects.burst(cell, BREAK_COLORS.gift, 16);
+    await this.tweens.to(480, (t) => {
+      node.scale = t < 0.5 ? 1 + 0.5 * Math.sin(t * Math.PI) : 1.5 * (1 - (t - 0.5) * 2);
+      node.sprite.y = centerY(cell) + 40 * Math.max(0, t - 0.5);
+    });
+    this.leaving.delete(node);
+    node.sprite.destroy();
   }
 
   /** One hit on an obstacle. */

@@ -69,6 +69,11 @@ moves is shuffled by itself.
 From level 46, golden portals (`*` in a level's `portals` map) sit at the top of a column. Each counts down four moves, two
 the first time, and then shows a star. The next item it drops is an arrow, a firework or wings. Power-ups don't move the count.
 
+## Bouquets
+
+From level 61, a level can ask for bouquets (`@` in its `layout`) to be delivered. A bouquet falls and swaps like an item, but
+never matches, and nothing can clear it. It is handed over when it reaches the last square of its route, marked with a golden step.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.
