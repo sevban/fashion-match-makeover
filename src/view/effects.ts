@@ -1,15 +1,21 @@
 import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
 import { FLY_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
-import { KISS_MARK_PX, colorOf, glowTexture, heartTexture, kissMarkTexture, kissTexture, starTexture, textureFor, wingTexture } from './art';
+import { bigKissTextures, colorOf, glowTexture, heartTexture, kissTexture, starTexture, textureFor, wingTexture } from './art';
 import { CELL, centerX, centerY } from './grid';
+import { LIPS_PX } from './lips';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
 
 const GOLD = 0xffd34d;
 const ORANGE = 0xff9a2e;
 const PINK = 0xff5fae;
-const KISS_MS = 1700;
-export const KISS_LAND_MS = 340;
+/**
+ * The big kiss, in two pictures: puckered lips grow until the smack, then relaxed lips take over and fade away.
+ * The message shows after that.
+ */
+export const KISS_SMACK_MS = 750;
+const KISS_FADE_MS = 1350;
+export const KISS_MS = 1750;
 const MIDDLE_X = (COLS * CELL) / 2;
 const MIDDLE_Y = (ROWS * CELL) / 2;
 const MAX_STARS = 360;
@@ -264,34 +270,38 @@ export class Effects {
     });
   }
 
-  /** For big combos: huge lips press onto the board, leave a message, then swell and fade away. */
+  /** For big combos: lips fill the board, kiss it and fade away. The message comes after. */
   bigKiss(word: string, onShow = () => {}): Promise<void> {
-    return this.inTurn(async () => {
+    void this.inTurn(async () => {
       onShow();
-      const lips = new Sprite({ texture: kissMarkTexture(), anchor: 0.5, rotation: -0.1, alpha: 0 });
-      lips.position.set(MIDDLE_X, MIDDLE_Y);
-      const text = this.words(word);
-      text.alpha = 0;
-      this.layer.addChildAt(lips, this.layer.getChildIndex(text));
-      const full = (COLS * CELL * 1.25) / KISS_MARK_PX;
-      const LAND = KISS_LAND_MS / KISS_MS;
-      const LEAVE = 0.66;
-      let landed = false;
+      const [puckered, relaxed] = bigKissTextures().map((texture) => new Sprite({ texture, anchor: 0.5, alpha: 0 }));
+      const kiss = new Container({ children: [relaxed, puckered], rotation: -0.05 });
+      kiss.position.set(MIDDLE_X, MIDDLE_Y);
+      this.layer.addChild(kiss);
+      const full = (COLS * CELL * 1.05) / LIPS_PX;
+      const calm = this.calm();
+      let smacked = false;
       await this.tweens.to(KISS_MS, (t) => {
-        const press = Math.min(1, t / LAND);
-        const leave = Math.max(0, (t - LEAVE) / (1 - LEAVE));
-        lips.scale.set(full * (this.calm() ? 1 : 0.15 + 0.75 * backOut(press) + 0.1 * t + 0.6 * leave ** 2));
-        lips.alpha = Math.min(1, press * 2) * (1 - leave);
-        if (press < 1) return;
-        if (!landed) {
-          landed = true;
+        const ms = t * KISS_MS;
+        /** 0 to 1 over a stretch of the kiss. */
+        const during = (from: number, length: number) => Math.min(1, Math.max(0, (ms - from) / length));
+        const grow = during(0, KISS_SMACK_MS);
+        const relax = during(KISS_SMACK_MS, 220);
+        const fade = during(KISS_FADE_MS, KISS_MS - KISS_FADE_MS);
+        // A last squeeze just before the smack.
+        const squeeze = 0.08 * Math.sin(Math.PI * Math.max(0, (grow - 0.8) / 0.2));
+        puckered.scale.set(full * (calm ? 1 : 0.08 + 0.92 * easeInOut(grow) - squeeze));
+        puckered.alpha = during(0, 120) * (1 - during(KISS_SMACK_MS + 50, 50));
+        relaxed.scale.set(full * (calm ? 1 : 0.85 + 0.15 * backOut(relax) + 0.12 * fade));
+        relaxed.alpha = during(KISS_SMACK_MS, 50) * (1 - fade);
+        if (relax > 0 && !smacked) {
+          smacked = true;
           this.sparkle(MIDDLE_X, MIDDLE_Y, 0xff5b8d, 36, 2.2);
         }
-        this.pop(text, (t - LAND) / (1 - LAND), 0.2);
       }, { ease: (t) => t });
-      lips.destroy();
-      text.destroy();
+      kiss.destroy({ children: true });
     });
+    return this.praise(word);
   }
 
   /** Resolves once the last message has gone. */

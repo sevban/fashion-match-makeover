@@ -37,7 +37,7 @@ an arrow or a firework carry its power to where they land.
 ## Combos
 
 `src/core/combo.ts` decides how big a combo was and holds the messages. A move counts from three cascades or 15 items cleared.
-From five cascades, 28 items, or any two special pieces swapped together, a huge kiss lands on the board with the message.
+From five cascades, 28 items, or any two special pieces swapped together, huge lips kiss the board before the message.
 
 ## Obstacles
 
