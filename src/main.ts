@@ -5,6 +5,7 @@ import { Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, CHAPTER, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
+import { shut } from './closing';
 import { download, prepare } from './download';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
@@ -106,6 +107,8 @@ function showMap() {
   document.body.dataset.screen = 'map';
   showGold();
   $('path').innerHTML = mapHtml(save.stars);
+  $('continue').hidden = !save.run;
+  if (save.run) $('continue').textContent = `Continue level ${save.run.level}`;
   // On a small screen the next level can be below the fold.
   $('path').querySelector('.next')?.scrollIntoView({ block: 'center' });
   const beaten = save.stars.length;
@@ -138,15 +141,13 @@ function play(number: number, boosts: Boost[]) {
 function ask(html: string, action: string, then: () => void, no: { label: string; then: () => void } = { label: 'Back to the map', then: showMap }) {
   $('dialog-body').innerHTML = html;
   $('dialog-yes').textContent = action;
-  $('dialog-yes').onclick = () => {
-    dialog.close();
-    then();
+  $('dialog-yes').onclick = async () => {
+    if (await shut(dialog)) then();
   };
   $('dialog-no').hidden = action === no.label;
   $('dialog-no').textContent = no.label;
-  $('dialog-no').onclick = () => {
-    dialog.close();
-    no.then();
+  $('dialog-no').onclick = async () => {
+    if (await shut(dialog)) no.then();
   };
   dialog.className = '';
   dialog.showModal();
@@ -259,6 +260,11 @@ $('album').addEventListener('click', (e) => {
 });
 
 const viewer = $<HTMLDialogElement>('viewer');
+const closeViewer = () => void shut(viewer, $('photo'));
+viewer.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  closeViewer();
+});
 
 /** One picture in a pop-up over the album. Scrolling up or down brings the pop-up of the same girl's photo before or after it. */
 function openPhoto(level: number) {
@@ -308,7 +314,7 @@ function openPhoto(level: number) {
     const card = (e.target as HTMLElement).closest('article');
     if (action === 'next') go(at + 1, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
     // Outside the pop-up is the album, so a tap there goes back to it.
-    else if (!card || action === 'close') viewer.close();
+    else if (!card || action === 'close') closeViewer();
     else if (action === 'download') void get(at, card.querySelector('[data-do=download]')!);
     else if (action === 'ending') {
       const image = card.querySelector('img')!;
@@ -422,11 +428,9 @@ async function settled() {
     const rang = run!.board.rang && run!.movesLeft > 0;
     await view.finale({ lines: rang ? ['An alarm', 'rang!'] : ['Out of', 'moves!'], stars: null });
     ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => offer(number));
-    $('rescue').onclick = (e) => {
+    $('rescue').onclick = async (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
-      if (!id) return;
-      dialog.close();
-      giveMoves(id);
+      if (id && (await shut(dialog))) giveMoves(id);
     };
     return;
   }
@@ -476,6 +480,7 @@ $('back').addEventListener('click', async () => {
   // The level may have just ended, and then its dialog leads on.
   if (run!.status === 'playing') showMap();
 });
+$('continue').addEventListener('click', resume);
 $('hint').addEventListener('click', () => view.showHint());
 $('tray').addEventListener('click', (e) => {
   const id = clicked(e, 'power') as PowerUp | undefined;
@@ -506,11 +511,15 @@ async function boot() {
   ]);
   await view.start();
   $('loading').remove();
-  if (save.run) resume();
-  else showMap();
+  // Never straight into a level: browsers keep the game silent until the first tap, so its pieces would drop without a sound.
+  showMap();
 }
 
 boot().catch((error) => {
   console.error(error);
   $('loading').textContent = 'The game could not start. It needs a browser with WebGL turned on.';
 });
+
+// An iPhone can still pinch to zoom in spite of touch-action, so the gesture is stopped as it starts. Larger system text is not affected.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('touchstart', (e) => e.touches.length > 1 && e.cancelable && e.preventDefault(), { passive: false });

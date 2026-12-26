@@ -1,7 +1,7 @@
 import { Run, type Level } from '../src/core/level';
 import { findMatches } from '../src/core/matches';
 import { seeded } from '../src/core/rng';
-import { adjacent, isFixed } from '../src/core/types';
+import { adjacent, coverOf, isDiary, isFixed } from '../src/core/types';
 
 /** A casual player: sees about half the swaps, usually helps the goal, and likes tapping special pieces. Seldom guesses at what is in the dark. */
 export function movesNeeded(level: Level, seed: number, cap = 120): number {
@@ -20,12 +20,14 @@ export function movesNeeded(level: Level, seed: number, cap = 120): number {
     const hits = ({ a, b }: { a: number; b: number }) => {
       if (!board.wantedObstacles.length && !board.wantsSent && !board.wantsDelivered) return 0;
       const next = board.slide(a, b).grid;
-      const cells = findMatches(next).flatMap((m) => m.cells);
+      const matches = findMatches(next);
+      const cells = matches.flatMap((m) => m.cells);
       return next.filter((p, c) =>
         board.dark.has(c) && board.wantedObstacles.includes('dark') && cells.some((o) => o === c || adjacent(o, c)) ? true
         : cells.includes(c) && (board.sends(c) || board.lowers(c)) ? true
         : cells.includes(c) && p!.key && board.wantedObstacles.includes('door') ? true
         : cells.includes(c) && p!.clock !== undefined && board.wantedObstacles.includes('clock') ? true
+        : isDiary(p!.kind) ? board.wantedObstacles.includes('diary') && matches.some((m) => m.kind === coverOf(p!.kind) && m.cells.some((o) => adjacent(o, c)))
         : isFixed(p!) ? board.useful(c) && cells.some((o) => adjacent(o, c))
         : cells.includes(c) && (p!.layers ? board.useful(c) : board.puddles.has(c) && board.wantedObstacles.includes('puddle')),
       ).length;
