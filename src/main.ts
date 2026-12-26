@@ -6,7 +6,7 @@ import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, CHAPTER, SHOP, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
 import { shut } from './closing';
-import { drop, part } from './curtain';
+import { close, drawn, hangIn, part } from './curtain';
 import { download, prepare } from './download';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
@@ -126,10 +126,10 @@ function showMap() {
 
 const swish = (ms: number) => view.sounds.curtain(ms);
 /** The board holds still while the curtains move, which leaves a phone more room to move them smoothly. */
-const dropCurtain = () => drop(() => {
+const closeCurtain = (inFront = false) => close(() => {
   view.sleep();
-  swish(450);
-});
+  swish(550);
+}, inFront);
 const partCurtain = () => part(() => {
   view.sleep();
   swish(650);
@@ -137,13 +137,14 @@ const partCurtain = () => part(() => {
 
 /** To the map. From a level, that is behind the curtains. */
 async function leave() {
-  if (document.body.dataset.screen !== 'map') await dropCurtain();
+  if (document.body.dataset.screen !== 'map') await closeCurtain();
   showMap();
   await partCurtain();
 }
 
-async function showGame() {
-  await dropCurtain();
+/** The level comes out from behind the curtains, unless `reveal` takes something else off it. */
+async function showGame(reveal?: () => Promise<unknown>) {
+  if (!reveal) await closeCurtain();
   document.body.dataset.screen = 'game';
   view.wakeUp();
   $('level').textContent = `Level ${run!.number}`;
@@ -155,17 +156,17 @@ async function showGame() {
   showGoals();
   arrange();
   await view.show(run!.board, async () => {
-    await partCurtain();
+    await (reveal ?? partCurtain)();
     view.wakeUp();
   });
 }
 
-function play(number: number, boosts: Boost[]) {
+function play(number: number, boosts: Boost[], reveal?: () => Promise<unknown>) {
   run = new Run(number, LEVELS[number - 1]);
   startWith(run, wallet, boosts);
   save.run = run.save();
   store(save);
-  void showGame();
+  void showGame(reveal);
 }
 
 interface Button {
@@ -180,8 +181,6 @@ function ask(html: string, action: string, then: () => void, no: Button = { labe
   $('dialog-body').innerHTML = html;
   $('dialog-yes').textContent = action;
   $('dialog-yes').onclick = async () => {
-    // The curtains wait behind a story screen, so what follows starts from them.
-    if (dialog.classList.contains('story')) await drop(() => {}, true);
     if (await shut(dialog, { leadsOn })) then();
   };
   $('dialog-no').hidden = action === no.label;
@@ -241,10 +240,19 @@ function fitStory() {
 }
 window.addEventListener('resize', fitStory);
 
-/** On to a level from the one that just ended. The curtains stay shut behind the offer, and open on the new board. */
-async function offerNext(number: number, story = true) {
-  await dropCurtain();
-  offer(number, story);
+/** On to a level from the one that just ended. The curtains close on that one and open on the new one's picture. */
+async function offerNext(number: number) {
+  await closeCurtain(true);
+  offer(number);
+  dialog.classList.add('curtained');
+  hangIn(dialog);
+  await partCurtain();
+}
+
+/** The same level once more, without its picture. The curtains stay shut behind the offer, and open on the new board. */
+async function offerAgain(number: number) {
+  await closeCurtain();
+  offer(number, false);
 }
 
 /** What a level asks for, and the boosts to start it with. It opens on the story's picture, or as a small pop-up without it. */
@@ -254,12 +262,28 @@ function offer(number: number, story = true) {
   const goals = `<ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>`;
   const tip = (level.layout || level.portals || level.belts) && level.tip ? `<p class="tip">${level.tip}</p>` : '';
   const hardest = number % CHAPTER === 0 ? '<p>The hardest level of the chapter.</p>' : '';
-  const start = () => play(number, picked);
+  const start = () => play(number, picked.slice());
   if (story) {
     ask(sceneHtml(number, `<div class="task"><h2>Level ${number}<small>${level.moves} moves</small></h2>${goals}</div>${hardest}${tip}<div id="boosts"></div>`), 'Play', start);
     fillScreen();
     $('dialog-no').innerHTML = BACK_ICON;
     $('dialog-no').setAttribute('aria-label', 'Back to the map');
+    // What comes next is put behind the picture, which then fades from it.
+    let leaving = false;
+    const fadeTo = (next: (fade: () => Promise<unknown>) => void) => () => {
+      if (leaving) return;
+      leaving = true;
+      next(async () => {
+        await drawn();
+        view.sleep();
+        await shut(dialog);
+      });
+    };
+    $('dialog-yes').onclick = fadeTo((fade) => play(number, picked.slice(), fade));
+    $('dialog-no').onclick = fadeTo((fade) => {
+      showMap();
+      void fade();
+    });
   } else ask(
     `<h2>Level ${number}</h2>${hardest}${goals}
     <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${tip}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
@@ -534,7 +558,7 @@ async function settled() {
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
     const rang = run!.board.rang && run!.movesLeft > 0;
     await view.finale({ lines: rang ? ['An alarm', 'rang!'] : ['Out of', 'moves!'], stars: null });
-    ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void offerNext(number, false));
+    ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void offerAgain(number));
     $('rescue').onclick = async (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
       if (id && (await shut(dialog))) giveMoves(id);

@@ -1,4 +1,6 @@
 const CLOSE_MS = 180;
+/** A story screen takes its time, as the picture gives way to the level. */
+const FADE_MS = 500;
 const closing = new WeakSet<HTMLDialogElement>();
 
 /** Resolves when an animation ends. Animations can stand still in a page that isn't showing, and the game must still go on. */
@@ -22,8 +24,9 @@ export async function shut(dialog: HTMLDialogElement, { moving = dialog as HTMLE
   closing.add(dialog);
   dialog.dataset.closing = leadsOn ? 'on' : 'away';
   // It starts from wherever the pop-up is, which can be part of the way through opening.
-  const drop = moving.animate(fades ? { opacity: 0 } : { opacity: 0, transform: 'translateY(70px) scale(.8)' }, { duration: CLOSE_MS, easing: 'ease-in', fill: 'forwards' });
-  await finished(drop, CLOSE_MS);
+  const ms = fades ? FADE_MS : CLOSE_MS;
+  const drop = moving.animate(fades ? { opacity: 0 } : { opacity: 0, transform: 'translateY(70px) scale(.8)' }, { duration: ms, easing: fades ? 'ease-in-out' : 'ease-in', fill: 'forwards' });
+  await finished(drop, ms);
   dialog.close();
   drop.cancel();
   delete dialog.dataset.closing;
