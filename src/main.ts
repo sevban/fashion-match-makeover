@@ -251,11 +251,12 @@ function giveMoves(id: 'moves' | 'unlimited') {
   spend(wallet, id);
   if (id === 'moves') run!.addMoves(EXTRA_MOVES);
   else run!.unlimited = true;
+  view.showCounts();
   saveRun();
   view.unlock();
   showMoves();
   showTray();
-  say(id === 'moves' ? `${EXTRA_MOVES} more moves. Go for it!` : 'No move limit now. Take your time.');
+  say(id === 'moves' ? `${EXTRA_MOVES} more moves. Go for it!` : run!.board.grid.some((p) => p!.clock !== undefined) ? 'No move limit now, and the clocks have stopped.' : 'No move limit now. Take your time.');
 }
 
 function takeAim(id: 'kiss' | 'switch' | null) {
@@ -304,7 +305,8 @@ async function settled() {
     // A last big combo gets its moment before the dialog covers it.
     await view.whenQuiet();
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
-    ask(`<h2>Out of moves</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => offer(number));
+    const rang = run!.board.rang && run!.movesLeft > 0;
+    ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => offer(number));
     $('rescue').onclick = (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
       if (!id) return;

@@ -110,6 +110,12 @@ From level 151, `b` in a `layout` is a balloon. After every move, once belts hav
 with what was there. Walls and other things that stay put hold it down. A match beside it or a blast pops it. One that is still
 there at the top, or under a gap, changes places with an item at the bottom of a column in its section, so none is ever lost.
 
+## Alarm clocks
+
+From level 166, `1` to `9` in a `layout` is an item with an alarm clock that rings after twice that many moves. It falls, swaps and
+matches like any item, and clearing it turns the clock off. Every move takes one off each clock, and the level is lost as soon as one
+gets to zero. Power-ups are not moves, so they cost no time. Bought moves are added to every clock, and unlimited moves stop them all.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.

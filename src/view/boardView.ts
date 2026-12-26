@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import { setsOf, type Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
-import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, portalTexture, puddleTexture, textureFor } from './art';
+import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, portalTexture, puddleTexture, textureFor } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { CELL, centerX, centerY } from './grid';
 import { along } from './route';
@@ -21,6 +21,9 @@ const CAKE_SCALE = ((CELL * 1.94) / 100) * (TEXTURE_UNITS / 480);
 /** Hides a whole piece, and leaves room for the ring round a chosen square. */
 const COVER_SCALE = ((CELL * 0.92) / 100) * (TEXTURE_UNITS / 240);
 const PUDDLE_SCALE = ((CELL - 4) / 100) * (TEXTURE_UNITS / 240);
+/** About two thirds as wide as the item, from a texture half as wide, and how far from its middle. */
+const ALARM_SCALE = PIECE_SCALE * 1.44;
+const ALARM_AT = CELL * 0.17;
 /** Squares move less than the pieces on them. */
 const TILE_GIVE = 0.4;
 /** The café wall behind the board, seen through its gaps. */
@@ -28,7 +31,7 @@ const HOLE_COLOR = 0xff9fbf;
 /** How much of the tray shows between a gap and the squares beside it. */
 const GAP_RIM = 8;
 const HINT_AFTER_MS = 7000;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933 };
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933, clock: 0x5fd8e6 };
 const HELD = {
   wall: 'Match beside a wall to knock it down.',
   ivy: 'Match beside ivy to clear it, or it spreads.',
@@ -46,6 +49,8 @@ interface Node {
   scale: number;
   /** A firework about to explode again. It trembles until then. */
   primed: boolean;
+  /** Its alarm clock, over the corner of the item. */
+  alarm?: Sprite;
 }
 
 /** Power-ups that act on the board. */
@@ -87,6 +92,8 @@ export class BoardView {
   /** Covers over the dark squares. Items move about underneath. */
   private unlit = new Map<number, Sprite>();
   private covers = new Container();
+  /** Over the covers, so clocks can be read in the dark. */
+  private alarms = new Container();
   /** One picture for each cake, and the pieces that are its quarters. */
   private cakes: { ids: number[]; sprite: Sprite }[] = [];
   private tweens!: Tweens;
@@ -128,8 +135,10 @@ export class BoardView {
       tile.position.set(centerX(cell), centerY(cell));
       this.tiles.push(tile);
     }
-    this.pieces.mask = this.mask;
-    this.world.addChild(tray, ...this.tiles, this.holes, this.belts, this.puddles, this.glows, this.mask, this.cursor, this.pieces, this.covers, this.portals, this.fixed, this.effects.layer);
+    const items = new Container();
+    items.addChild(this.pieces, this.covers, this.alarms);
+    items.mask = this.mask;
+    this.world.addChild(tray, ...this.tiles, this.holes, this.belts, this.puddles, this.glows, this.mask, this.cursor, items, this.portals, this.fixed, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -459,7 +468,8 @@ export class BoardView {
     this.on.onTurn(turn, tool);
     for (const step of turn.steps) await this.play(step, cell);
     this.cheer(turn);
-    this.countDown();
+    this.showCounts();
+    if (this.board.rang) this.shake(12);
     if (turn.shuffle) {
       if (tool !== 'mixtape') this.on.onMessage(turn.part ? 'One part had no moves left, so it was shuffled.' : 'No moves left, so the items were shuffled.');
       await this.rearrange(turn.shuffle, turn.part);
@@ -469,7 +479,11 @@ export class BoardView {
     this.on.onSettled();
   }
 
-  private countDown() {
+  /** Bring the numbers on golden portals and alarm clocks up to date. */
+  showCounts() {
+    for (const piece of this.board.grid) {
+      if (piece!.clock !== undefined) this.nodes.get(piece!.id)!.alarm!.texture = clockTexture(piece!.clock);
+    }
     for (const { cell, left } of this.board.golden) {
       const sprite = this.golden.get(cell)!;
       if (sprite.texture !== goldenTexture(left) && !left) this.effects.burst(cell, GOLD, 6);
@@ -543,6 +557,7 @@ export class BoardView {
             if (!popped) {
               popped = true;
               this.effects.burst(c.cell, colorOf(node.piece.kind), step.clears.length > 20 ? 4 : 7);
+              if (node.alarm) this.effects.burst(c.cell, BREAK_COLORS.clock, 10);
               if (node.piece.key) {
                 this.effects.burst(c.cell, GOLD, 14);
                 this.sounds.create();
@@ -680,6 +695,8 @@ export class BoardView {
   /** One hit on an obstacle. */
   private async breakUp({ type, id, ids, cell, delay, left }: Break) {
     if (ids) return this.finishCake(ids, delay);
+    // The clock goes with its item.
+    if (type === 'clock') return;
     if (type === 'puddle') {
       const sprite = this.wet.get(cell)!;
       this.wet.delete(cell);
@@ -756,17 +773,27 @@ export class BoardView {
     this.dress(node, piece);
     (isFixed(piece) ? this.fixed : this.pieces).addChild(sprite);
     this.nodes.set(piece.id, node);
+    if (piece.clock !== undefined) {
+      const alarm = new Sprite({ texture: clockTexture(piece.clock), anchor: 0.5 });
+      node.alarm = alarm;
+      this.alarms.addChild(alarm);
+      sprite.once('destroyed', () => alarm.destroy());
+    }
     return node;
   }
 
   /** Size a piece, and shift it by whatever blasts are pushing on it. The pivot leaves its position to the falls and swaps. */
-  private place({ sprite }: Node, size: number) {
+  private place({ sprite, alarm }: Node, size: number) {
     const { dx, dy, swell } = shove(this.waves, sprite.x, sprite.y, this.clock);
     const scale = Math.max(0.001, PIECE_SCALE * size * swell);
     sprite.scale.set(scale);
     // The pivot is measured in the sprite's own turned and scaled units.
     const [cos, sin] = [Math.cos(sprite.rotation), Math.sin(sprite.rotation)];
     sprite.pivot.set(-(dx * cos + dy * sin) / scale, (dx * sin - dy * cos) / scale);
+    if (alarm) {
+      alarm.scale.set(ALARM_SCALE * size * swell);
+      alarm.position.set(sprite.x + dx + ALARM_AT * size, sprite.y + dy + ALARM_AT * size);
+    }
   }
 
   /** The squares, and the puddles on them, give a little too. */

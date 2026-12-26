@@ -64,7 +64,7 @@ export class Run {
   /** Count a turn the board has just played. Turns made with a power-up are free. */
   take(turn: Turn, free = false) {
     if (!turn.valid) return;
-    if (!free) this.board.countMove();
+    if (!free) this.board.countMove(!this.unlimited);
     if (!free && !this.unlimited) this.movesLeft--;
     this.done = this.level.goals.map((goal, i) =>
       Math.min(goal.count, this.done[i] + turn.steps.reduce((sum, step) => sum + progress(goal, step), 0)),
@@ -72,15 +72,16 @@ export class Run {
     this.aim();
   }
 
-  /** Also brings a lost level back. */
+  /** Also brings a lost level back, so alarm clocks get the moves too. */
   addMoves(count: number) {
+    this.board.delayClocks(count);
     this.movesLeft += count;
     this.extra += count;
   }
 
   get status(): Status {
     if (this.level.goals.every((goal, i) => this.done[i] >= goal.count)) return 'won';
-    return this.unlimited || this.movesLeft > 0 ? 'playing' : 'lost';
+    return this.unlimited || (this.movesLeft > 0 && !this.board.rang) ? 'playing' : 'lost';
   }
 
   /** Three stars with a quarter of the moves to spare, two with a tenth. Bought moves don't count. */

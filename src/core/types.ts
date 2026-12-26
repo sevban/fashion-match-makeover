@@ -20,8 +20,9 @@ export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
  * cake: fills four squares. Every hit on one of them takes a slice, and the last one blasts the whole board.
  * balloon: floats up a square after every move, changing places with what is above it, until a match beside it or a blast pops it.
  * One that gets away at the top comes back in at the bottom.
+ * clock: an alarm clock on an item. It counts down with every move, and the level is lost if it rings. Clearing the item turns it off.
  */
-export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon';
+export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon' | 'clock';
 /** The kind of a stone wall. It never matches or falls, and items drop past behind it. */
 export const WALL = -2;
 /** The kind of a gap: a square that isn't part of the board. It holds nothing, and items drop past it. */
@@ -48,12 +49,14 @@ export interface Piece {
   layers?: number;
   /** Set on an item that carries a key. */
   key?: boolean;
+  /** Set on an item with an alarm clock: the moves left until it rings. */
+  clock?: number;
   /** Set while the item is in a gift box. It matches nothing and stays put until the box is open. */
   gift?: boolean;
 }
 
 /** What is stopping a piece from being swapped. */
-export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle' | 'dark'> | null =>
+export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle' | 'dark' | 'clock'> | null =>
   p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.kind === DOOR ? 'door' : p.kind === CAKE ? 'cake' : p.kind === BALLOON ? 'balloon' : p.gift ? 'gift' : p.layers ? 'lock' : null;
 export const isBouquet = (p: Piece) => p.kind === BOUQUET;
 export const isGap = (p: Piece) => p.kind === GAP;
@@ -75,7 +78,7 @@ export interface Clear {
 
 export interface Break {
   type: Obstacle;
-  /** The wall, ivy, door, balloon or quarter of a cake, or the item in the lock or gift box. Puddles and dark squares are known by their cell. */
+  /** The wall, ivy, door, balloon or quarter of a cake, or the item in the lock or gift box or with the clock. Puddles and dark squares are known by their cell. */
   id?: number;
   cell: number;
   delay: number;
