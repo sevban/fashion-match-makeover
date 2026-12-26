@@ -3,21 +3,31 @@ import '@fontsource-variable/outfit/wght.css';
 import './style.css';
 import { Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
+import { EXTRA_MOVES, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
+import { itemSvg } from './itemArt';
 import { load, store } from './storage';
-import { $, VERBS, goalText, goalsHtml, mapHtml, starsHtml } from './ui';
+import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, mapHtml, rescueHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures, pieceSvg } from './view/art';
 import { BoardView } from './view/boardView';
 
 const TIP = 'Swap to match three. Tap special pieces.';
 const save = load();
+const { wallet } = save;
 const dialog = $<HTMLDialogElement>('dialog');
 let run: Run | null = null;
 /** Goal progress as shown, which follows the animation rather than the rules. */
 let shown: number[] = [];
+/** The power-up waiting for the player to pick a spot. */
+let aiming: 'kiss' | 'switch' | null = null;
 
 const view = new BoardView($('board'), {
-  onTurn: (turn) => {
-    run!.take(turn);
+  onTurn: (turn, tool) => {
+    run!.take(turn, tool !== null);
+    // The save waits for the board to settle, so closing the page half way undoes the move and the cost together.
+    if (tool) spend(wallet, tool);
+    if (aiming) say(run!.level.tip ?? TIP);
+    aiming = null;
+    showTray();
     showMoves();
   },
   onStep: (step) => {
@@ -32,20 +42,29 @@ let messageTimer = 0;
 function say(text: string) {
   $('message').textContent = text;
   clearTimeout(messageTimer);
-  messageTimer = window.setTimeout(() => ($('message').textContent = run?.level.tip ?? TIP), 4000);
+  if (!aiming) messageTimer = window.setTimeout(() => ($('message').textContent = run?.level.tip ?? TIP), 4000);
 }
 
 function showMoves() {
-  $('moves').textContent = String(run!.movesLeft);
-  $('moves').parentElement!.classList.toggle('few', run!.movesLeft <= 5);
+  $('moves').innerHTML = run!.unlimited ? '<span aria-label="Unlimited">∞</span>' : String(run!.movesLeft);
+  $('moves').parentElement!.classList.toggle('few', !run!.unlimited && run!.movesLeft <= 5);
+}
+
+function showTray() {
+  $('tray').innerHTML = trayHtml(wallet, aiming, run!.unlimited);
 }
 
 function showGoals() {
   $('goals').innerHTML = goalsHtml(run!.level, shown);
 }
 
+function showGold() {
+  $('gold').innerHTML = goldHtml(wallet.gold);
+}
+
 function showMap() {
   document.body.dataset.screen = 'map';
+  showGold();
   $('path').innerHTML = mapHtml(save.stars);
   // On a small screen the next level can be below the fold.
   $('path').querySelector('.next')?.scrollIntoView({ block: 'nearest' });
@@ -59,46 +78,128 @@ function showGame() {
   $('level').textContent = `Level ${run!.number}`;
   $('message').textContent = run!.level.tip ?? TIP;
   shown = run!.done.slice();
+  aiming = null;
+  showTray();
   showMoves();
   showGoals();
   return view.show(run!.board);
 }
 
-function play(number: number) {
+function play(number: number, boosts: Boost[]) {
   run = new Run(number, LEVELS[number - 1]);
+  startWith(run, wallet, boosts);
   save.run = run.save();
   store(save);
   void showGame();
 }
 
-/** A dialog with one main button, and a second one that goes back to the map. */
-function ask(html: string, action: string, then: () => void) {
+/** A dialog with one main button, and a second one that goes back to the map unless told otherwise. */
+function ask(html: string, action: string, then: () => void, no: { label: string; then: () => void } = { label: 'Back to the map', then: showMap }) {
   $('dialog-body').innerHTML = html;
   $('dialog-yes').textContent = action;
   $('dialog-yes').onclick = () => {
     dialog.close();
     then();
   };
-  $('dialog-no').hidden = action === 'Back to the map';
+  $('dialog-no').hidden = action === no.label;
+  $('dialog-no').textContent = no.label;
+  $('dialog-no').onclick = () => {
+    dialog.close();
+    no.then();
+  };
   dialog.showModal();
+  $('dialog-body').scrollTop = 0;
+  $('dialog-yes').focus({ preventScroll: true });
 }
 
 function offer(number: number) {
+  const picked: Boost[] = [];
   const level = LEVELS[number - 1];
   const hardest = number === LEVELS.length ? '<p>The hardest level of the chapter.</p>' : '';
   ask(
     `<h2>Level ${number}</h2>${hardest}<ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>
-    <p>${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${level.layout && level.tip ? `<p>${level.tip}</p>` : ''}<p><b>${level.moves} moves</b></p>`,
+    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${level.layout && level.tip ? `<p>${level.tip}</p>` : ''}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
     'Play',
-    () => play(number),
+    () => play(number, picked),
   );
+  const show = () => {
+    $('boosts').innerHTML = boostsHtml(wallet, picked);
+    const cost = boostCost(wallet, picked);
+    $('dialog-yes').textContent = cost ? `Play for ${cost} gold` : 'Play';
+  };
+  show();
+  $('boosts').onclick = (e) => {
+    const id = clicked(e, 'boost') as Boost | undefined;
+    if (!id) return;
+    if (picked.includes(id)) picked.splice(picked.indexOf(id), 1);
+    else picked.push(id);
+    show();
+    $('boosts').querySelector<HTMLElement>(`[data-boost=${id}]`)!.focus();
+  };
+}
+
+/** The value of data-`name` on the button that was clicked. */
+const clicked = (e: Event, name: string) => (e.target as HTMLElement).closest<HTMLElement>(`button[data-${name}]`)?.dataset[name];
+
+function openShop() {
+  ask(shopHtml(wallet), 'Done', showGold, { label: 'Done', then: showGold });
+}
+
+function saveRun() {
+  save.run = run!.save();
+  store(save);
+}
+
+/** Use up a power-up that changes the move limit. */
+function giveMoves(id: 'moves' | 'unlimited') {
+  if (!wallet.items[id] && !buy(wallet, id)) return;
+  spend(wallet, id);
+  if (id === 'moves') run!.addMoves(EXTRA_MOVES);
+  else run!.unlimited = true;
+  saveRun();
+  view.unlock();
+  showMoves();
+  showTray();
+  say(id === 'moves' ? `${EXTRA_MOVES} more moves. Go for it!` : 'No move limit now. Take your time.');
+}
+
+function takeAim(id: 'kiss' | 'switch' | null) {
+  aiming = id;
+  view.aim(id);
+  showTray();
+  say(id === 'kiss' ? 'Tap what you want to clear.' : id === 'switch' ? 'Swap any two neighbours.' : run!.level.tip ?? TIP);
+}
+
+/** Kiss and Switch wait for a spot on the board. The rest work at once, so they ask first. */
+async function choosePower(id: PowerUp) {
+  await view.whenIdle();
+  if (run!.status !== 'playing' || dialog.open || document.body.dataset.screen !== 'game') return;
+  const same = aiming === id;
+  if (aiming) takeAim(null);
+  if (same) return;
+  const use = () => (id === 'kiss' || id === 'switch' ? takeAim(id) : id === 'mixtape' ? void view.shuffle() : giveMoves(id));
+  const owned = wallet.items[id] > 0;
+  if (owned && (id === 'kiss' || id === 'switch')) return use();
+  const { name, about, price } = SHOP[id];
+  const short = price - wallet.gold;
+  const html = `<i class="big">${itemSvg(id)}</i><h2>${name}</h2><p>${about}</p>`;
+  const stay = { label: 'Not now', then: () => {} };
+  if (owned) ask(`${html}<p>You have ${wallet.items[id]}.</p>`, 'Use it', use, stay);
+  else if (short > 0) ask(`${html}<p>It costs ${goldHtml(price)} and you have ${goldHtml(wallet.gold)}. Beat levels to earn more.</p>`, 'Keep playing', stay.then, { ...stay, label: 'Keep playing' });
+  else {
+    ask(`${html}<p>You have ${goldHtml(wallet.gold)}</p>`, `Buy for ${price} gold`, () => {
+      buy(wallet, id);
+      store(save);
+      showTray();
+      use();
+    }, stay);
+  }
 }
 
 function settled() {
   const { number, status, level } = run!;
   if (status === 'playing') {
-    save.run = run!.save();
-    store(save);
+    saveRun();
     return;
   }
   view.lock();
@@ -106,16 +207,24 @@ function settled() {
   if (status === 'lost') {
     store(save);
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
-    ask(`<h2>Out of moves</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.</p>`, 'Try again', () => play(number));
+    ask(`<h2>Out of moves</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => offer(number));
+    $('rescue').onclick = (e) => {
+      const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
+      if (!id) return;
+      dialog.close();
+      giveMoves(id);
+    };
     return;
   }
+  const earned = reward(number, run!.stars, save.stars[number - 1] ?? 0);
+  wallet.gold += earned;
   save.stars[number - 1] = Math.max(save.stars[number - 1] ?? 0, run!.stars);
   store(save);
   view.praise('Perfect match!');
   const last = number === LEVELS.length;
-  const text = last ? 'That was the last level for now. More are on the way.' : `${run!.movesLeft} ${run!.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
+  const text = last ? 'That was the last level for now. More are on the way.' : run!.unlimited ? 'Beaten with unlimited moves.' : `${run!.movesLeft} ${run!.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
   window.setTimeout(
-    () => ask(`<h2>Level ${number} complete</h2>${starsHtml(run!.stars)}<p>${text}</p>`, last ? 'Back to the map' : 'Next level', () => (last ? showMap() : offer(number + 1))),
+    () => ask(`<h2>Level ${number} complete</h2>${starsHtml(run!.stars)}<p class="earned">${goldHtml(`+${earned}`)}</p><p>${text}</p>`, last ? 'Back to the map' : 'Next level', () => (last ? showMap() : offer(number + 1))),
     900,
   );
 }
@@ -133,15 +242,10 @@ function resume() {
   void showGame();
 }
 
-$('dialog-no').onclick = () => {
-  dialog.close();
-  showMap();
-};
-// Escape is the same as going back to the map, so a finished board is never left on screen.
+// Escape is the same as the second button, so a finished board is never left on screen.
 dialog.addEventListener('cancel', (e) => {
   e.preventDefault();
-  dialog.close();
-  showMap();
+  $('dialog-no').click();
 });
 $('back').addEventListener('click', async () => {
   await view.whenIdle();
@@ -149,6 +253,23 @@ $('back').addEventListener('click', async () => {
   if (run!.status === 'playing') showMap();
 });
 $('hint').addEventListener('click', () => view.showHint());
+$('tray').addEventListener('click', (e) => {
+  const id = clicked(e, 'power') as PowerUp | undefined;
+  if (id) void choosePower(id);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && aiming && !dialog.open) takeAim(null);
+});
+$('shop').addEventListener('click', openShop);
+$('dialog-body').addEventListener('click', (e) => {
+  const id = clicked(e, 'buy') as keyof typeof SHOP | undefined;
+  if (!id || !buy(wallet, id)) return;
+  store(save);
+  const at = $('dialog-body').scrollTop;
+  $('dialog-body').innerHTML = shopHtml(wallet);
+  $('dialog-body').scrollTop = at;
+  $('dialog-body').querySelector<HTMLElement>(`[data-buy=${id}]`)!.focus({ preventScroll: true });
+});
 
 for (const el of document.querySelectorAll<HTMLElement>('[data-piece]')) {
   const [kind, special] = el.dataset.piece!.split(' ');

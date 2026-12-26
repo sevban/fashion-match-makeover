@@ -59,6 +59,8 @@ export interface Blast {
   /** Extra rows or columns either side, or the firework radius. */
   reach: number;
   targets: number[];
+  /** For wings: the piece that is seen flying. */
+  flyer?: Pick<Piece, 'kind' | 'special'>;
 }
 
 export interface Step {

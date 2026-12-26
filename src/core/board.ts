@@ -8,7 +8,8 @@ const SWEEP_MS = 32;
 const BURST_MS = 45;
 const BALL_WAIT_MS = 180;
 const BALL_EACH_MS = 22;
-export const FLY_MS = 460;
+/** From take-off to landing. */
+export const FLY_MS = 900;
 const POINTS_PER_PIECE = 20;
 const CREATE_BONUS: Record<Special, number> = { none: 0, wings: 40, row: 60, col: 60, firework: 100, ball: 200 };
 
@@ -88,9 +89,43 @@ export class Board {
     return this.settle(this.finish(step));
   }
 
+  /** Clear one cell, whatever it holds. A special piece goes off. */
+  zap(cell: number): Turn {
+    const piece = this.grid[cell];
+    if (!piece) return { valid: false, steps: [], shuffle: null };
+    // Even a storm cloud goes in one.
+    if (piece.layers) piece.layers = 1;
+    const step = this.emptyStep(1);
+    this.blow(step, [{ cell, delay: 0 }], new Set());
+    return this.settle(this.finish(step));
+  }
+
+  /** Swap two neighbours even if nothing matches. A special piece only goes off as part of a match or a pair. */
+  place(a: number, b: number): Turn {
+    if (!adjacent(a, b) || !this.grid[a] || !this.grid[b] || this.grid[a].layers || this.grid[b].layers) return { valid: false, steps: [], shuffle: null };
+    const combo = isCombo(this.grid, a, b);
+    [this.grid[a], this.grid[b]] = [this.grid[b], this.grid[a]];
+    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a]));
+  }
+
+  shuffle(): Turn {
+    return { valid: true, steps: [], shuffle: this.rearrange() };
+  }
+
+  /** Turn plain items into special pieces, at random spots. */
+  plant(specials: Special[]) {
+    for (const special of specials) {
+      const plain = this.grid.filter((p) => p?.special === 'none' && !p.layers);
+      const piece = plain[Math.floor(this.rng() * plain.length)];
+      if (!piece) return;
+      piece.special = special;
+      if (special === 'ball') piece.kind = -1;
+    }
+  }
+
   /** Play out every cascade after the first step. */
-  private settle(first: Step): Turn {
-    const steps = [first];
+  private settle(first: Step | null): Turn {
+    const steps = first ? [first] : [];
     for (let step; (step = this.echoStep(steps.length + 1) ?? this.matchStep(steps.length + 1)); ) steps.push(step);
     this.score += steps.reduce((sum, s) => sum + s.points, 0);
 
@@ -217,6 +252,8 @@ export class Board {
       const carried = p.special === 'wings' ? q.special : p.special;
       // A firework needs an item it can replace.
       this.fire(step, seeds, 'wings', b, 0, 0, -1, carried === 'firework');
+      const cargo = p.special === 'wings' ? q : p;
+      step.blasts[0].flyer = { kind: cargo.kind, special: carried };
       const landing = step.blasts[0].targets[0];
       if (landing !== undefined) {
         this.fire(step, seeds, carried, landing, FLY_MS, carried === 'firework' ? 1 : 0);
@@ -286,7 +323,7 @@ export class Board {
     const cell = choice[Math.floor(this.rng() * choice.length)];
     this.taken.add(cell);
     queue.push({ cell, delay: delay + FLY_MS });
-    step.blasts.push({ type: 'wings', cell: from, delay, reach: 0, targets: [cell] });
+    step.blasts.push({ type: 'wings', cell: from, delay, reach: 0, targets: [cell], flyer: { kind: this.grid[from]!.kind, special: 'none' } });
     return cell;
   }
 

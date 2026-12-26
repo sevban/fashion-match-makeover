@@ -152,3 +152,34 @@ describe('levels with obstacles', () => {
     }
   });
 });
+
+describe('power-ups', () => {
+  it('Kiss clears any obstacle, even a storm cloud, in one', () => {
+    for (const [mark, type] of [['O', 'cloud'], ['0x', 'lock'], ['0~', 'puddle']] as const) {
+      const b = boardWith({ '4,3': mark });
+      expect(b.zap(cellAt(4, 3)).steps[0].breaks).toMatchObject([{ type, left: 0 }]);
+    }
+  });
+  it('Switch refuses locked items and clouds', () => {
+    const b = boardWith({ '4,3': '0x', '6,3': 'o' });
+    expect(b.place(cellAt(4, 3), cellAt(4, 4)).valid).toBe(false);
+    expect(b.place(cellAt(6, 4), cellAt(6, 3)).valid).toBe(false);
+  });
+  it('Mixtape leaves clouds where they are and keeps the locks', () => {
+    const b = new Board(seeded(2), undefined, undefined, LEVELS[14].layout);
+    const clouds = () => b.grid.flatMap((p, c) => (p!.kind === CLOUD ? [`${c} ${p!.id} ${p!.layers}`] : []));
+    const locks = () => b.grid.filter((p) => p!.kind !== CLOUD && p!.layers).length;
+    const before = [clouds(), locks()];
+    b.shuffle();
+    expect([clouds(), locks()]).toEqual(before);
+  });
+  it('boosts never land on an obstacle', () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const b = new Board(seeded(seed), undefined, undefined, LEVELS[14].layout);
+      b.plant(['row', 'firework', 'ball']);
+      expect(b.grid.filter((p) => p!.special !== 'none')).toHaveLength(3);
+      expect(b.grid.some((p) => p!.special !== 'none' && p!.layers)).toBe(false);
+      expect(b.grid.filter((p) => p!.kind === CLOUD)).toHaveLength(8);
+    }
+  });
+});

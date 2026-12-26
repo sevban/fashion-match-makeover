@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
 import { FLY_MS } from '../core/board';
 import { COLS, ROWS, colOf, rowOf, type Blast } from '../core/types';
-import { flyerTexture, starTexture } from './art';
+import { colorOf, kissTexture, starTexture, textureFor, wingTexture } from './art';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
 
 export const CELL = 100;
@@ -10,6 +10,8 @@ export const centerY = (cell: number) => (rowOf(cell) + 0.5) * CELL;
 
 const GOLD = 0xffd34d;
 const MAX_STARS = 260;
+/** Wings are drawn larger in flight than on the board, so the flapping shows. */
+const WING = 0.72;
 
 interface Star {
   sprite: Sprite;
@@ -32,18 +34,22 @@ export class Effects {
   }
 
   burst(cell: number, color: number, count = 7) {
+    this.sparkle(centerX(cell), centerY(cell), color, count);
+  }
+
+  private sparkle(x: number, y: number, color: number, count: number, force = 1) {
     if (this.calm()) return;
     for (let i = 0; i < count && this.stars.length < MAX_STARS; i++) {
       const sprite = this.spare.pop() ?? new Sprite({ texture: starTexture(), anchor: 0.5 });
       const angle = Math.random() * Math.PI * 2;
-      const speed = 120 + Math.random() * 280;
-      sprite.position.set(centerX(cell), centerY(cell));
+      const speed = (120 + Math.random() * 280) * force;
+      sprite.position.set(x, y);
       sprite.tint = i % 3 ? color : 0xffffff;
       this.layer.addChild(sprite);
       this.stars.push({
         sprite,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 120,
+        vy: Math.sin(angle) * speed - 120 * force,
         spin: (Math.random() - 0.5) * 12,
         size: 0.35 + Math.random() * 0.55,
         life: 0.4 + Math.random() * 0.35,
@@ -75,7 +81,7 @@ export class Effects {
         const [half, thick] = [CELL * 1.5 * easeOut(t), CELL * 0.3 * (1 - t)];
         g.rect(x - half, y - thick, half * 2, thick * 2).rect(x - thick, y - half, thick * 2, half * 2).fill({ color: 0xffffff, alpha: 0.9 });
       });
-      this.fly(b.cell, b.targets[0], b.delay);
+      this.fly(b);
     } else if (b.type === 'ball') {
       for (const [i, target] of b.targets.entries()) {
         this.flash(b.delay + i * 22, 380, (g, t) => {
@@ -99,21 +105,67 @@ export class Effects {
     }
   }
 
-  /** Wings loop up and over to the item they are going to clear. */
-  private fly(from: number, to: number, wait: number) {
-    const sprite = new Sprite({ texture: flyerTexture(), anchor: 0.5, visible: false });
-    this.layer.addChild(sprite);
-    const [x0, y0, x1, y1] = [centerX(from), centerY(from), centerX(to), centerY(to)];
-    const lift = 130 + Math.hypot(x1 - x0, y1 - y0) * 0.3;
+  /** The winged piece lifts off, flaps over in an arc and dives onto the item it is going to clear. */
+  private fly({ cell, targets, delay, flyer }: Blast) {
+    const [x0, y0, x1, y1] = [centerX(cell), centerY(cell), centerX(targets[0]), centerY(targets[0])];
+    const item = flyer!;
+    // The art is drawn at two texture pixels to a unit. A wing joins the body at the texture's middle.
+    const left = new Sprite({ texture: wingTexture(), anchor: 0.5, x: -10, y: -2 });
+    const right = new Sprite({ texture: wingTexture(), anchor: 0.5, x: 10, y: -2 });
+    const body = new Sprite({ texture: textureFor(item), anchor: 0.5, scale: item.special === 'none' ? 0.32 : 0.36, y: 10 });
+    const bird = new Container({ children: [left, right, body], visible: false });
+    this.layer.addChild(bird);
+
+    /** 1 is wings up, -1 is wings down. */
+    const flap = (beat: number) => {
+      const height = WING * (0.72 + 0.28 * beat);
+      left.scale.set(WING, height);
+      right.scale.set(-WING, height);
+      left.rotation = -0.25 + 0.3 * beat;
+      right.rotation = -left.rotation;
+    };
+    flap(1);
+
+    const LIFT = 0.28;
+    const lift = 60;
+    const arch = 70 + Math.hypot(x1 - x0, y1 - y0) * 0.25;
+    let trail = 0;
     void this.tweens
       .to(FLY_MS, (t) => {
-        sprite.visible = true;
-        const arc = this.calm() ? 0 : 4 * t * (1 - t);
-        sprite.position.set(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * arc);
-        sprite.rotation = arc * 0.25 * Math.sign(x1 - x0);
-        // Narrowing and widening reads as flapping.
-        sprite.scale.set(0.5 * (1 + 0.35 * arc) * (this.calm() ? 1 : 0.85 + 0.15 * Math.cos(t * 28)), 0.5 * (1 + 0.35 * arc));
-      }, { wait, ease: easeInOut })
+        bird.visible = true;
+        if (this.calm()) {
+          bird.position.set(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+          return;
+        }
+        flap(Math.cos(t * Math.PI * 14));
+        const rise = easeOut(Math.min(1, t / LIFT));
+        const go = easeInOut(Math.max(0, (t - LIFT) / (1 - LIFT)));
+        const arc = 4 * go * (1 - go);
+        // Kept inside the board, so a flight along the top row stays in view.
+        const y = Math.max(20, y0 - lift * rise * (1 - go) + (y1 - y0) * go - arch * arc);
+        bird.position.set(x0 + (x1 - x0) * go, y);
+        bird.rotation = 0.35 * arc * Math.sign(x1 - x0);
+        bird.scale.set(1 + 0.45 * rise * (1 - go ** 3));
+        if (go > 0 && t - trail > 0.035) {
+          trail = t;
+          this.sparkle(bird.x, bird.y + 20, colorOf(item.kind), 2, 0.25);
+        }
+      }, { wait: delay, ease: (t) => t })
+      .then(() => bird.destroy({ children: true }));
+  }
+
+  /** A lipstick mark stamped on an item, just before it clears. */
+  kiss(cell: number): Promise<void> {
+    const sprite = new Sprite({ texture: kissTexture(), anchor: 0.5 });
+    sprite.position.set(centerX(cell), centerY(cell));
+    this.layer.addChild(sprite);
+    return this.tweens
+      .to(340, (t) => {
+        const press = Math.min(1, t * 2);
+        sprite.scale.set(this.calm() ? 0.45 : 0.45 + 0.6 * (1 - press) ** 2);
+        sprite.alpha = Math.min(1, t * 5);
+        sprite.rotation = -0.15;
+      }, { ease: (t) => t })
       .then(() => sprite.destroy());
   }
 

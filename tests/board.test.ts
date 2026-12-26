@@ -260,3 +260,39 @@ describe('long play', () => {
     expect(new Board(seeded(9), b.save()).save()).toEqual(b.save());
   });
 });
+
+describe('power-ups on the board', () => {
+  it('clears one item, and sets off a special piece', () => {
+    expect([...cleared(boardWith({ '3,3': '0' }).zap(cellAt(3, 3)))]).toEqual([cellAt(3, 3)]);
+    expect(cleared(boardWith({ '3,3': '0-' }).zap(cellAt(3, 3))).size).toBe(COLS);
+  });
+  it('swaps neighbours that make no match, and leaves special pieces unspent', () => {
+    const b = boardWith({ '3,3': '0-', '3,4': '1' });
+    const [arrow, other] = [b.grid[cellAt(3, 3)], b.grid[cellAt(3, 4)]];
+    const turn = b.place(cellAt(3, 3), cellAt(3, 4));
+    expect([turn.valid, turn.steps]).toEqual([true, []]);
+    expect([b.grid[cellAt(3, 4)], b.grid[cellAt(3, 3)]]).toEqual([arrow, other]);
+    expect(b.place(cellAt(3, 3), cellAt(5, 5)).valid).toBe(false);
+  });
+  it('still matches when a placed item lines up', () => {
+    const b = boardWith({ '3,2': '0', '3,3': '0', '3,4': '1', '3,5': '0' });
+    expect(cleared(b.place(cellAt(3, 4), cellAt(3, 5)))).toEqual(new Set([cellAt(3, 2), cellAt(3, 3), cellAt(3, 4)]));
+  });
+  it('shuffles the same pieces into a playable board', () => {
+    const b = new Board(seeded(4));
+    const ids = b.grid.map((p) => p!.id).sort();
+    const turn = b.shuffle();
+    expect(b.grid.map((p) => p!.id).sort()).toEqual(ids);
+    expect(turn.shuffle!.every(({ id, to }) => b.grid[to]!.id === id)).toBe(true);
+    expect(findMatches(b.grid)).toEqual([]);
+    expect(findMoves(b.grid).length).toBeGreaterThan(0);
+  });
+  it('plants special pieces without making a match', () => {
+    for (let s = 0; s < 50; s++) {
+      const b = new Board(seeded(s));
+      b.plant(['wings', 'row', 'firework', 'ball']);
+      expect(b.grid.map((p) => p!.special).filter((x) => x !== 'none').sort()).toEqual(['ball', 'firework', 'row', 'wings']);
+      expect(findMatches(b.grid)).toEqual([]);
+    }
+  });
+});

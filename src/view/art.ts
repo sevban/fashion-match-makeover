@@ -11,8 +11,6 @@ const TEXTURE_PX = 240;
 interface Item {
   /** Used for particles and blasts. */
   color: number;
-  /** Silhouette, drawn first as a thick white sticker edge. */
-  outline: string;
   art: string;
 }
 
@@ -31,13 +29,11 @@ const roseHead = (x: number, y: number) =>
 export const ITEMS: Record<KindName, Item> = {
   rose: {
     color: 0xf5365c,
-    outline: '<circle cx="27" cy="33" r="23"/><circle cx="73" cy="33" r="23"/><circle cx="50" cy="67" r="23"/><path d="M34 54Q8 52 6 74q22 10 34-2zM66 54q26-2 28 20-22 10-34-2zM36 22Q36 6 50 4q14 2 14 18z"/>',
     art: `<path d="M34 54Q8 52 6 74q22 10 34-2zM36 26Q36 6 50 4q14 2 14 22z" fill="#35b765"/><path d="M66 54q26-2 28 20-22 10-34-2z" fill="#259a52"/>
       ${roseHead(27, 33)}${roseHead(73, 33)}${roseHead(50, 67)}`,
   },
   coffee: {
     color: 0x2f9bff,
-    outline: '<path d="M10 28h64v6c30-4 30 38-2 36-3 10-9 17-18 17H30C16 87 10 76 10 60z"/><ellipse cx="42" cy="28" rx="32" ry="12"/>',
     art: `<path d="M70 42c20-5 20 22-1 20" stroke="#1668d6" stroke-width="9" fill="none"/>
       <path d="M10 28h64v32c0 16-6 27-20 27H30C16 87 10 76 10 60z" fill="#3fa4ff"/>
       <path d="M60 28h14v32c0 16-6 27-20 27h-8c10-8 14-30 14-59z" fill="#1f7de6"/>
@@ -48,7 +44,6 @@ export const ITEMS: Record<KindName, Item> = {
   },
   letter: {
     color: 0xffc533,
-    outline: '<rect x="8" y="20" width="84" height="62" rx="8"/>',
     art: `<rect x="8" y="20" width="84" height="62" rx="8" fill="#ffd045"/>
       <path d="M10 79l32-30h16l32 30q-2 3-6 3H16q-4 0-6-3z" fill="#ffe07d"/>
       <path d="M92 28v46q0 8-8 8h-9q10-20 9-60 8 0 8 6z" fill="#eda50f" fill-opacity=".55"/>
@@ -58,8 +53,6 @@ export const ITEMS: Record<KindName, Item> = {
   },
   chocolates: {
     color: 0xa45cff,
-    // The heart is scaled up 43 times, so its edge is thinned to match the other items.
-    outline: heart(50, 51, 43, 'stroke-width=".19"'),
     art: `${heart(50, 53, 43, 'fill="#6a2bbd"')}${heart(50, 48, 42, 'fill="#a765ff"')}
       <path d="M50 88C75 71 92 54 89 34 87 18 74 11 64 13c14 14 6 50-14 75z" fill="#8443e0"/>
       <path d="M14 47C35 58 65 58 87 45" stroke="#ffd34d" stroke-width="9" fill="none"/>
@@ -69,7 +62,6 @@ export const ITEMS: Record<KindName, Item> = {
   },
   teddy: {
     color: 0xff8a2b,
-    outline: '<circle cx="50" cy="54" r="36"/><circle cx="22" cy="25" r="15"/><circle cx="78" cy="25" r="15"/>',
     art: `<circle cx="22" cy="25" r="15" fill="#e8731a"/><circle cx="78" cy="25" r="15" fill="#c9590c"/><circle cx="22" cy="25" r="8" fill="#ffd0a3"/><circle cx="78" cy="25" r="8" fill="#f5b683"/>
       <circle cx="50" cy="54" r="36" fill="#ff9440"/><path d="M66 22a36 36 0 0 1-32 64c30 2 44-34 32-64z" fill="#e8731a"/>
       <ellipse cx="50" cy="67" rx="18" ry="14" fill="#ffe3c7"/><path d="M43 59h14q1 7-7 8-8-1-7-8z" fill="#5a2410"/>
@@ -79,7 +71,6 @@ export const ITEMS: Record<KindName, Item> = {
   },
   ticket: {
     color: 0x2fc27a,
-    outline: '<path d="M3 25h94v16a9 9 0 0 0 0 18v16H3V59a9 9 0 0 0 0-18z"/>',
     art: `<path d="M3 25h94v16a9 9 0 0 0 0 18v16H3V59a9 9 0 0 0 0-18z" fill="#2fc27a"/>
       <path d="M3 66h94v9H3z" fill="#1c9c5d"/><path d="M70 25h27v16a9 9 0 0 0 0 18v16H70z" fill="#5fdf9f"/><path d="M70 66h27v9H70z" fill="#37bd7c"/>
       <path d="M70 29v43" stroke="#0f7a48" stroke-width="3.5" stroke-dasharray="5 4.5"/>
@@ -103,10 +94,10 @@ const spikes = (points: number, outer: number, inner: number) =>
 const BURST = spikes(8, 59, 33);
 const SPARKS = Array.from({ length: 8 }, (_, i) => {
   const angle = ((i + 0.5) * Math.PI) / 4;
-  return `<circle cx="${(50 + 49 * Math.sin(angle)).toFixed(1)}" cy="${(50 - 49 * Math.cos(angle)).toFixed(1)}" r="5" fill="${i % 2 ? '#ff3d6e' : '#ffd34d'}" stroke="#fff" stroke-width="2.5"/>`;
+  return `<circle cx="${(50 + 49 * Math.sin(angle)).toFixed(1)}" cy="${(50 - 49 * Math.cos(angle)).toFixed(1)}" r="5" fill="${i % 2 ? '#ff3d6e' : '#ffd34d'}"/>`;
 }).join('');
 
-/** Wings behind the item. Also what flies across the board. */
+/** The left wing. The right one is its mirror image. */
 const wing = `<path d="M46 60C30 66 14 60 8 50c6 1 9 0 11-2C6 44-4 32-5 16c8 7 14 8 19 7C8 17 6 8 8-1 18 18 42 20 50 46z" fill="#fff" stroke="#5a1236" stroke-width="4" stroke-linejoin="round"/>
   <path d="M10 26c8 10 18 14 30 20M20 48c8 3 14 3 22 4" stroke="#a9c8f0" stroke-width="4" fill="none" stroke-linecap="round"/>`;
 const WINGS = `${wing}<g transform="translate(100 0) scale(-1 1)">${wing}</g>`;
@@ -123,7 +114,7 @@ const BALL = (() => {
   }
   return `<defs><clipPath id="b"><circle cx="50" cy="52" r="41"/></clipPath>
     <radialGradient id="g" cx=".33" cy=".28" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".35" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#3d0f3a" stop-opacity=".7"/></radialGradient></defs>
-    <rect x="44" y="0" width="12" height="12" rx="3" fill="#ffd34d"/><circle cx="50" cy="52" r="46" fill="#fff"/><circle cx="50" cy="52" r="42" fill="#4a1a44"/>
+    <rect x="44" y="0" width="12" height="12" rx="3" fill="#ffd34d"/><circle cx="50" cy="52" r="42" fill="#4a1a44"/>
     <g clip-path="url(#b)">${tiles}</g><circle cx="50" cy="52" r="41" fill="url(#g)"/>
     <path d="M30 22l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#fff"/>`;
 })();
@@ -151,12 +142,12 @@ const PUDDLE = `<rect x="0" y="0" width="100" height="100" rx="22" fill="#2a8fd8
 /** An obstacle by itself, as goals show it. */
 export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
   const alone = {
-    puddle: `<path d="M20 40C24 20 46 28 56 24c16-7 32 4 28 18 16 6 14 28-4 30-8 12-26 4-36 8C26 88 6 78 12 62 0 56 6 42 20 40z" fill="#2a8fd8" stroke="#fff" stroke-width="5"/>
+    puddle: `<path d="M20 40C24 20 46 28 56 24c16-7 32 4 28 18 16 6 14 28-4 30-8 12-26 4-36 8C26 88 6 78 12 62 0 56 6 42 20 40z" fill="#2a8fd8"/>
       <path d="M25 48c3-10 14-10 22-11" stroke="#a5e2ff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M52 68c10 0 20-1 24-7" stroke="#8ad4ff" stroke-width="5" fill="none" stroke-linecap="round"/>`,
     lock: `<g transform="translate(-61 -53) scale(1.5)">${PADLOCK}</g>`,
     cloud: cloudSvg(1),
   };
-  return wrap(alone[type], px);
+  return wrap(shadowed(alone[type]), px);
 }
 
 export function pieceSvg(kind: number, special: Special, px = TEXTURE_PX, locked = false): string {
@@ -165,22 +156,33 @@ export function pieceSvg(kind: number, special: Special, px = TEXTURE_PX, locked
     body = BALL;
   } else {
     const item = ITEMS[KINDS[kind]];
-    const sticker = `<g fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round">${item.outline}</g>${item.art}`;
-    if (special === 'none') body = sticker;
-    else if (special === 'row') body = sticker + ARROW;
-    else if (special === 'col') body = `${sticker}<g transform="rotate(90 50 50)">${ARROW}</g>`;
-    else if (special === 'wings') body = `${WINGS}<g transform="translate(17 27) scale(.66)">${sticker}</g>`;
+    const { art } = item;
+    if (special === 'none') body = art;
+    else if (special === 'row') body = art + ARROW;
+    else if (special === 'col') body = `${art}<g transform="rotate(90 50 50)">${ARROW}</g>`;
+    else if (special === 'wings') body = `${WINGS}<g transform="translate(17 27) scale(.66)">${art}</g>`;
     else {
       const c = hex(item.color);
-      body = `<path d="${BURST}" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="${BURST}" fill="${c}"/>${SPARKS}
-        <circle cx="50" cy="50" r="35" fill="#4a1030"/><g transform="translate(21 21) scale(.58)">${sticker}</g>`;
+      body = `<path d="${BURST}" fill="${c}"/>${SPARKS}
+        <circle cx="50" cy="50" r="35" fill="#4a1030"/><g transform="translate(21 21) scale(.58)">${art}</g>`;
     }
   }
-  return wrap(locked ? body + LOCK : body, px);
+  return wrap(shadowed(locked ? body + LOCK : body), px);
 }
 
-const wrap = (body: string, px: number) =>
+let shadows = 0;
+/** A soft shadow under the whole piece. Each has its own id, as icons share one page. */
+export function shadowed(body: string): string {
+  const id = `shadow${shadows++}`;
+  return `<filter id="${id}" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="6" stdDeviation="2.5" flood-color="#2a0420" flood-opacity=".7"/></filter><g filter="url(#${id})">${body}</g>`;
+}
+
+export const wrap = (body: string, px: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="-10 -10 120 120">${body}</svg>`;
+
+/** The Kiss power-up: a lipstick mark. */
+export const KISS = `<path d="M4 48C18 28 32 20 42 22q5 1 8 5 3-4 8-5c10-2 24 6 38 26-14 24-28 32-46 32S18 72 4 48z" fill="#e0284f"/><path d="M4 48q24-6 38-3 8 3 16 0 14-3 38 3-24 10-46 10T4 48z" fill="#7d0f2d"/>
+  <path d="M28 66q20 8 42-1" stroke="#ff8fa9" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 
 const STAR = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 2l5 17 17 5-17 5-5 17-5-17-17-5 17-5z" fill="#fff"/></svg>';
 
@@ -191,7 +193,8 @@ export const textureFor = ({ kind, special, layers }: Pick<Piece, 'kind' | 'spec
   textures.get(kind === CLOUD ? `cloud-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const puddleTexture = () => textures.get('puddle')!;
 export const starTexture = () => textures.get('star')!;
-export const flyerTexture = () => textures.get('flyer')!;
+export const wingTexture = () => textures.get('wing')!;
+export const kissTexture = () => textures.get('kiss')!;
 export const colorOf = (kind: number) => (kind < 0 ? 0xffffff : ITEMS[KINDS[kind]].color);
 
 async function rasterise(svg: string): Promise<Texture> {
@@ -211,11 +214,12 @@ async function rasterise(svg: string): Promise<Texture> {
 export async function loadTextures() {
   const jobs: [string, string][] = [
     ['star', STAR],
+    ['kiss', wrap(shadowed(KISS), TEXTURE_PX)],
     ['ball', pieceSvg(-1, 'ball')],
-    ['flyer', wrap(`${WINGS}${heart(50, 54, 25, 'fill="#fff" stroke="#fff" stroke-width=".35"')}${heart(50, 54, 24, 'fill="#ff3d6e"')}`, TEXTURE_PX)],
+    ['wing', wrap(wing, TEXTURE_PX)],
     ['puddle', wrap(PUDDLE, TEXTURE_PX)],
-    ['cloud-1', wrap(cloudSvg(1), TEXTURE_PX)],
-    ['cloud-2', wrap(cloudSvg(2), TEXTURE_PX)],
+    ['cloud-1', wrap(shadowed(cloudSvg(1)), TEXTURE_PX)],
+    ['cloud-2', wrap(shadowed(cloudSvg(2)), TEXTURE_PX)],
     ...KINDS.map((_, kind): [string, string] => [`${kind}-locked`, pieceSvg(kind, 'none', TEXTURE_PX, true)]),
     ...KINDS.flatMap((_, kind) =>
       (['none', 'row', 'col', 'firework', 'wings'] as Special[]).map((s): [string, string] => [key(kind, s), pieceSvg(kind, s)]),
