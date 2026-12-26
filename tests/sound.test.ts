@@ -19,6 +19,11 @@ describe('blast sounds', () => {
     expect(blastCues([blast('row', 0), blast('col', 0)])).toHaveLength(1);
   });
 
+  it('adds one thump to the three lines of an arrow and firework', () => {
+    const lines = [0, 0, 0, 440, 440, 440].map((delay) => ({ ...blast('row', delay), heavy: true }));
+    expect(blastCues(lines).map((c) => [c.sound, c.at])).toEqual([['arrow', 0], ['firework', 0], ['arrow', 440], ['firework', 440]]);
+  });
+
   it('thins out a pile of the same sound, whatever order it comes in', () => {
     const cues = blastCues([180, 0, 22, 44, 66, 88, 110].map((delay) => blast('row', delay)));
     expect(cues.map((c) => c.at)).toEqual([0, 88, 180]);

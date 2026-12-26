@@ -2,7 +2,7 @@ import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security p
 import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import { setsOf, type Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
-import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
+import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Step, type Turn } from '../core/types';
 import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, puddleTexture, textureFor, wheelTexture } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { STAR_GAP, starsAt, type Ending } from './finale';
@@ -611,8 +611,8 @@ export class BoardView {
     this.sounds.play(blastCues(step.blasts));
     if (step.matches) this.sounds.match(step.chain);
     if (step.blasts.some((b) => b.reach > 0 || b.type === 'all')) this.shake(step.blasts.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8);
-    // One jolt a line, each harder than the last.
-    step.blasts.filter((b) => b.heavy).forEach((b, i) => this.shake(7 + i * 2, b.delay));
+    // One jolt for the rows and a harder one for the columns.
+    [...new Set(step.blasts.filter((b) => b.heavy).map((b) => b.delay))].forEach((at, i) => this.shake(12 + i * 5, at));
 
     // These leave the board as the flying piece, so they don't pop.
     const flown = new Set(step.blasts.flatMap((b) => (b.type === 'wings' ? [b.cell] : [])));
@@ -635,6 +635,8 @@ export class BoardView {
         this.leaving.add(node);
         const [x, y] = [centerX(c.cell), centerY(c.cell)];
         let popped = false;
+        const beams = step.blasts.find((b) => b.type === 'ball' && b.cell === c.cell);
+        const spin = beams ? this.spin(node, beams) : 0;
         return this.tweens
           .to(c.into === undefined ? 210 : 190, (t) => {
             if (!popped) {
@@ -652,7 +654,7 @@ export class BoardView {
             } else {
               node.scale = t < 0.3 ? 1 + 0.6 * t : 1.18 * (1 - (t - 0.3) / 0.7);
             }
-          }, { wait: c.delay, ease: (t) => t })
+          }, { wait: c.delay + spin, ease: (t) => t })
           .then(() => {
             this.leaving.delete(node);
             sprite.destroy();
@@ -808,6 +810,18 @@ export class BoardView {
       cake.sprite.alpha = 1 - t;
     });
     cake.sprite.destroy();
+  }
+
+  /** A disco ball stays until its last beam is out, and throbs with each one. Says how long that takes. */
+  private spin(node: Node, { delay, beams = [] }: Blast): number {
+    const ms = beams.at(-1) ?? 0;
+    if (!this.motion.matches && ms) {
+      void this.tweens.to(ms, (t) => {
+        node.scale = 1.12 + 0.12 * Math.cos(t * (beams.length - 1) * Math.PI * 2);
+        node.sprite.rotation = 0.2 * Math.sin(t * Math.PI * 4);
+      }, { wait: delay, ease: (t) => t });
+    }
+    return ms;
   }
 
   /** One hit on an obstacle. */

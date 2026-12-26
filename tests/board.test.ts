@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Board } from '../src/core/board';
+import { BEAM_MS, Board } from '../src/core/board';
 import { findMatches, findMoves } from '../src/core/matches';
 import { seeded } from '../src/core/rng';
 import { COLS, ROWS, cellAt, type Special } from '../src/core/types';
@@ -103,21 +103,48 @@ describe('setting off special pieces', () => {
     const b = boardWith({ '4,3': '0-', '4,4': '1-' });
     expect(cleared(b.swap(cellAt(4, 3), cellAt(4, 4))).size).toBe(15);
   });
-  it('an arrow and a firework fire three rows in order, then three columns', () => {
+  it('an arrow and a firework fire three rows together, then three columns together', () => {
     const b = boardWith({ '3,3': '0-', '3,4': '1#' });
     const { blasts, clears } = b.swap(cellAt(3, 3), cellAt(3, 4)).steps[0];
     expect(blasts.map((x) => [x.type, x.cell])).toEqual([
       ['row', cellAt(2, 4)], ['row', cellAt(3, 4)], ['row', cellAt(4, 4)],
       ['col', cellAt(3, 3)], ['col', cellAt(3, 4)], ['col', cellAt(3, 5)],
     ]);
-    const delays = blasts.map((x) => x.delay);
-    expect(delays).toEqual([...new Set(delays)].sort((x, y) => x - y));
-    // Items go with the first line that reaches them.
+    const [rows, cols] = [blasts[0].delay, blasts[3].delay];
+    expect(blasts.map((x) => x.delay)).toEqual([rows, rows, rows, cols, cols, cols]);
+    // The rows are swept before the columns start.
     const at = (r: number, c: number) => clears.find((x) => x.cell === cellAt(r, c))!.delay;
-    expect(at(2, 4)).toBe(delays[0]);
-    expect(at(3, 4)).toBe(delays[1]);
-    expect(at(4, 0)).toBeLessThan(delays[3]);
-    expect(at(0, 3)).toBeGreaterThan(delays[3]);
+    for (const r of [2, 3, 4]) expect(at(r, 0)).toBeLessThan(cols);
+    expect(at(0, 3)).toBeGreaterThan(cols);
+  });
+
+  it('a disco ball sends its beams one by one, faster when there are many', () => {
+    const beams = (kind: string) => {
+      const b = boardWith({ '3,3': '*', '3,4': kind, '0,0': '0', '7,7': '0', '6,1': '0' });
+      const { blasts: [ball], clears } = b.swap(cellAt(3, 3), cellAt(3, 4)).steps[0];
+      const delays = ball.targets.map((c) => clears.find((x) => x.cell === c)!.delay);
+      // Each item goes as its own beam arrives.
+      expect(delays).toEqual(ball.beams!.map((at) => at + BEAM_MS));
+      const gaps = new Set(ball.beams!.slice(1).map((at, i) => at - ball.beams![i]));
+      expect(gaps.size).toBe(1);
+      return { targets: ball.targets, gap: [...gaps][0] };
+    };
+    const [few, many] = [beams('0'), beams('5')];
+    expect(few.targets).toHaveLength(4);
+    expect(many.targets.length).toBeGreaterThan(15);
+    expect(many.gap).toBeLessThan(few.gap);
+    // Clockwise from the top.
+    expect(few.targets.slice(-1)).toEqual([cellAt(0, 0)]);
+  });
+
+  it('a disco ball skips items that the arrows it set off have already cleared', () => {
+    const b = boardWith({ '3,3': '*', '3,4': '0-', '0,0': '0', '0,7': '0', '7,0': '0', '7,7': '0', '5,2': '0' });
+    const { blasts, clears } = b.swap(cellAt(3, 3), cellAt(3, 4)).steps[0];
+    const ball = blasts.find((x) => x.type === 'ball')!;
+    for (const [i, cell] of ball.targets.entries()) {
+      expect(clears.find((x) => x.cell === cell)!.delay).toBeGreaterThan(ball.beams![i]);
+    }
+    expect(ball.targets.length).toBeLessThan(6);
   });
 
   it('an arrow and a firework in a corner fire the lines that fit', () => {
@@ -199,7 +226,7 @@ describe('wings', () => {
     const b = boardWith({ '4,3': '*', '4,4': '0~', '0,0': '0', '7,7': '0' });
     const t = b.swap(cellAt(4, 3), cellAt(4, 4));
     expect(t.steps[0].blasts.filter((x) => x.type === 'wings')).toHaveLength(3);
-    expect(cleared(t).size).toBe(4 + 3 + (2 + 2 + 2));
+    expect(cleared(t).size).toBe(4 + 3 + (2 + 3 + 2));
   });
 });
 

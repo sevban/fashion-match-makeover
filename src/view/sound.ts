@@ -1,4 +1,4 @@
-import { FLY_MS } from '../core/board';
+import { BEAM_MS, FLY_MS } from '../core/board';
 import type { Blast, Step } from '../core/types';
 
 export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'fall' | 'land' | 'win' | 'star' | 'lose';
@@ -8,12 +8,14 @@ export interface Cue {
   sound: SoundName;
   at: number;
   /**
-   * How many items a disco ball hits, how far into a cascade a match comes, how big a combo is, how many milliseconds a
+   * How many items a blast hits, how far into a cascade a match comes, how big a combo is, how many milliseconds a
    * fall takes, or how many notes up a landing or a star is.
    */
   size: number;
   /** For a landing: 1 is full volume. */
   volume?: number;
+  /** For a disco ball: when each beam leaves, in milliseconds after `at`. */
+  beams?: number[];
 }
 
 /** The same sound twice within this time is only louder, not richer, so the second one is left out. */
@@ -32,11 +34,13 @@ const SOUND_OF: Record<Blast['type'], SoundName> = { row: 'arrow', col: 'arrow',
 export function blastCues(blasts: Blast[]): Cue[] {
   const last = new Map<SoundName, number>();
   const cues: Cue[] = [];
-  for (const { type, delay, targets } of [...blasts].sort((a, b) => a.delay - b.delay)) {
+  for (const { type, delay, targets, heavy, beams } of [...blasts].sort((a, b) => a.delay - b.delay)) {
     const sound = SOUND_OF[type];
     if (delay - (last.get(sound) ?? -Infinity) < GAP_MS) continue;
     last.set(sound, delay);
-    cues.push({ sound, at: delay, size: targets.length });
+    cues.push({ sound, at: delay, size: targets.length, ...(beams ? { beams } : {}) });
+    // Three lines at once land with a thump.
+    if (heavy) cues.push({ sound: 'firework', at: delay, size: 0 });
   }
   return cues;
 }
@@ -158,8 +162,9 @@ export class Synth {
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
   }
 
-  play({ sound, at, size, volume = 1 }: Cue) {
-    this[sound](this.ctx.currentTime + at / 1000, size, volume);
+  play({ sound, at, size, volume = 1, beams = [] }: Cue) {
+    if (sound === 'ball') this.ball(this.ctx.currentTime + at / 1000, beams);
+    else this[sound](this.ctx.currentTime + at / 1000, size, volume);
   }
 
   /** A quick rising chime. */
@@ -265,19 +270,19 @@ export class Synth {
     this.bell(t, fly, 1175, 0.2, 0.25);
   }
 
-  /** A disco chord, then a note for each beam. */
-  private ball(t: number, hits: number) {
+  /** A disco chord, then a note as each beam lands, climbing to the last. */
+  private ball(t: number, beams: number[]) {
     for (const step of [0, 4, 7, 11]) this.tone(t, 'sawtooth', { length: 0.26, gain: 0.09, from: semitones(349, step) });
     this.tone(t, 'sine', { length: 0.2, gain: 0.7, from: 140, to: 50 });
-    // Two beams to a note, because the items pop too fast to hear one by one.
-    const notes = Math.min(12, Math.ceil(hits / 2));
-    for (let i = 0; i < notes; i++) this.bell(t, 0.18 + i * 0.044, note(698, i), 0.17, 0.3);
+    // Many beams share the same climb, so the last ones don't turn shrill.
+    const climb = Math.min(1, 12 / beams.length);
+    for (const [i, at] of beams.entries()) this.bell(t, (BEAM_MS + at) / 1000, note(698, Math.floor(i * climb)), 0.17, 0.3);
   }
 
   /** Two disco balls: everything at once. */
   private all(t: number) {
     this.firework(t);
-    this.ball(t, 24);
+    this.ball(t, Array.from({ length: 12 }, (_, i) => i * 44));
   }
 
   /** A struck bell: a note with a quieter one two octaves up that fades sooner. */

@@ -111,6 +111,8 @@ export interface Blast {
   delay: number;
   /** One of the lines an arrow fires when it is swapped with a firework. They hit harder than an arrow alone. */
   heavy?: boolean;
+  /** For a disco ball: when each beam leaves for its target, in milliseconds after `delay`. */
+  beams?: number[];
   /** Extra rows or columns either side, or the firework radius. */
   reach: number;
   targets: number[];
