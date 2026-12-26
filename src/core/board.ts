@@ -2,7 +2,7 @@ import { beltTurns, readBelts, type BeltMap } from './belts';
 import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
 import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
 import {
-  BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isBouquet, isFixed, isGap, rowOf,
+  BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isBouquet, isFixed, isGap, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
@@ -37,7 +37,7 @@ export interface SavedBoard {
   golden?: number[];
 }
 
-/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, # gap, @ bouquet. */
+/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, b balloon, # gap, @ bouquet. */
 export type Layout = string[];
 
 /** The parts that gaps split the board into, as lists of squares. An item can only be swapped within its own. */
@@ -236,7 +236,7 @@ export class Board {
     }
   }
 
-  /** Play out every cascade after the first step. Once it is quiet belts run, which can start more, and ivy spreads. Neither happens when a power-up made the move. */
+  /** Play out every cascade after the first step. Once it is quiet belts run and balloons float, which can start more, and ivy spreads. None of that happens when a power-up made the move. */
   private settle(first: Step | null, { pair = false, move = false } = {}): Turn {
     const steps = first ? [first] : [];
     const cascade = () => {
@@ -245,6 +245,11 @@ export class Board {
     cascade();
     if (move && this.belts.length) {
       steps.push(this.beltStep(steps.length + 1));
+      cascade();
+    }
+    if (move) {
+      const floated = this.floatStep(steps.length + 1);
+      if (floated) steps.push(floated);
       cascade();
     }
     if (move && !steps.some((s) => s.breaks.some((b) => b.type === 'ivy'))) steps.push(...this.growStep(steps.length + 1));
@@ -292,6 +297,7 @@ export class Board {
         if (mark === 'o' || mark === 'O') piece.kind = WALL;
         if (mark === 'i') piece.kind = IVY;
         if (mark === 'D') piece.kind = DOOR;
+        if (mark === 'b') piece.kind = BALLOON;
         if (mark === 'C') {
           piece.kind = CAKE;
           piece.layers = CAKE_SLICES;
@@ -307,7 +313,7 @@ export class Board {
     } while (++attempt < MAX_TRIES ? this.stuck().length || this.hidden(this.hint()!) : !findMoves(this.grid).length);
   }
 
-  /** Move the same pieces around within their sections until each has a move and no match. Walls, ivy, doors, cakes, gift boxes, gaps and bouquets stay where they are. */
+  /** Move the same pieces around within their sections until each has a move and no match. Walls, ivy, doors, cakes, balloons, gift boxes, gaps and bouquets stay where they are. */
   private rearrange(sections = this.sections): { id: number; to: number }[] {
     for (const [i, section] of sections.entries()) {
       const cells = section.filter((c) => !isFixed(this.grid[c]!) && !isBouquet(this.grid[c]!));
@@ -343,6 +349,30 @@ export class Board {
       }
     }
     return step;
+  }
+
+  /** Balloons go up a square, the highest first. Anything that stays put holds one down. At the top, it changes places with an item at the bottom of a column. */
+  private floatStep(chain: number): Step | null {
+    const before = this.grid.slice();
+    const trade = (a: number, b: number) => ([this.grid[a], this.grid[b]] = [this.grid[b], this.grid[a]]);
+    for (const [cell, piece] of before.entries()) {
+      if (piece!.kind !== BALLOON) continue;
+      const above = cell - COLS;
+      if (above >= 0 && !isGap(this.grid[above]!)) {
+        if (!isFixed(this.grid[above]!)) trade(cell, above);
+        continue;
+      }
+      const section = this.sections.find((s) => s.includes(cell))!;
+      const lowest = Array.from({ length: COLS }, (_, col) => section.filter((c) => colOf(c) === col && !isFixed(this.grid[c]!)).at(-1));
+      const ways = section.filter((c) => lowest.includes(c) && c > cell && !this.grid[c]!.layers && !isBouquet(this.grid[c]!));
+      if (ways.length) trade(cell, ways[Math.floor(this.rng() * ways.length)]);
+    }
+    const step = this.emptyStep(chain);
+    for (const [to, piece] of this.grid.entries()) {
+      const from = before.indexOf(piece);
+      if (from !== to) step.slides.push({ id: piece!.id, from, to });
+    }
+    return step.slides.length ? step : null;
   }
 
   /** Ivy takes over one plain item beside it, never in the dark or on a belt, and never the last move of a section. */
@@ -402,7 +432,7 @@ export class Board {
     const seeds: Hit[] = (matches.length ? [] : setOff).map((cell) => ({ cell, delay: 0 }));
     for (const m of matches) {
       for (const cell of m.cells) seeds.push({ cell, delay: 0 });
-      // A match also hits the walls, ivy, cakes and gift boxes beside it.
+      // A match also hits the walls, ivy, cakes, balloons and gift boxes beside it.
       for (const [cell, p] of this.grid.entries()) {
         if (p && isFixed(p) && !isGap(p) && m.cells.some((c) => adjacent(c, cell))) seeds.push({ cell, delay: 0 });
       }
@@ -498,7 +528,7 @@ export class Board {
         const left = --piece.layers;
         step.breaks.push({ type, id: piece.id, cell, delay, left });
         if (!left) delete piece.gift;
-        ((type === 'wall' || type === 'ivy') && !left ? done : spared).add(cell);
+        ((type === 'wall' || type === 'ivy' || type === 'balloon') && !left ? done : spared).add(cell);
         continue;
       }
       if (this.puddles.delete(cell)) step.breaks.push({ type: 'puddle', cell, delay, left: 0 });
@@ -611,7 +641,7 @@ export class Board {
     for (const route of this.routes) {
       const ways = this.ways(route);
       const crossed = (from: number, to: number) => ways.filter((w) => from <= w && w < to).length;
-      // Walls, ivy, doors, cakes and gift boxes stay put, so everything else moves between the squares they leave open.
+      // Walls, ivy, doors, cakes, balloons and gift boxes stay put, so everything else moves between the squares they leave open.
       const open = route.filter((c) => !this.grid[c] || !isFixed(this.grid[c])).reverse();
       let filled = 0;
       for (const from of open) {

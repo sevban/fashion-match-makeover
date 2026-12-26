@@ -4,7 +4,7 @@ import { Run } from '../src/core/level';
 import { LEVELS } from '../src/core/levels';
 import { findMatches, findMoves } from '../src/core/matches';
 import { seeded } from '../src/core/rng';
-import { CAKE, DOOR, IVY, WALL, COLS, ROWS, cellAt, isFixed, type Special } from '../src/core/types';
+import { BALLOON, CAKE, DOOR, IVY, WALL, COLS, ROWS, cellAt, isFixed, type Special } from '../src/core/types';
 
 const SPECIAL: Record<string, Special> = { '-': 'row', '#': 'firework', '*': 'ball', w: 'wings' };
 
@@ -136,7 +136,7 @@ describe('levels with obstacles', () => {
     expect(withLayout[0][0]).toBe(4);
     for (const [, level] of withLayout) {
       expect(level.layout!.map((row) => row.length)).toEqual(Array(ROWS).fill(COLS));
-      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g, dark: /d/g, door: /D/g, cake: /CC/g };
+      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g, dark: /d/g, door: /D/g, cake: /CC/g, balloon: /b/g };
       for (const g of level.goals) if (g.type === 'clear') expect(level.layout!.join('').match(marks[g.obstacle])).toHaveLength(g.count * (g.obstacle === 'cake' ? 2 : 1));
     }
   });
@@ -146,7 +146,7 @@ describe('levels with obstacles', () => {
       const rng = seeded(seed);
       const run = new Run(number, level, rng);
       const { board } = run;
-      const walls = () => new Map(board.grid.flatMap((p, c) => (isFixed(p!) ? [[p!.id, c] as const] : [])));
+      const walls = () => new Map(board.grid.flatMap((p, c) => (isFixed(p!) && p!.kind !== BALLOON ? [[p!.id, c] as const] : [])));
       const start = walls();
       const where = new Map(board.grid.map((p, c) => [p!.id, c]));
       while (run.movesLeft > 0) {
@@ -158,7 +158,7 @@ describe('levels with obstacles', () => {
         where.set(ia, m.b).set(ib, m.a);
         for (const step of turn.steps) {
           for (const c of [...step.clears, ...step.delivered]) where.delete(c.id);
-          for (const b of step.breaks) if (['wall', 'ivy', 'door'].includes(b.type) && !b.left) where.delete(b.id!);
+          for (const b of step.breaks) if (['wall', 'ivy', 'door', 'balloon'].includes(b.type) && !b.left) where.delete(b.id!);
           for (const b of step.breaks) for (const id of b.ids ?? []) where.delete(id);
           for (const c of step.created) where.set(c.piece.id, c.cell);
           for (const f of [...step.slides, ...step.falls]) where.set(f.id, f.to);
@@ -179,6 +179,7 @@ describe('levels with obstacles', () => {
       const left = {
         puddle: board.puddles.size,
         dark: board.dark.size,
+        balloon: board.grid.filter((p) => p!.kind === BALLOON).length,
         cake: board.grid.filter((p) => p!.kind === CAKE).length / 4,
         door: board.grid.filter((p) => p!.kind === DOOR).length,
         lock: board.grid.filter((p) => !isFixed(p!) && p!.layers).length,

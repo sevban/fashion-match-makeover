@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 import { CAKE_SLICES } from '../core/board';
-import { BOUQUET, CAKE, DOOR, IVY, WALL, KINDS, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
+import { BALLOON, BOUQUET, CAKE, DOOR, IVY, WALL, KINDS, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
 import { GOLD_EVERY } from '../core/portals';
 import { PUCKERED, RELAXED } from './lips';
 
@@ -142,6 +142,11 @@ const wallSvg = (layers: number) => {
     ${layers > 1 ? '' : `<path d="${crack}" stroke="#2a2540" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`}`;
 };
 
+/** A shiny balloon on a string. */
+const BALLOON_ART = `<path d="M50 78q-9 8 0 14t-2 9" stroke="#5a1236" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M50 72l-9 11h18z" fill="#f0a800" stroke="#5a1236" stroke-width="3.500" stroke-linejoin="round"/>
+  <path d="M50 1c22 0 37 16 37 37 0 20-19 38-37 38S13 58 13 38C13 17 28 1 50 1z" fill="#ffc933" stroke="#5a1236" stroke-width="4"/><path d="M80 32c3 20-13 38-32 39 26 3 40-20 32-39z" fill="#f0a800"/>
+  <path d="M25 37c0-12 7-20 17-23" stroke="#fff6d0" stroke-width="7.500" fill="none" stroke-linecap="round"/><path d="M50 58C36 48 35 36 43 34q5-1 7 4 2-5 7-4c8 2 7 14-7 24z" fill="#fff"/>`;
+
 /** A round cake on a plate, seen from above, with some of its slices left. */
 function cakeArt(slices: number): string {
   const at = (r: number, turn: number) => `${(50 + r * Math.sin((turn * 2 * Math.PI) / CAKE_SLICES)).toFixed(1)} ${(50 - r * Math.cos((turn * 2 * Math.PI) / CAKE_SLICES)).toFixed(1)}`;
@@ -232,6 +237,7 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
     dark: DARK,
     door: DOOR_ART,
     cake: cakeArt(CAKE_SLICES),
+    balloon: BALLOON_ART,
   };
   return wrap(shadowed(alone[type]), px);
 }
@@ -318,7 +324,7 @@ const textures = new Map<string, Texture>();
 const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `${kind}-${special}`);
 
 export const textureFor = ({ kind, special, layers, gift, key: carries }: Pick<Piece, 'kind' | 'special' | 'layers' | 'gift' | 'key'>) =>
-  textures.get(kind === BOUQUET ? 'bouquet' : kind === IVY ? 'ivy' : kind === DOOR ? 'door' : kind === CAKE ? 'nothing' : carries ? `${kind}-key` : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
+  textures.get(kind === BOUQUET ? 'bouquet' : kind === IVY ? 'ivy' : kind === DOOR ? 'door' : kind === CAKE ? 'nothing' : kind === BALLOON ? 'balloon' : carries ? `${kind}-key` : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
 export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
 export const beltTexture = () => textures.get('belt')!;
@@ -376,6 +382,7 @@ export async function loadTextures() {
     // The quarters of a cake show nothing themselves. One picture covers all four.
     ['nothing', wrap('', 8)],
     ...Array.from({ length: CAKE_SLICES }, (_, i): [string, string] => [`cake-${i + 1}`, wrap(cakeArt(i + 1), TEXTURE_PX * 2)]),
+    ['balloon', wrap(shadowed(BALLOON_ART), TEXTURE_PX)],
     ['door', wrap(shadowed(DOOR_ART), TEXTURE_PX)],
     ...KINDS.map((name, kind): [string, string] => [`${kind}-key`, wrap(shadowed(`${ITEMS[name].art}<g transform="translate(14 14)">${KEY_ART}</g>`), TEXTURE_PX)]),
     ['dark', wrap(DARK, TEXTURE_PX)],
