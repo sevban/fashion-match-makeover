@@ -309,12 +309,11 @@ export function shadowed(body: string): string {
 export const wrap = (body: string, px: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="-10 -10 120 120">${body}</svg>`;
 
-/** The Hammer power-up: a smiling toy mallet, leaning back on its handle. */
+/** The Hammer power-up: a pink toy mallet, leaning back on its handle. */
 export const HAMMER = `<g transform="rotate(-35 50 50)"><rect x="43" y="40" width="14" height="60" rx="7" fill="#f2b45f"/><path d="M52 48h5v45q0 7-7 7 2-3 2-7z" fill="#d18a3a"/>
   <rect x="43" y="80" width="14" height="6" fill="#ffd34d"/><rect x="16" y="6" width="68" height="46" rx="10" fill="#ff5f93"/><path d="M18 40h64v2q0 10-10 10H28q-10 0-10-10z" fill="#e0386f"/>
   <rect x="10" y="3" width="15" height="52" rx="7" fill="#4db0ff"/><rect x="75" y="3" width="15" height="52" rx="7" fill="#4db0ff"/><path d="M12 42h13v6q0 7-7 7-6 0-6-7zM75 42h13v6q0 7-7 7-6 0-6-7z" fill="#1f7de6"/>
-  <path d="M31 13h30" stroke="#ffc0d5" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="27" r="4.5" fill="#5a1236"/><circle cx="60" cy="27" r="4.5" fill="#5a1236"/><circle cx="38.5" cy="25.5" r="1.6" fill="#fff"/><circle cx="58.5" cy="25.5" r="1.6" fill="#fff"/>
-  <path d="M44 33q6 7 12 0" stroke="#5a1236" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="33" cy="34" r="4" fill="#ffb3cb"/><circle cx="67" cy="34" r="4" fill="#ffb3cb"/></g>`;
+  <path d="M31 13h30" stroke="#ffc0d5" stroke-width="5" stroke-linecap="round"/></g>`;
 
 const STAR = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 2l5 17 17 5-17 5-5 17-5-17-17-5 17-5z" fill="#fff"/></svg>';
 
