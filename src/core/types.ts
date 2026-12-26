@@ -112,6 +112,8 @@ export interface Blast {
   type: 'row' | 'col' | 'firework' | 'ball' | 'wings' | 'all';
   cell: number;
   delay: number;
+  /** One of the lines an arrow fires when it is swapped with a firework. They hit harder than an arrow alone. */
+  heavy?: boolean;
   /** Extra rows or columns either side, or the firework radius. */
   reach: number;
   targets: number[];

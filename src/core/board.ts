@@ -3,12 +3,15 @@ import { findMatches, findMoves, iceIn, isCombo, slide, swapValue, type IceMap, 
 import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
 import { WHEEL_EVERY, readWheels, type Wheel, type WheelMap } from './wheels';
 import {
-  BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, RIVAL, WALL, COLS, KINDS, ROWS, adjacent, carries, colOf, coverOf, heldBy, isBouquet, isDiary, isFixed, isGap, rowOf,
+  BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, RIVAL, WALL, COLS, KINDS, ROWS, adjacent, cellAt, carries, colOf, coverOf, heldBy, isBouquet, isDiary, isFixed, isGap, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
 const SWEEP_MS = 32;
 const BURST_MS = 45;
+/** An arrow swapped with a firework fires three rows, one after another, takes a breath, then does the same with three columns. */
+const LINE_MS = 130;
+const BREATH_MS = 120;
 /** Slices in a whole cake. */
 export const CAKE_SLICES = 8;
 /** From a key being picked up to its doors opening. */
@@ -608,13 +611,30 @@ export class Board {
     } else if (pair.every((s) => s === 'firework')) {
       this.fire(step, seeds, 'firework', b, 0, 2);
       this.prime(step, p, 0, 2);
+    } else if (pair.includes('firework')) {
+      this.volley(step, seeds, b);
     } else {
-      const reach = pair.includes('firework') ? 1 : 0;
-      this.fire(step, seeds, 'row', b, 0, reach);
-      this.fire(step, seeds, 'col', b, 0, reach);
+      this.fire(step, seeds, 'row', b, 0, 0);
+      this.fire(step, seeds, 'col', b, 0, 0);
     }
     this.blow(step, seeds, used);
     return this.finish(step);
+  }
+
+  /** Three rows from top to bottom, then three columns from left to right. Fewer at the edge of the board. */
+  private volley(step: Step, queue: Hit[], cell: number) {
+    const [row, col] = [rowOf(cell), colOf(cell)];
+    const rows = [row - 1, row, row + 1].filter((r) => r >= 0 && r < ROWS).map((r) => cellAt(r, col));
+    const cols = [col - 1, col, col + 1].filter((c) => c >= 0 && c < COLS).map((c) => cellAt(row, c));
+    // The two swapped pieces wait for the line through them.
+    for (const hit of queue) hit.delay = rows.indexOf(cell) * LINE_MS;
+    const line = (type: 'row' | 'col', from: number, delay: number) => {
+      if (this.grid[from] && !isGap(this.grid[from])) queue.push({ cell: from, delay });
+      this.fire(step, queue, type, from, delay, 0);
+      step.blasts.at(-1)!.heavy = true;
+    };
+    rows.forEach((from, i) => line('row', from, i * LINE_MS));
+    cols.forEach((from, i) => line('col', from, (rows.length + i) * LINE_MS + BREATH_MS));
   }
 
   /** Clear every seed, setting off any special piece that gets hit. `used` pieces have gone off already. */
