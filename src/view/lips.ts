@@ -22,14 +22,14 @@ const RELAXED: Shape = {
   under: [[-28, 3], [-10, -1], [0, 3]],
 };
 const PUCKERED: Shape = {
-  upper: [[-26, 2], [-29, -14], [-21, -31], [-10, -31], [-5, -31], [-3, -26], [0, -26]],
-  lower: [[-26, 2], [-28, 20], [-17, 33], [0, 33]],
+  upper: [[-32, 0], [-27, -8], [-22, -27], [-11, -27], [-5, -27], [-3, -20], [0, -20]],
+  lower: [[-32, 0], [-27, 13], [-19, 29], [0, 29]],
   gap: [-8, 2],
   over: [[-8, -2], [-4, -4], [0, -3]],
   under: [[-8, 6], [-4, 8], [0, 8]],
 };
 
-/** Red lips, about 94 by 55 times `size`. `pucker` is 1 for a kiss and 0 for a closed smile. */
+/** Red lips, about 94 by 55 times `size`. `pucker` is 1 for a kiss and 0 for a closed smile. It can overshoot either a little. */
 export function drawLips(g: Graphics, pucker: number, size: number) {
   const mix = (a: Point, b: Point): Point => [(a[0] + (b[0] - a[0]) * pucker) * size, (a[1] + (b[1] - a[1]) * pucker) * size];
   const blend = (part: 'upper' | 'lower' | 'over' | 'under') => RELAXED[part].map((p, i) => mix(p, PUCKERED[part][i]));
@@ -68,7 +68,7 @@ export function drawLips(g: Graphics, pucker: number, size: number) {
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
     const [from, to] = [i % 2 ? 1.25 : 1.4, i % 2 ? 1.95 : 2.4];
     const at = (far: number): Point => [cos * 10 * far * size, (sin * 9 * far + 2) * size];
-    g.moveTo(...at(from)).lineTo(...at(to)).stroke({ width: 1.3 * size, color: 0x8a0c2e, alpha: 0.6 * pucker, cap: 'round' });
+    g.moveTo(...at(from)).lineTo(...at(to)).stroke({ width: 1.3 * size, color: 0x8a0c2e, alpha: 0.6 * Math.max(0, pucker), cap: 'round' });
   }
 
   g.moveTo(...gap);
