@@ -2,6 +2,7 @@ import { chapter1 } from './chapters/chapter1';
 import { chapter2 } from './chapters/chapter2';
 import { chapter3 } from './chapters/chapter3';
 import { chapter4 } from './chapters/chapter4';
+import { chapter5 } from './chapters/chapter5';
 import type { Level } from './level';
 
 export interface Chapter {
@@ -21,6 +22,7 @@ export const CHAPTERS: Chapter[] = [
   { brings: 'Portals', levels: chapter2 },
   { brings: 'Separate sections', levels: chapter3 },
   { brings: 'Golden portals', levels: chapter4 },
+  { brings: 'Flower delivery', levels: chapter5 },
 ];
 
 export const LEVELS: Level[] = CHAPTERS.flatMap((chapter) => chapter.levels);

@@ -20,10 +20,12 @@ export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift';
 export const WALL = -2;
 /** The kind of a gap: a square that isn't part of the board. It holds nothing, and items drop past it. */
 export const GAP = -3;
+/** The kind of a bouquet. It falls and can be swapped, but never matches, and nothing clears it. It leaves the board where its route ends. */
+export const BOUQUET = -4;
 
 export interface Piece {
   id: number;
-  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL or GAP. */
+  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL, GAP or BOUQUET. */
   kind: number;
   special: Special;
   /** Set on a firework that has exploded once: how far its second explosion reaches. */
@@ -37,6 +39,7 @@ export interface Piece {
 /** What is stopping a piece from being swapped. */
 export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle'> | null =>
   p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.gift ? 'gift' : p.layers ? 'lock' : null;
+export const isBouquet = (p: Piece) => p.kind === BOUQUET;
 export const isGap = (p: Piece) => p.kind === GAP;
 /** Walls and gift boxes never fall, and are hit by matches beside them. Gaps never fall either. */
 export const isFixed = (p: Piece) => p.kind === WALL || p.kind === GAP || !!p.gift;
@@ -92,6 +95,8 @@ export interface Step {
   falls: { id: number; from: number; to: number }[];
   /** `drop` is how many squares the piece travels, counting those behind walls. */
   spawns: { piece: Piece; to: number; drop: number }[];
+  /** Bouquets that reached the bottom. They leave before anything falls. */
+  delivered: { id: number; cell: number }[];
   /** Golden portals that dropped a special piece. */
   gifts: number[];
   /** Trips made through a portal by falling items. */
