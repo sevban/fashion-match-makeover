@@ -159,8 +159,8 @@ const CLOCK_MAX = 40;
 /** A shut diary with a strap, and an item on its cover. */
 const diaryArt = (item: string) => `<path d="M14 6h70a10 10 0 0 1 10 10v72a8 8 0 0 1-8 8H14z" fill="#fff6e6" stroke="#3a1a5e" stroke-width="4"/><path d="M24 90h66" stroke="#d9c3a5" stroke-width="4"/>
   <path d="M14 2h70a10 10 0 0 1 10 10v66a8 8 0 0 1-8 8H16q-4 0-4 5 0 4 4 5-10 0-10-10V12A10 10 0 0 1 14 2z" fill="#7a3fc0" stroke="#3a1a5e" stroke-width="4"/><path d="M8 12a8 8 0 0 1 8-8h4v82h-5q-5 0-7 3z" fill="#5a2a96"/>
-  <circle cx="54" cy="44" r="32" fill="#ffe9f3" stroke="#ffc21f" stroke-width="4.500"/><g transform="translate(28.500 18.500) scale(.51)">${item}</g>
-  <path d="M82 38h14a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H82z" fill="#ffc21f" stroke="#3a1a5e" stroke-width="3.500"/>`;
+  <circle cx="53" cy="43" r="37" fill="#ffe9f3" stroke="#ffc21f" stroke-width="4"/><g transform="translate(18.500 8.500) scale(.69)">${item}</g>
+  <path d="M86 36h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H86z" fill="#ffc21f" stroke="#3a1a5e" stroke-width="3.500"/>`;
 
 /** A round cake on a plate, seen from above, with some of its slices left. */
 function cakeArt(slices: number): string {
