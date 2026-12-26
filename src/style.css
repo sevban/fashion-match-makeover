@@ -322,7 +322,7 @@ button:disabled { opacity: .5; }
 :focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
 #stage { position: relative; min-height: 0; }
 #board { position: absolute; inset: 0; display: grid; place-items: center; outline: none; }
-#board canvas { display: block; border-radius: 4%; box-shadow: 0 0 0 1px rgb(255 255 255 / .8), 0 0 0 5px rgb(255 255 255 / .5), 0 0 0 6px rgb(255 255 255 / .85), 0 12px 30px 4px rgb(150 20 90 / .32); cursor: pointer; }
+#board canvas { display: block; border-radius: 4%; box-shadow: 0 12px 30px 4px rgb(150 20 90 / .32); cursor: pointer; }
 #board:focus-visible canvas { box-shadow: 0 0 0 5px var(--gold), 0 12px 30px 4px rgb(150 20 90 / .32); }
 /* Always two lines high, so the board keeps its size whatever it says. */
 #message { height: calc(2.7em + 6px); padding-top: 6px; overflow: hidden; text-align: center; font-weight: 700; text-wrap: balance; }
