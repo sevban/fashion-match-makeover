@@ -1,5 +1,5 @@
 import type { ItemId } from './core/shop';
-import { KISS, pieceSvg, shadowed, wrap } from './view/art';
+import { HAMMER, pieceSvg, shadowed, wrap } from './view/art';
 
 const HEART = 'M50 90C-6 50 6 12 30 12q14 0 20 14 6-14 20-14c24 0 36 38-20 78z';
 const heartWith = (color: string, inside: string) =>
@@ -23,7 +23,7 @@ const PARTY = `<g transform="translate(-6 -6) scale(.68)">${pieceSvg(0, 'row', 1
 
 export function itemSvg(id: ItemId): string {
   if (id === 'ball') return pieceSvg(-1, 'ball', 120);
-  const art = { kiss: KISS, switch: SWITCH, mixtape: MIXTAPE, moves: FIVE, early: THREE, unlimited: UNLIMITED, party: PARTY }[id];
+  const art = { kiss: HAMMER, switch: SWITCH, mixtape: MIXTAPE, moves: FIVE, early: THREE, unlimited: UNLIMITED, party: PARTY }[id];
   // The pieces in the pair have shadows of their own.
   return wrap(id === 'party' ? art : shadowed(art), 120);
 }

@@ -116,12 +116,20 @@ From level 166, `1` to `9` in a `layout` is an item with an alarm clock that rin
 matches like any item, and clearing it turns the clock off. Every move takes one off each clock, and the level is lost as soon as one
 gets to zero. Power-ups are not moves, so they cost no time. Bought moves are added to every clock, and unlimited moves stop them all.
 
+## Ice rink
+
+From level 181, a level can have ice (`ice` in the level, `=` for each square). An item swapped onto ice slides on the same way until
+it makes a match, the ice ends, or something that can't be swapped is in front of it. The items it passes each move back a square,
+and any matches they make are cleared once it stops. So it matters which of two items is pushed, and `findMoves` lists both ways when
+they differ. Two special pieces still go off together where they meet, and the Switch power-up never slides. The rules are in
+`src/core/matches.ts`.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.
 
 - A first win pays 50 gold plus 10 a star, and the last level of a chapter pays 150 more. A replay pays 15, plus 10 for each new star.
-- **Power-ups** are used during a level and never cost a move: Kiss, Switch, Mixtape, Five moves and Unlimited moves.
+- **Power-ups** are used during a level and never cost a move: Hammer, Switch, Mixtape, Five moves and Unlimited moves.
 - **Boosts** are picked before a level: Three moves, Arrow and firework, or Disco ball.
 - Bought moves don't count towards stars, and a level beaten with unlimited moves earns one star.
 - Unlimited moves is sold for gold only. Keep it out of gifts, rewards and real-money offers.

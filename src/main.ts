@@ -308,7 +308,7 @@ function takeAim(id: 'kiss' | 'switch' | null) {
   say(id === 'kiss' ? 'Tap what you want to clear.' : id === 'switch' ? 'Swap any two neighbours.' : run!.level.tip ?? TIP);
 }
 
-/** Kiss and Switch wait for a spot on the board. The rest work at once, so they ask first. */
+/** Hammer and Switch wait for a spot on the board. The rest work at once, so they ask first. */
 async function choosePower(id: PowerUp) {
   await view.whenIdle();
   if (run!.status !== 'playing' || dialog.open || document.body.dataset.screen !== 'game') return;

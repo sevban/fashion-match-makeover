@@ -4,7 +4,7 @@ import { BOOSTS, CHAPTER, POWERUPS, SHOP, boostCost, type Boost, type ItemId, ty
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
 import { girlFor } from './story/story';
-import { beltSvg, bouquetSvg, goldenSvg, obstacleSvg, pieceSvg, portalSvg } from './view/art';
+import { beltSvg, bouquetSvg, goldenSvg, iceSvg, obstacleSvg, pieceSvg, portalSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -100,6 +100,7 @@ const HELP = [
   { icon: obstacleSvg('cake', 120), name: 'Party cakes', about: 'From level 136. Each hit takes a slice. The last one blasts the whole board.' },
   { icon: obstacleSvg('balloon', 120), name: 'Balloons', about: 'From level 151. They float up after every move. Match beside one to pop it.' },
   { icon: obstacleSvg('clock', 120), name: 'Alarm clocks', about: 'From level 166. They count down with every move. Clear the item before its clock rings, or the level is lost.' },
+  { icon: iceSvg(120), name: 'Ice', about: 'From level 181. An item you swap onto ice slides on until it makes a match or something stops it.' },
 ];
 
 const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';

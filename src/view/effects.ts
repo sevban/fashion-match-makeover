@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
 import { FLY_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
-import { bigKissTextures, colorOf, glowTexture, heartTexture, kissTexture, starTexture, textureFor, wingTexture } from './art';
+import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, starTexture, textureFor, wingTexture } from './art';
 import { CELL, centerX, centerY } from './grid';
 import { LIPS_PX } from './lips';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
@@ -228,17 +228,27 @@ export class Effects {
       .then(() => bird.destroy({ children: true }));
   }
 
-  /** A lipstick mark stamped on an item, just before it clears. */
-  kiss(cell: number): Promise<void> {
-    const sprite = new Sprite({ texture: kissTexture(), anchor: 0.5 });
-    sprite.position.set(centerX(cell), centerY(cell));
+  /** The hammer lifts, swings down on a piece and bounces off it. */
+  hammer(cell: number): Promise<void> {
+    // Swung from the side with more room, turning about the end of its handle.
+    const side = cell % COLS < COLS / 2 ? 1 : -1;
+    const sprite = new Sprite({ texture: hammerTexture(), anchor: { x: 0.72, y: 0.814 }, scale: { x: 0.5 * side, y: 0.5 } });
+    // From here, a turn of HIT brings the hammer's face down on the middle of the cell.
+    const HIT = -0.61;
+    sprite.position.set(centerX(cell) + 73 * side, centerY(cell) - 8);
     this.layer.addChild(sprite);
+    let landed = false;
     return this.tweens
-      .to(340, (t) => {
-        const press = Math.min(1, t * 2);
-        sprite.scale.set(this.calm() ? 0.45 : 0.45 + 0.6 * (1 - press) ** 2);
-        sprite.alpha = Math.min(1, t * 5);
-        sprite.rotation = -0.15;
+      .to(440, (t) => {
+        const lift = 0.5 * easeOut(Math.min(1, t / 0.45));
+        const swing = Math.min(1, Math.max(0, (t - 0.45) / 0.25)) ** 2;
+        const bounce = t > 0.7 ? 0.22 * Math.sin(((t - 0.7) / 0.3) * Math.PI) : 0;
+        sprite.rotation = side * (this.calm() ? HIT : lift + (HIT - lift) * swing + bounce);
+        sprite.alpha = Math.min(1, t * 6);
+        if (swing === 1 && !landed) {
+          landed = true;
+          this.burst(cell, 0xffd34d, 8);
+        }
       }, { ease: (t) => t })
       .then(() => sprite.destroy());
   }
