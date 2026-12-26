@@ -20,9 +20,10 @@ export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
  * cake: fills four squares. Every hit on one of them takes a slice, and the last one blasts the whole board.
  * balloon: floats up a square after every move, changing places with what is above it, until a match beside it or a blast pops it.
  * One that gets away at the top comes back in at the bottom.
+ * diary: fills a square, and shows an item on its cover. It opens when one of those items is cleared beside it, and hitting the diary itself does nothing.
  * clock: an alarm clock on an item. It counts down with every move, and the level is lost if it rings. Clearing the item turns it off.
  */
-export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon' | 'clock';
+export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon' | 'clock' | 'diary';
 /** The kind of a stone wall. It never matches or falls, and items drop past behind it. */
 export const WALL = -2;
 /** The kind of a gap: a square that isn't part of the board. It holds nothing, and items drop past it. */
@@ -37,10 +38,15 @@ export const DOOR = -6;
 export const CAKE = -7;
 /** The kind of a balloon. Nothing makes it fall, and it goes up by itself. */
 export const BALLOON = -8;
+/** The kind of a secret diary with the first item on its cover. The other covers count down from here. */
+export const DIARY = -9;
+export const isDiary = (kind: number) => kind <= DIARY && kind > DIARY - KINDS.length;
+/** The item on a diary's cover, and the diary with an item on its cover. */
+export const coverOf = (kind: number) => DIARY - kind;
 
 export interface Piece {
   id: number;
-  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL, GAP, BOUQUET, IVY, DOOR, CAKE or BALLOON. */
+  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL, GAP, BOUQUET, IVY, DOOR, CAKE, BALLOON or one of the diaries. */
   kind: number;
   special: Special;
   /** Set on a firework that has exploded once: how far its second explosion reaches. */
@@ -57,11 +63,11 @@ export interface Piece {
 
 /** What is stopping a piece from being swapped. */
 export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle' | 'dark' | 'clock'> | null =>
-  p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.kind === DOOR ? 'door' : p.kind === CAKE ? 'cake' : p.kind === BALLOON ? 'balloon' : p.gift ? 'gift' : p.layers ? 'lock' : null;
+  p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.kind === DOOR ? 'door' : p.kind === CAKE ? 'cake' : p.kind === BALLOON ? 'balloon' : isDiary(p.kind) ? 'diary' : p.gift ? 'gift' : p.layers ? 'lock' : null;
 export const isBouquet = (p: Piece) => p.kind === BOUQUET;
 export const isGap = (p: Piece) => p.kind === GAP;
-/** Walls, ivy, cakes, balloons and gift boxes never fall, and are hit by matches beside them. Gaps and doors never fall either. */
-export const isFixed = (p: Piece) => p.kind === WALL || p.kind === IVY || p.kind === GAP || p.kind === DOOR || p.kind === CAKE || p.kind === BALLOON || !!p.gift;
+/** Walls, ivy, cakes, balloons and gift boxes never fall, and are hit by matches beside them. Diaries never fall, and open when the right item is cleared beside them. Gaps and doors never fall either. */
+export const isFixed = (p: Piece) => p.kind === WALL || p.kind === IVY || p.kind === GAP || p.kind === DOOR || p.kind === CAKE || p.kind === BALLOON || isDiary(p.kind) || !!p.gift;
 
 export type Grid = (Piece | null)[];
 export type Rng = () => number;
@@ -78,7 +84,7 @@ export interface Clear {
 
 export interface Break {
   type: Obstacle;
-  /** The wall, ivy, door, balloon or quarter of a cake, or the item in the lock or gift box or with the clock. Puddles and dark squares are known by their cell. */
+  /** The wall, ivy, door, balloon, diary or quarter of a cake, or the item in the lock or gift box or with the clock. Puddles and dark squares are known by their cell. */
   id?: number;
   cell: number;
   delay: number;

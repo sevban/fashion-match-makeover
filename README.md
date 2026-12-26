@@ -129,6 +129,12 @@ and any matches they make are cleared once it stops. So it matters which of two 
 they differ. Two special pieces still go off together where they meet, and the Switch power-up never slides. The rules are in
 `src/core/matches.ts`.
 
+## Secret diaries
+
+From level 196, `m`, `n`, `p`, `q`, `r` and `s` in a `layout` are diaries with a rose, coffee, letter, chocolates, teddy bear or ticket
+on the cover. A diary stays put like a wall. It opens when the item on its cover is cleared right beside it, by a match
+or a blast. Hitting the diary itself does nothing, except with the hammer, which opens any of them.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.

@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 import { CAKE_SLICES } from '../core/board';
-import { BALLOON, BOUQUET, CAKE, DOOR, IVY, WALL, KINDS, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
+import { BALLOON, BOUQUET, CAKE, DOOR, IVY, WALL, KINDS, coverOf, isDiary, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
 import { GOLD_EVERY } from '../core/portals';
 import { PUCKERED, RELAXED } from './lips';
 
@@ -156,6 +156,12 @@ const clockArt = (left: number | string) => {
 /** The highest number a clock can show. Bought moves can take it further. */
 const CLOCK_MAX = 40;
 
+/** A shut diary with a strap, and an item on its cover. */
+const diaryArt = (item: string) => `<path d="M14 6h70a10 10 0 0 1 10 10v72a8 8 0 0 1-8 8H14z" fill="#fff6e6" stroke="#3a1a5e" stroke-width="4"/><path d="M24 90h66" stroke="#d9c3a5" stroke-width="4"/>
+  <path d="M14 2h70a10 10 0 0 1 10 10v66a8 8 0 0 1-8 8H16q-4 0-4 5 0 4 4 5-10 0-10-10V12A10 10 0 0 1 14 2z" fill="#7a3fc0" stroke="#3a1a5e" stroke-width="4"/><path d="M8 12a8 8 0 0 1 8-8h4v82h-5q-5 0-7 3z" fill="#5a2a96"/>
+  <circle cx="53" cy="43" r="37" fill="#ffe9f3" stroke="#ffc21f" stroke-width="4"/><g transform="translate(18.500 8.500) scale(.69)">${item}</g>
+  <path d="M86 36h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H86z" fill="#ffc21f" stroke="#3a1a5e" stroke-width="3.500"/>`;
+
 /** A round cake on a plate, seen from above, with some of its slices left. */
 function cakeArt(slices: number): string {
   const at = (r: number, turn: number) => `${(50 + r * Math.sin((turn * 2 * Math.PI) / CAKE_SLICES)).toFixed(1)} ${(50 - r * Math.cos((turn * 2 * Math.PI) / CAKE_SLICES)).toFixed(1)}`;
@@ -253,6 +259,7 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
     cake: cakeArt(CAKE_SLICES),
     balloon: BALLOON_ART,
     clock: clockArt(''),
+    diary: diaryArt(heart(50, 52, 42, 'fill="#ff3d6e"')),
   };
   return wrap(shadowed(alone[type]), px);
 }
@@ -341,7 +348,7 @@ const textures = new Map<string, Texture>();
 const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `${kind}-${special}`);
 
 export const textureFor = ({ kind, special, layers, gift, key: carries }: Pick<Piece, 'kind' | 'special' | 'layers' | 'gift' | 'key'>) =>
-  textures.get(kind === BOUQUET ? 'bouquet' : kind === IVY ? 'ivy' : kind === DOOR ? 'door' : kind === CAKE ? 'nothing' : kind === BALLOON ? 'balloon' : carries ? `${kind}-key` : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
+  textures.get(kind === BOUQUET ? 'bouquet' : kind === IVY ? 'ivy' : kind === DOOR ? 'door' : kind === CAKE ? 'nothing' : kind === BALLOON ? 'balloon' : isDiary(kind) ? `diary-${coverOf(kind)}` : carries ? `${kind}-key` : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
 export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
 export const clockTexture = (left: number) => textures.get(`clock-${Math.min(left, CLOCK_MAX)}`)!;
@@ -402,6 +409,7 @@ export async function loadTextures() {
     // The quarters of a cake show nothing themselves. One picture covers all four.
     ['nothing', wrap('', 8)],
     ...Array.from({ length: CAKE_SLICES }, (_, i): [string, string] => [`cake-${i + 1}`, wrap(cakeArt(i + 1), TEXTURE_PX * 2)]),
+    ...KINDS.map((name, kind): [string, string] => [`diary-${kind}`, wrap(shadowed(diaryArt(ITEMS[name].art)), TEXTURE_PX)]),
     ['balloon', wrap(shadowed(BALLOON_ART), TEXTURE_PX)],
     // Drawn at half the size of a piece.
     ...Array.from({ length: CLOCK_MAX + 1 }, (_, left): [string, string] => [`clock-${left}`, wrap(clockArt(left), TEXTURE_PX / 2)]),

@@ -40,12 +40,13 @@ const COL_WAIT_MS = 34;
 const REFILL_VOLUME = 0.75;
 const HINT_AFTER_MS = 7000;
 const SKIP_AFTER_MS = 500;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933, clock: 0x5fd8e6 };
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933, clock: 0x5fd8e6, diary: 0xb27aff };
 const HELD = {
   wall: 'Match beside a wall to knock it down.',
   ivy: 'Match beside ivy to clear it, or it spreads.',
   door: 'Clear the item that carries a key to open this door.',
   balloon: 'Match beside a balloon to pop it.',
+  diary: 'Clear the item on the cover, beside the diary, to open it.',
   cake: 'Match beside the cake to take a slice.',
   gift: 'Match beside a gift box to unwrap it.',
   lock: 'Match this item where it is to open its lock.',
@@ -412,7 +413,7 @@ export class BoardView {
     return this.tool !== 'switch' && this.board.grid[cell]!.special !== 'none';
   }
 
-  /** Walls, ivy, doors, cakes, balloons, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
+  /** Walls, ivy, doors, cakes, balloons, diaries, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
   private refuse(cell: number): boolean {
     const piece = this.board.grid[cell]!;
     const held = heldBy(piece);
@@ -776,7 +777,7 @@ export class BoardView {
       return;
     }
     const node = this.nodes.get(id!)!;
-    const gone = (type === 'wall' || type === 'ivy' || type === 'door' || type === 'balloon') && !left;
+    const gone = (type === 'wall' || type === 'ivy' || type === 'door' || type === 'balloon' || type === 'diary') && !left;
     if (gone) this.nodes.delete(id!);
     await this.tweens.after(delay);
     this.effects.burst(cell, BREAK_COLORS[type], 10);
