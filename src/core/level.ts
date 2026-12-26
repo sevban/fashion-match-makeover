@@ -1,5 +1,6 @@
 import type { BeltMap } from './belts';
 import { Board, type Layout, type SavedBoard } from './board';
+import type { IceMap } from './matches';
 import type { PortalMap } from './portals';
 import type { Obstacle, Rng, Turn } from './types';
 
@@ -20,6 +21,7 @@ export interface Level {
   layout?: Layout;
   portals?: PortalMap;
   belts?: BeltMap;
+  ice?: IceMap;
   tip?: string;
 }
 
@@ -53,7 +55,7 @@ export class Run {
   done: number[];
 
   constructor(readonly number: number, readonly level: Level, rng: Rng = Math.random, saved?: SavedRun) {
-    this.board = new Board(rng, saved?.board, level.kinds, level.layout, level.portals, level.belts);
+    this.board = new Board(rng, saved?.board, level.kinds, level.layout, level.portals, level.belts, level.ice);
     this.movesLeft = saved?.movesLeft ?? level.moves;
     this.extra = saved?.extra ?? 0;
     this.unlimited = saved?.unlimited ?? false;

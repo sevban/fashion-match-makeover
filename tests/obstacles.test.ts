@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Board } from '../src/core/board';
 import { Run } from '../src/core/level';
 import { LEVELS } from '../src/core/levels';
-import { findMatches, findMoves } from '../src/core/matches';
+import { findMatches } from '../src/core/matches';
 import { seeded } from '../src/core/rng';
 import { BALLOON, CAKE, DOOR, IVY, WALL, COLS, ROWS, cellAt, isFixed, type Special } from '../src/core/types';
 
@@ -150,12 +150,13 @@ describe('levels with obstacles', () => {
       const start = walls();
       const where = new Map(board.grid.map((p, c) => [p!.id, c]));
       while (run.movesLeft > 0) {
-        const moves = findMoves(board.grid);
+        const moves = board.moves();
         const m = moves[Math.floor(rng() * moves.length)];
-        const [ia, ib] = [board.grid[m.a]!.id, board.grid[m.b]!.id];
+        const { path } = board.slide(m.a, m.b);
+        const ids = path.map((cell) => board.grid[cell]!.id);
         const turn = board.swap(m.a, m.b);
         run.take(turn);
-        where.set(ia, m.b).set(ib, m.a);
+        for (const [i, id] of ids.entries()) where.set(id, i ? path[i - 1] : path.at(-1)!);
         for (const step of turn.steps) {
           for (const c of [...step.clears, ...step.delivered]) where.delete(c.id);
           for (const b of step.breaks) if (['wall', 'ivy', 'door', 'balloon'].includes(b.type) && !b.left) where.delete(b.id!);
@@ -174,7 +175,7 @@ describe('levels with obstacles', () => {
         expect(new Set(where.values()).size).toBe(COLS * ROWS);
         for (const [id, cell] of walls()) expect(start.get(id)).toBe(cell);
         expect(findMatches(board.grid)).toEqual([]);
-        expect(findMoves(board.grid).length).toBeGreaterThan(0);
+        expect(board.moves().length).toBeGreaterThan(0);
       }
       const left = {
         puddle: board.puddles.size,
