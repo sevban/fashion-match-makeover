@@ -70,7 +70,7 @@ export class BoardView {
     const tiles = new Graphics().roundRect(-PAD, -PAD, SPAN, SPAN, 34).fill(0x4a1030);
     for (let cell = 0; cell < COLS * ROWS; cell++) {
       const dark = (rowOf(cell) + colOf(cell)) % 2;
-      tiles.roundRect(colOf(cell) * CELL + 2, rowOf(cell) * CELL + 2, CELL - 4, CELL - 4, 18).fill(dark ? 0x6b1c47 : 0x7a2553);
+      tiles.roundRect(colOf(cell) * CELL + 2, rowOf(cell) * CELL + 2, CELL - 4, CELL - 4, 18).fill(dark ? 0x87396f : 0x96457d);
     }
     const mask = new Graphics().roundRect(-PAD / 2, -PAD / 2, COLS * CELL + PAD, ROWS * CELL + PAD, 24).fill(0xffffff);
     this.pieces.mask = mask;
@@ -328,6 +328,8 @@ export class BoardView {
     for (const blast of step.blasts) this.effects.blast(blast);
     if (step.blasts.some((b) => b.reach > 0 || b.type === 'all')) this.shake(step.blasts.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8);
 
+    // These leave the board as the flying piece, so they don't pop.
+    const flown = new Set(step.blasts.flatMap((b) => (b.type === 'wings' ? [b.cell] : [])));
     const swell = step.primed.map(({ id, delay }) => {
       const node = this.nodes.get(id)!;
       return this.tweens.to(260, (t) => {
@@ -341,6 +343,7 @@ export class BoardView {
         const node = this.nodes.get(c.id)!;
         this.nodes.delete(c.id);
         const { sprite } = node;
+        if (flown.has(c.cell)) return this.tweens.after(c.delay).then(() => sprite.destroy());
         const [x, y] = [centerX(c.cell), centerY(c.cell)];
         let popped = false;
         return this.tweens
@@ -445,7 +448,7 @@ export class BoardView {
     const picked = at(this.selected);
     const hinted = this.hint?.map(at) ?? [];
     // Pieces are drawn inside the cell with a small gap round them.
-    const base = (CELL * 0.86) / 100 * (TEXTURE_UNITS / 240);
+    const base = (CELL * 0.9) / 100 * (TEXTURE_UNITS / 240);
     for (const [id, node] of this.nodes) {
       let size = node.scale;
       let turn = 0;
