@@ -8,9 +8,9 @@ import { watchVideo } from './ads';
 import { download, prepare } from './download';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
-import { girlFor, pictureFor, unlockedBy } from './story/story';
-import { albumHtml, endingHtml, meetHtml, photoHtml, swipeHtml } from './story/album';
-import { $, AD_ICON, CLOSE_ICON, DOWN_ICON, DOWNLOAD_ICON, UP_ICON, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
+import { albumHtml, downloadHtml, endingHtml, meetHtml, photoHtml, swipeHtml } from './story/album';
+import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -163,80 +163,73 @@ function openPhotos() {
 }
 
 const viewer = $<HTMLDialogElement>('viewer');
-$('close').innerHTML = CLOSE_ICON;
-$('up').innerHTML = UP_ICON;
-$('down').innerHTML = DOWN_ICON;
-$('close').onclick = () => viewer.close();
 
-/** One picture in a pop-up over the album. Scrolling up or down moves to the one before or the next. */
+/** One picture in a pop-up over the album. Scrolling up or down brings the pop-up of the one before or the next. */
 function openPhoto(level: number) {
   let at = level;
+  let saving = false;
   void prepare();
-  $('photo').innerHTML = swipeHtml(save.stars.length);
-  $('bar').hidden = false;
+  $('photo').innerHTML = swipeHtml(save.stars.length, save.downloads);
   const swipe = $('swipe');
   const slides = [...swipe.children] as HTMLElement[];
-  const button = $<HTMLButtonElement>('download');
   const note = $('note');
-  button.disabled = false;
   note.textContent = '';
-  const show = () => {
-    const free = save.downloads.includes(at);
-    button.innerHTML = `${free ? DOWNLOAD_ICON : AD_ICON}Download`;
-    button.setAttribute('aria-label', free ? 'Download' : 'Download, after a video');
-    // A picture that is only words has nothing to download. The space stays, so nothing jumps during a scroll.
-    button.style.visibility = pictureFor(at) ? '' : 'hidden';
-    $('place').textContent = `${at} of ${slides.length}`;
-    $<HTMLButtonElement>('up').disabled = at === 1;
-    $<HTMLButtonElement>('down').disabled = at === slides.length;
-  };
-  const go = (to: number, behavior: ScrollBehavior) => slides[to - 1]?.scrollIntoView({ block: 'start', behavior });
-  const glide = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
-  $('up').onclick = () => go(at - 1, glide());
-  $('down').onclick = () => go(at + 1, glide());
-  button.onclick = async () => {
-    const wanted = at;
-    button.disabled = true;
+  const go = (to: number, behavior: ScrollBehavior) => slides[to - 1].scrollIntoView({ block: 'center', behavior });
+  const get = async (wanted: number, button: HTMLElement) => {
+    if (saving) return;
+    saving = true;
     note.textContent = '';
     if (!save.downloads.includes(wanted) && (await watchVideo())) {
       save.downloads.push(wanted);
       store(save);
-      show();
+      button.innerHTML = downloadHtml(true);
+      button.removeAttribute('aria-label');
     }
     if (save.downloads.includes(wanted)) {
       note.textContent = 'Saving…';
       const result = await download(pictureFor(wanted)!, `${girlFor(wanted)!.name.toLowerCase()}-${wanted}`);
-      // The player may have closed the photo, or opened another, while it was saving.
+      // The player may have closed the photo while it was saving.
       if (!swipe.isConnected) return;
       note.textContent = result;
     }
-    button.disabled = false;
+    saving = false;
   };
+  /** Puts the picture back in place of a playing ending. */
+  let still = () => {};
   swipe.onscroll = () => {
+    // Drawing the animation can slow a swipe down so much that it snaps back.
+    still();
     const step = slides.length > 1 ? slides[1].offsetTop - slides[0].offsetTop : 0;
     if (!step) return;
     const now = Math.min(slides.length, Math.round(swipe.scrollTop / step) + 1);
     if (now === at) return;
     at = now;
-    viewer.classList.remove('fresh');
-    if (!button.disabled) note.textContent = '';
-    show();
+    viewer.className = '';
+    if (!saving) note.textContent = '';
   };
   swipe.onclick = (e) => {
-    const ending = Number(clicked(e, 'ending'));
-    if (!ending) return;
-    at = ending;
-    note.textContent = '';
-    $('bar').hidden = true;
-    $('photo').innerHTML = endingHtml(ending);
+    const slide = (e.target as HTMLElement).closest('li');
+    const action = clicked(e, 'do');
+    // Outside the pop-up is the album, so a tap there goes back to it.
+    if (!slide || action === 'close') return viewer.close();
+    const tapped = Number(slide.dataset.level);
+    if (tapped !== at) go(tapped, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+    else if (action === 'download') void get(tapped, slide.querySelector('[data-do=download]')!);
+    else if (action === 'ending') {
+      const image = slide.querySelector('img')!;
+      image.src = endingFor(tapped)!;
+      still = () => {
+        image.src = pictureFor(tapped)!;
+        still = () => {};
+      };
+    }
   };
   viewer.onclose = () => {
     $('photo').innerHTML = '';
     $('album').querySelector(`[data-photo="${at}"]`)?.scrollIntoView({ block: 'nearest' });
   };
-  // Until the first scroll, the arrow down moves to show that there is more.
-  viewer.className = 'fresh';
-  show();
+  // Until the first scroll, the pop-up nudges up once to show that there is more below.
+  viewer.className = level < slides.length ? 'fresh' : '';
   viewer.showModal();
   go(level, 'instant');
   // Turning the phone changes the height of every picture.

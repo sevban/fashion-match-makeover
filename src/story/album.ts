@@ -1,4 +1,5 @@
 import { CHAPTER } from '../core/shop';
+import { AD_ICON, CLOSE_ICON, DOWNLOAD_ICON } from '../ui';
 import type { Girl } from './girls';
 import { GIRLS } from './girls';
 import { SCENES } from './scenes';
@@ -31,11 +32,21 @@ function thumbnail(level: number): string {
   return picture ? `<img src="${picture}" alt="">` : `<b>${level}</b>`;
 }
 
-/** Every picture so far at full size, one above the other to scroll through. The last one of a chapter can play its ending. */
-export function swipeHtml(beaten: number): string {
+/** What the download button says. The ad icon means a video plays first. */
+export const downloadHtml = (free: boolean) => `${free ? DOWNLOAD_ICON : AD_ICON}Download`;
+
+/** Every picture so far at full size, each a pop-up of its own, one above the other to scroll through. `free` are the ones that can be downloaded. */
+export function swipeHtml(beaten: number, free: number[] = []): string {
+  const two = (n: number) => String(n).padStart(2, '0');
   const slides = Array.from({ length: beaten }, (_, i) => {
-    const ending = endingFor(i + 1) ? `<button type="button" data-ending="${i + 1}">Play the ending</button>` : '';
-    return `<li>${photoHtml(i + 1)}${ending}</li>`;
+    const level = i + 1;
+    const picture = pictureFor(level);
+    const name = girlFor(level)!.name;
+    const ending = endingFor(level) ? '<button type="button" data-do="ending">Play ending</button>' : '';
+    const download = picture ? `<button type="button" data-do="download"${free.includes(level) ? '' : ' aria-label="Download, after a video"'}>${downloadHtml(free.includes(level))}</button>` : '';
+    return `<li data-level="${level}">${picture ? `<img src="${picture}" alt="">` : ''}<p>${sceneFor(level)!.text}</p>
+      <div><b aria-label="${name}, photo ${(i % CHAPTER) + 1} of ${CHAPTER}">${two((i % CHAPTER) + 1)}/${CHAPTER}</b>${ending}${download}</div>
+      <button type="button" data-do="close" aria-label="Close">${CLOSE_ICON}</button></li>`;
   });
   return `<ul id="swipe" tabindex="0" aria-label="Photos, scroll for more">${slides.join('')}</ul>`;
 }
