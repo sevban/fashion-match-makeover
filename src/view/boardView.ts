@@ -18,9 +18,9 @@ const PUDDLE_SCALE = ((CELL - 4) / 100) * (TEXTURE_UNITS / 240);
 /** Squares move less than the pieces on them. */
 const TILE_GIVE = 0.4;
 const HINT_AFTER_MS = 7000;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, cloud: 0xdceaff, gift: 0xff5fae };
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae };
 const HELD = {
-  cloud: 'Match beside a cloud to clear it.',
+  wall: 'Match beside a wall to knock it down.',
   gift: 'Match beside a gift box to unwrap it.',
   lock: 'Match this item where it is to open its lock.',
 };
@@ -285,7 +285,7 @@ export class BoardView {
     return this.tool !== 'switch' && this.board.grid[cell]!.special !== 'none';
   }
 
-  /** Clouds, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
+  /** Walls, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
   private refuse(cell: number): boolean {
     const piece = this.board.grid[cell]!;
     const held = heldBy(piece);
@@ -485,18 +485,18 @@ export class BoardView {
       return;
     }
     const node = this.nodes.get(id!)!;
-    const gone = type === 'cloud' && !left;
+    const gone = type === 'wall' && !left;
     if (gone) this.nodes.delete(id!);
     await this.tweens.after(delay);
     this.effects.burst(cell, BREAK_COLORS[type], 10);
     if (!gone) this.dress(node, { ...node.piece, layers: left, gift: type === 'gift' && left > 0 });
     // Out of its box, the item falls with the rest.
     if (type === 'gift' && !left) this.pieces.addChild(node.sprite);
-    // A cloud blows away, and anything that is still there jolts.
+    // A wall crumbles, and anything that is still there jolts.
     await this.tweens.to(240, (t) => {
       if (gone) {
         node.sprite.alpha = 1 - t;
-        node.sprite.scale.set(PIECE_SCALE * (1 + 0.5 * t));
+        node.sprite.scale.set(PIECE_SCALE * (1 - 0.5 * t));
       } else node.scale = 1 + 0.18 * Math.sin(t * Math.PI);
     });
     if (gone) node.sprite.destroy();
