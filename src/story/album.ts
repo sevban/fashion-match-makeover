@@ -44,7 +44,7 @@ export function swipeHtml(chapter: number, beaten: number, free: number[] = []):
     const ending = endingFor(level) ? '<button type="button" data-do="ending">Play ending</button>' : '';
     const download = picture ? `<button type="button" data-do="download"${free.includes(level) ? '' : ' aria-label="Download, after a video"'}>${downloadHtml(free.includes(level))}</button>` : '';
     const more = i < levels.length - 1 ? `<button type="button" data-do="next" aria-label="Next photo">${MORE_ICON}</button>` : '';
-    return `<li data-level="${level}"><article${picture ? '' : ' class="words"'}>${picture ? `<img src="${picture}" alt="">` : ''}<p>${sceneFor(level)!.text}</p>
+    return `<li data-level="${level}"><article${picture ? '' : ' class="words"'}>${picture ? `<img src="${picture}" alt="">` : ''}${ending}<p>${sceneFor(level)!.text}</p>
       <div><b aria-label="${name}, photo ${i + 1} of ${CHAPTER}">${two(i + 1)}/${CHAPTER}</b>${ending}${download}</div>
       <button type="button" data-do="close" aria-label="Close">${CLOSE_ICON}</button></article>${more}</li>`;
   });

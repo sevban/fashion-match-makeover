@@ -47,10 +47,43 @@ view.sounds.muted = save.muted;
 
 let messageTimer = 0;
 function say(text: string) {
-  $('message').textContent = text;
+  tell(text);
   clearTimeout(messageTimer);
-  if (!aiming) messageTimer = window.setTimeout(() => ($('message').textContent = run?.level.tip ?? TIP), 4000);
+  if (!aiming) messageTimer = window.setTimeout(() => tell(run?.level.tip ?? TIP), 4000);
 }
+
+/** The line under the board has a fixed height, so a long message can't change the size of the board. */
+function tell(text: string) {
+  $('tip').textContent = text;
+  shrink('tip');
+}
+
+/** Makes text smaller until it fits the box around it, for phones set to larger text. */
+function shrink(id: string) {
+  const text = $(id);
+  const box = text.parentElement!;
+  for (let size = 100; size >= 40; size -= 5) {
+    text.style.fontSize = `${size}%`;
+    if (box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth) return;
+  }
+}
+
+const BESIDE = matchMedia('(min-width: 900px) and (min-height: 480px), (min-width: 560px) and (max-height: 479px)');
+/**
+ * Picks the layout of a level: the compact one if the usual one leaves no room for a board as wide as the screen.
+ * It runs only when a level opens or the screen changes, so the board keeps its size while you play.
+ */
+function arrange() {
+  shrink('title');
+  if (document.body.dataset.screen !== 'game') return;
+  document.body.classList.remove('compact');
+  const stage = $('stage');
+  const main = stage.parentElement!;
+  if (!BESIDE.matches && (stage.clientHeight < stage.clientWidth || main.scrollHeight > main.clientHeight)) document.body.classList.add('compact');
+  shrink('tip');
+}
+window.addEventListener('resize', arrange);
+void document.fonts.ready.then(arrange);
 
 function showMoves() {
   $('moves').innerHTML = run!.unlimited ? '<span aria-label="Unlimited">∞</span>' : String(run!.movesLeft);
@@ -83,12 +116,13 @@ function showMap() {
 function showGame() {
   document.body.dataset.screen = 'game';
   $('level').textContent = `Level ${run!.number}`;
-  $('message').textContent = run!.level.tip ?? TIP;
+  tell(run!.level.tip ?? TIP);
   shown = run!.done.slice();
   aiming = null;
   showTray();
   showMoves();
   showGoals();
+  arrange();
   return view.show(run!.board);
 }
 
@@ -116,9 +150,33 @@ function ask(html: string, action: string, then: () => void, no: { label: string
   };
   dialog.className = '';
   dialog.showModal();
+  fitPhoto();
   $('dialog-body').scrollTop = 0;
   $('dialog-yes').focus({ preventScroll: true });
 }
+
+const SMALLEST_PHOTO = 96;
+/** Makes the photo in a dialog as small as it must be for the words under it to show. Phones set to larger text need this most. */
+function fitPhoto() {
+  const body = $('dialog-body');
+  const image = body.querySelector<HTMLElement>('.photo img');
+  dialog.classList.remove('tight');
+  if (!image || !dialog.open) return;
+  const fit = () => {
+    image.style.maxHeight = '';
+    const over = body.scrollHeight - body.clientHeight;
+    const height = image.offsetHeight;
+    if (over > 0) image.style.maxHeight = `${Math.max(SMALLEST_PHOTO, height - over)}px`;
+    return over / height;
+  };
+  // A photo that would lose a lot gets some room back from the title and the spaces.
+  if (fit() > 0.15) {
+    dialog.classList.add('tight');
+    fit();
+  }
+}
+// The size changes when the picture has loaded, and when the phone is turned.
+new ResizeObserver(fitPhoto).observe($('dialog-body'));
 
 function offer(number: number) {
   const picked: Boost[] = [];
@@ -264,7 +322,7 @@ function openPhoto(level: number) {
   };
   viewer.onclose = () => {
     $('photo').innerHTML = '';
-    $('album').querySelector(`[data-photo="${at}"]`)?.scrollIntoView({ block: 'nearest' });
+    document.querySelector(`#album [data-photo="${at}"]`)?.scrollIntoView({ block: 'nearest' });
   };
   // Until the first scroll, the pop-up moves up a little once to show that there is more below.
   viewer.className = slides[level - first + 1] ? 'fresh' : '';
