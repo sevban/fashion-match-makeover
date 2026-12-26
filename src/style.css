@@ -157,10 +157,12 @@ body:not([data-screen=loading]) #loading { display: none; }
 /* A tap on a place is a tap on its level. One that is locked must not catch taps meant for another. */
 #streets :is(.next, .beaten) img { pointer-events: auto; }
 #streets img:not([src]) { visibility: hidden; }
-#streets b { position: absolute; z-index: 5001; left: 8px; top: 8px; display: grid; place-items: center; width: 50px; height: 50px; border: 4px solid #fff; border-radius: 50%; background: linear-gradient(#ff5a8a, var(--red)); box-shadow: var(--lift); font: 400 20px/1 Shrikhand, Georgia, serif; }
-#streets .locked b { border-width: 3px; background: #ffe3f0; color: #8d2560; }
-#streets .next b { left: 0; top: 0; width: 66px; height: 66px; background: linear-gradient(#ffe68a, #ffc72e); color: var(--wine); font-size: 26px; }
-#streets .last b { border-color: var(--gold); }
+/* The numbers are polished metal domes, painted in src/city/domes.ts. */
+#streets b { position: absolute; z-index: 5001; left: 5px; top: 5px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--beaten) 0 0 / 100% 100%; box-shadow: 0 3px 7px rgb(74 16 48 / .45); font: 400 20px/1 Shrikhand, Georgia, serif; text-shadow: 0 1.5px rgb(60 0 50 / .8); }
+#streets .last b { background-image: var(--beaten-last); }
+#streets .locked b { background-image: var(--locked); color: #5d2560; text-shadow: 0 1px #fff; }
+#streets .locked.last b { background-image: var(--locked-last); }
+#streets .next b { left: -2px; top: -2px; width: 70px; height: 70px; background-image: var(--next); color: var(--wine); font-size: 26px; text-shadow: 0 1px rgb(255 246 196 / .8); }
 /* The name of the place hangs under the number, and under the stars once there are any. */
 #streets span:not(.stars) { position: absolute; z-index: 5000; left: 50%; top: 56px; translate: -50%; height: 22px; padding: 0 10px; border-radius: 11px; background: #fff; color: var(--wine); font: 700 12.5px/22px 'Outfit Variable', system-ui, sans-serif; box-shadow: var(--lift); }
 #streets .next span:not(.stars) { top: 62px; }
@@ -169,7 +171,7 @@ body:not([data-screen=loading]) #loading { display: none; }
 #streets button:focus-visible { outline: none; }
 #streets button:focus-visible b { outline: 3px solid var(--wine); outline-offset: 3px; }
 /* A ring that calls the player to the next place. */
-#streets .next b::before { content: ''; position: absolute; inset: -4px; z-index: -1; border-radius: 50%; border: 4px solid #ffc72e; }
+#streets .next b::before { content: ''; position: absolute; inset: -3px; z-index: -1; border-radius: 50%; border: 4px solid #ffc72e; }
 @media (prefers-reduced-motion: no-preference) {
   #streets .next b::before { animation: call 1.8s ease-out infinite; }
   @keyframes call { from { opacity: 1; transform: none; } 80%, to { opacity: 0; transform: scale(1.7); } }
