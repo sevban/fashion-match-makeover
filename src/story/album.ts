@@ -2,7 +2,7 @@ import { CHAPTER } from '../core/shop';
 import type { Girl } from './girls';
 import { GIRLS } from './girls';
 import { SCENES } from './scenes';
-import { pictureFor, portrait, sceneFor } from './story';
+import { endingFor, girlFor, pictureFor, portrait, sceneFor } from './story';
 
 /** What a level ends with: its picture and caption, or the caption alone while there is no picture. */
 export function photoHtml(level: number): string {
@@ -10,6 +10,13 @@ export function photoHtml(level: number): string {
   const text = sceneFor(level)?.text ?? '';
   if (!text) return '';
   return `<figure class="photo${picture ? '' : ' words'}">${picture ? `<img src="${picture}" alt="">` : ''}<figcaption>${text}</figcaption></figure>`;
+}
+
+/** The animation that ends a girl's story, or nothing if this level has none. With reduced motion it is the level's picture. */
+export function endingHtml(level: number): string {
+  const ending = endingFor(level);
+  if (!ending) return '';
+  return `<h2>You and ${girlFor(level)!.name}</h2><figure class="photo ending"><picture><source media="(prefers-reduced-motion: reduce)" srcset="${pictureFor(level)}"><img src="${ending}" alt=""></picture></figure>`;
 }
 
 /** The next girl, once the last level of a chapter is beaten. `soon` means her levels aren't in the game yet. */

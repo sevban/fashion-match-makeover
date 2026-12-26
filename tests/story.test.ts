@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTER } from '../src/core/shop';
-import { albumHtml, photoHtml } from '../src/story/album';
+import { albumHtml, endingHtml, photoHtml } from '../src/story/album';
 import { GIRLS } from '../src/story/girls';
 import { SCENES } from '../src/story/scenes';
 import { girlFor, pictureFor, sceneFor, unlockedBy } from '../src/story/story';
@@ -30,6 +30,10 @@ describe('the story', () => {
     expect(photoHtml(31)).not.toContain('<img');
     expect(albumHtml(31)).not.toContain('null');
     expect(photoHtml(301)).toBe('');
+  });
+  it("ends Mia's story with an animation after level 15, and no other level", () => {
+    expect(endingHtml(15)).toContain('You and Mia');
+    expect([1, 14, 16, 30].map(endingHtml)).toEqual(['', '', '', '']);
   });
   it('unlocks the next girl after every 15th level, and nobody after the last', () => {
     expect([girlFor(1), girlFor(15), girlFor(16)]).toEqual([GIRLS[0], GIRLS[0], GIRLS[1]]);

@@ -19,6 +19,12 @@ export const unlockedBy = (level: number): Girl | undefined => (level % CHAPTER 
 /** Finished art: `pictures/7.webp` takes the place of the drawing after level 7. */
 const FINAL = import.meta.glob<string>('./pictures/*.{webp,jpg,png,svg}', { eager: true, query: '?url', import: 'default' });
 
+/** The animation that ends a girl's story, named by chapter: `endings/1.webp` plays after level 15. */
+const ENDINGS = import.meta.glob<string>('./endings/*.webp', { eager: true, query: '?url', import: 'default' });
+
+/** The address of the animation after the last level of a chapter, or null if there is none. */
+export const endingFor = (level: number): string | null => (level % CHAPTER === 0 && ENDINGS[`./endings/${chapterOf(level)}.webp`]) || null;
+
 const cache = new Map<string, string>();
 /** Each picture is an image of its own, so the ids inside one can't clash with another's. */
 function drawn(key: string, body: () => string): string {
