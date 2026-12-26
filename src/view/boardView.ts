@@ -8,8 +8,8 @@ import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { CELL, centerX, centerY } from './grid';
 import { along } from './route';
 import { isOver, shove, wavesOf, type Wave } from './shockwave';
-import { SMACK_MS, Sounds, blastCues, makesSpecial } from './sound';
-import { Tweens, backOut, easeInOut, fall } from './tween';
+import { SMACK_MS, Sounds, blastCues, makesSpecial, patter } from './sound';
+import { LANDED, Tweens, backOut, easeInOut, fall } from './tween';
 
 const PAD = 14;
 const SPAN = COLS * CELL + PAD * 2;
@@ -30,6 +30,13 @@ const TILE_GIVE = 0.4;
 const HOLE_COLOR = 0xff9fbf;
 /** How much of the tray shows between a gap and the squares beside it. */
 const GAP_RIM = 8;
+/** How long a piece of a new board takes to fall and settle. */
+const DROP_MS = 782;
+/** How much later each row, from the bottom, and each column, from the left, starts to fall. */
+const ROW_WAIT_MS = 60;
+const COL_WAIT_MS = 34;
+/** Refills come after every match, so they land more quietly than a new board. */
+const REFILL_VOLUME = 0.75;
 const HINT_AFTER_MS = 7000;
 const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933, clock: 0x5fd8e6 };
 const HELD = {
@@ -214,19 +221,21 @@ export class BoardView {
         if (part !== 'glow') this.golden.set(cell, sprite);
       }
     }
-    await Promise.all(
-      board.grid.map((piece, cell) => {
-        if (isGap(piece!)) return;
-        const node = this.add(piece!, cell);
-        if (this.motion.matches || isFixed(piece!)) return;
-        const y = centerY(cell);
-        node.sprite.y = y - ROWS * CELL - 80;
-        return this.tweens.to(480, (t) => (node.sprite.y = y - (ROWS * CELL + 80) * (1 - t)), {
-          ease: fall,
-          wait: (ROWS - rowOf(cell)) * 35 + colOf(cell) * 22,
-        });
-      }),
-    );
+    const landings: number[] = [];
+    const drops = board.grid.map((piece, cell) => {
+      if (isGap(piece!)) return;
+      const node = this.add(piece!, cell);
+      if (this.motion.matches || isFixed(piece!)) return;
+      const y = centerY(cell);
+      node.sprite.y = y - ROWS * CELL - 80;
+      const wait = (ROWS - rowOf(cell)) * ROW_WAIT_MS + colOf(cell) * COL_WAIT_MS;
+      landings.push(wait + DROP_MS * LANDED);
+      return this.tweens.to(DROP_MS, (t) => (node.sprite.y = y - (ROWS * CELL + 80) * (1 - t)), { ease: fall, wait });
+    });
+    // Timed with the pieces' own clock, so the sounds stay with them even when a frame is slow.
+    if (landings.length) void this.tweens.after(Math.min(...landings) - DROP_MS * LANDED).then(() => this.sounds.fall(DROP_MS * LANDED));
+    for (const [i, at] of patter(landings).entries()) void this.tweens.after(at).then(() => this.sounds.land(i));
+    await Promise.all(drops);
     this.free();
   }
 
@@ -592,10 +601,11 @@ export class BoardView {
       );
     }
 
+    const dropMs = (cells: number) => 150 + 95 * Math.sqrt(cells) + cells * 14;
     const drop = (node: Node, to: number, cells: number) => {
       const route = this.board.routes.find((r) => r.includes(to))!;
       const start = route.indexOf(to) - cells;
-      return this.tweens.to(150 + 95 * Math.sqrt(cells) + cells * 14, (t) => {
+      return this.tweens.to(dropMs(cells), (t) => {
         const { x, y, scale } = along(route, start + cells * t);
         node.sprite.position.set(x, y);
         node.scale = scale;
@@ -613,6 +623,7 @@ export class BoardView {
       this.sounds.portal();
       for (const [pair, { to }] of this.board.portals.entries()) this.effects.burst(to, PORTAL_COLORS[pair], 5);
     }
+    for (const [i, at] of patter(step.spawns.map((s) => dropMs(s.drop) * LANDED)).entries()) void this.tweens.after(at).then(() => this.sounds.land(i, REFILL_VOLUME));
     await Promise.all([
       ...step.falls.map((f) => drop(this.nodes.get(f.id)!, f.to, fallen(f.from, f.to))),
       ...step.spawns.map((s) => drop(this.add(s.piece, s.to), s.to, s.drop)),

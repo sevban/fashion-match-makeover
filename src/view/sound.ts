@@ -1,20 +1,27 @@
 import { FLY_MS } from '../core/board';
 import type { Blast, Step } from '../core/types';
 
-export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal';
+export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'fall' | 'land';
 
 /** A sound to play `at` milliseconds from now. */
 export interface Cue {
   sound: SoundName;
   at: number;
-  /** How many items a disco ball hits, how far into a cascade a match comes, or how big a combo is. */
+  /**
+   * How many items a disco ball hits, how far into a cascade a match comes, how big a combo is, how many milliseconds a
+   * fall takes, or how many notes up a landing is.
+   */
   size: number;
+  /** For a landing: 1 is full volume. */
+  volume?: number;
 }
 
 /** The same sound twice within this time is only louder, not richer, so the second one is left out. */
 const GAP_MS = 70;
 /** A sound held up this long, waiting for the browser to allow audio, would no longer fit the picture. */
 const LATE_MS = 200;
+/** Pieces landing closer together than this share one tap, so a full board sounds like a patter and not a buzz. */
+const PATTER_MS = 55;
 const VOLUME = 1;
 /** How far into the kiss sound the lips smack. */
 export const SMACK_MS = 180;
@@ -36,6 +43,13 @@ export function blastCues(blasts: Blast[]): Cue[] {
 
 /** Whether the step gives the player a new special piece. A firework delivered by wings is already going off. */
 export const makesSpecial = (step: Step) => step.created.some(({ piece }) => !piece.primed);
+
+/** When to tap for pieces that land at these times. */
+export function patter(landings: number[]): number[] {
+  const taps: number[] = [];
+  for (const at of [...landings].sort((a, b) => a - b)) if (at - (taps.at(-1) ?? -Infinity) >= PATTER_MS) taps.push(at);
+  return taps;
+}
 
 /** Plays the sounds. They are made with Web Audio as they are needed, so there are no files to load. */
 export class Sounds {
@@ -76,6 +90,16 @@ export class Sounds {
   /** A fanfare for a big turn, from level 0 to 3. */
   combo(level: number) {
     this.play([{ sound: 'combo', at: 0, size: Math.min(level, 3) }]);
+  }
+
+  /** A new board starts to fall. */
+  fall(ms: number) {
+    this.play([{ sound: 'fall', at: 0, size: ms }]);
+  }
+
+  /** Pieces land, a number of notes above the lowest tap. */
+  land(note: number, volume = 1) {
+    this.play([{ sound: 'land', at: 0, size: note, volume }]);
   }
 
   /** Items going through portals. */
@@ -123,8 +147,8 @@ export class Synth {
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
   }
 
-  play({ sound, at, size }: Cue) {
-    this[sound](this.ctx.currentTime + at / 1000, size);
+  play({ sound, at, size, volume = 1 }: Cue) {
+    this[sound](this.ctx.currentTime + at / 1000, size, volume);
   }
 
   /** A quick rising chime. */
@@ -153,6 +177,19 @@ export class Synth {
     }
     this.tone(t, 'sine', { at: end, length: 0.3, gain: 0.35, from: 196, to: 98 });
     for (let i = 0; i < level * 4; i++) this.bell(t, end + 0.08 + i * 0.05, note(1047, (i * 3) % 8), 0.07, 0.2);
+  }
+
+  /** Air rushing past, up to the first landing. */
+  private fall(t: number, ms: number) {
+    const length = ms / 1000;
+    this.noise(t, 'bandpass', 1.2, { length, gain: 0.5, from: 1700, to: 380, attack: length * 0.6 });
+  }
+
+  /** A wooden tap with a little weight under it. */
+  private land(t: number, up: number, volume: number) {
+    this.tone(t, 'triangle', { length: 0.17, gain: 0.36 * volume, from: note(330, up), attack: 0.002 });
+    this.tone(t, 'sine', { length: 0.07, gain: 0.5 * volume, from: 190, to: 85, attack: 0.002 });
+    this.noise(t, 'bandpass', 2, { length: 0.025, gain: 0.5 * volume, from: 2200, attack: 0.001 });
   }
 
   /** A soft swirl that dips and comes back up. */
