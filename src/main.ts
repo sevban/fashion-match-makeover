@@ -3,7 +3,7 @@ import '@fontsource-variable/outfit/wght.css';
 import './style.css';
 import { Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
-import { EXTRA_MOVES, CHAPTER, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
+import { EXTRA_MOVES, CHAPTER, SHOP, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
 import { shut } from './closing';
 import { drop, part } from './curtain';
@@ -13,7 +13,7 @@ import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
 import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
-import { $, BACK_ICON, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { $, BACK_ICON, VERBS, boostsHtml, buyHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -232,15 +232,10 @@ function fitStory() {
   const fits = (e: Element) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1;
   for (const part of dialog.querySelectorAll<HTMLElement>('.scene p, .sheet')) {
     // The caption that stands in for a picture is cut off by the box around it.
-    const boosts = [...part.querySelectorAll('.boosts button')];
-    const boxes = part.matches('p') ? [part.parentElement!] : [part, ...boosts];
-    part.style.zoom = '';
-    part.classList.remove('plain');
-    // The names of the boosts matter more than their icons.
-    part.classList.toggle('plain', !boosts.every(fits));
+    const box = part.matches('p') ? part.parentElement! : part;
     for (let size = 100; size >= 50; size -= 5) {
       part.style.zoom = `${size}%`;
-      if (boxes.every(fits)) break;
+      if (fits(box)) break;
     }
   }
 }
@@ -273,19 +268,49 @@ function offer(number: number, story = true) {
   );
   const show = () => {
     $('boosts').innerHTML = boostsHtml(wallet, picked);
-    const cost = boostCost(wallet, picked);
-    $('dialog-yes').textContent = cost ? `Play for ${cost} gold` : 'Play';
   };
   show();
   fitStory();
-  $('boosts').onclick = (e) => {
+  $('boosts').onclick = async (e) => {
     const id = clicked(e, 'boost') as Boost | undefined;
     if (!id) return;
     if (picked.includes(id)) picked.splice(picked.indexOf(id), 1);
-    else picked.push(id);
+    // One bought here is for this level.
+    else if (wallet.items[id] || (await offerToBuy(id))) picked.push(id);
     show();
     $('boosts').querySelector<HTMLElement>(`[data-boost=${id}]`)!.focus();
   };
+}
+
+const till = $<HTMLDialogElement>('buy');
+till.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  $('buy-no').click();
+});
+
+/** A pop-up over the open dialog that sells one item. True if the player bought it. */
+function offerToBuy(id: ItemId): Promise<boolean> {
+  const { price } = SHOP[id];
+  const short = wallet.gold < price;
+  $('buy-body').innerHTML = buyHtml(wallet, id);
+  $('buy-yes').textContent = short ? 'OK' : `Buy for ${price} gold`;
+  $('buy-no').hidden = short;
+  till.showModal();
+  $('buy-yes').focus({ preventScroll: true });
+  return new Promise((done) => {
+    const close = (pays: boolean) => async () => {
+      if (!(await shut(till))) return;
+      const bought = pays && buy(wallet, id);
+      if (bought) {
+        store(save);
+        // The map is behind the dialog.
+        showGold();
+      }
+      done(bought);
+    };
+    $('buy-yes').onclick = close(!short);
+    $('buy-no').onclick = close(false);
+  });
 }
 
 /** The value of data-`name` on the button that was clicked. */
@@ -482,13 +507,12 @@ async function choosePower(id: PowerUp) {
   const owned = wallet.items[id] > 0;
   if (owned && (id === 'kiss' || id === 'switch')) return use();
   const { name, about, price } = SHOP[id];
-  const short = price - wallet.gold;
   const html = `<i class="big">${itemSvg(id)}</i><h2>${name}</h2><p>${about}</p>`;
   const stay = { label: 'Not now', then: () => {} };
   if (owned) ask(`${html}<p>You have ${wallet.items[id]}.</p>`, 'Use it', use, stay);
-  else if (short > 0) ask(`${html}<p>It costs ${goldHtml(price)} and you have ${goldHtml(wallet.gold)}. Beat levels to earn more.</p>`, 'Keep playing', stay.then, { ...stay, label: 'Keep playing' });
+  else if (wallet.gold < price) ask(buyHtml(wallet, id), 'Keep playing', stay.then, { ...stay, label: 'Keep playing' });
   else {
-    ask(`${html}<p>You have ${goldHtml(wallet.gold)}</p>`, `Buy for ${price} gold`, () => {
+    ask(buyHtml(wallet, id), `Buy for ${price} gold`, () => {
       buy(wallet, id);
       store(save);
       showTray();

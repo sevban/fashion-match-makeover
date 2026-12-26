@@ -121,20 +121,20 @@ body:has(#dialog[open]:not(.full, [data-closing=away]))::after { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open]:not(.full, .video, #viewer) { animation: pop .5s cubic-bezier(.2, 1.5, .4, 1) backwards; }
   #viewer[open] > #photo { animation: pop .5s cubic-bezier(.2, 1.5, .4, 1) backwards; }
-  #viewer[open]::backdrop { animation: dim .3s ease-out backwards; transition: opacity .18s; }
-  #viewer[data-closing]::backdrop { opacity: 0; }
+  :is(#viewer, #buy)[open]::backdrop { animation: dim .3s ease-out backwards; transition: opacity .18s; }
+  :is(#viewer, #buy)[data-closing]::backdrop { opacity: 0; }
   body::after { transition: opacity .18s; }
   @keyframes pop { from { opacity: 0; transform: translateY(90px) scale(.7); } 45% { opacity: 1; } }
   @keyframes dim { from { opacity: 0; } }
 }
-#dialog-body { display: grid; min-height: 0; overflow-y: auto; gap: 12px; margin-bottom: 20px; font-size: 17px; }
-#dialog-body h2 { font: 400 32px/1.1 Shrikhand, Georgia, serif; }
+:is(#dialog-body, #buy-body) { display: grid; min-height: 0; overflow-y: auto; gap: 12px; margin-bottom: 20px; font-size: 17px; }
+:is(#dialog-body, #buy-body) h2 { font: 400 32px/1.1 Shrikhand, Georgia, serif; }
 dialog .goals svg { width: 64px; height: 64px; }
 dialog .goals li { font-size: 22px; }
 dialog .stars i { width: 60px; height: 60px; }
-dialog > button { flex: none; width: 100%; }
-#dialog-yes { min-height: 54px; background: var(--red); font-size: 20px; }
-#dialog-no { background: none; color: var(--wine); margin-top: 6px; }
+dialog > button { flex: none; width: 100%; white-space: normal; }
+:is(#dialog-yes, #buy-yes) { min-height: 54px; background: var(--red); font-size: 20px; }
+:is(#dialog-no, #buy-no) { background: none; color: var(--wine); margin-top: 6px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .gold { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; font-variant-numeric: tabular-nums; }
 .gold b { font-weight: 800; }
@@ -144,9 +144,13 @@ dialog > button { flex: none; width: 100%; }
 #purse { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 10px; font-size: 22px; }
 
 #tray { display: grid; grid-template-columns: repeat(5, minmax(0, 64px)); justify-content: center; gap: 8px; padding-top: 8px; }
-#tray button { position: relative; height: 54px; padding: 0; background: var(--cream); border-radius: 14px; box-shadow: 0 3px 0 #c9557f; }
-#tray i svg { display: block; width: 46px; height: 46px; margin: auto; }
-#tray [aria-pressed=true] { background: var(--gold); outline: 3px solid var(--wine); }
+/* The boosts to start a level with look like the power-ups to use in one. */
+.starters { display: flex; justify-content: center; gap: 14px; margin-top: 8px; padding-bottom: 5px; }
+#boosts .starters button:not([aria-pressed=true]) { background: #fff; box-shadow: 0 0 0 2px #f3c3a5, 0 5px 0 #f3c3a5; }
+.starters button { width: 64px; }
+:is(#tray, .starters) button { position: relative; height: 54px; padding: 0; background: var(--cream); border-radius: 14px; box-shadow: 0 3px 0 #c9557f; }
+:is(#tray, .starters) i svg { display: block; width: 46px; height: 46px; margin: auto; }
+:is(#tray, .starters) [aria-pressed=true] { background: var(--gold); outline: 3px solid var(--wine); }
 .count { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--wine); color: #fff; font-size: 14px; font-weight: 800; line-height: 22px; }
 .count.none { background: #0b6b3a; }
 
@@ -366,12 +370,6 @@ dialog.story { padding: 0; background: var(--cream); overflow: hidden; }
 .story .goals svg { width: 44px; height: 44px; }
 .story .goals li { font-size: 18px; }
 .story .tip { font-size: 15px; line-height: 1.25; }
-.story .boosts { margin-top: 5px; }
-.story .boosts button { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-content: center; gap: 1px 5px; padding: 4px 6px; border-width: 2px; font-size: 13px; line-height: 1.1; text-align: left; }
-.story .boosts i { grid-row: 1 / 3; align-self: center; }
-.plain .boosts button { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
-.plain .boosts i { display: none; }
-.story .boosts i svg { width: 32px; height: 32px; }
 .story #dialog-body h3 { font-size: 14px; }
 .story > button { width: calc(100% - 32px); }
 .story > #dialog-yes { position: relative; margin-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
