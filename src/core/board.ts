@@ -1,5 +1,5 @@
 import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
-import { readPortals, routesThrough, type Portal, type PortalMap } from './portals';
+import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
 import {
   GAP, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isFixed, isGap, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
@@ -13,6 +13,8 @@ const BALL_EACH_MS = 22;
 export const FLY_MS = 900;
 /** How often to try for a move in every section before one anywhere will do. */
 const MAX_TRIES = 400;
+/** What a golden portal can drop. */
+const GOLDEN: Special[] = ['row', 'col', 'firework', 'wings'];
 const POINTS_PER_PIECE = 20;
 const CREATE_BONUS: Record<Special, number> = { none: 0, wings: 40, row: 60, col: 60, firework: 100, ball: 200 };
 
@@ -21,6 +23,8 @@ export interface SavedBoard {
   score: number;
   /** Cells with a puddle. Missing from games saved before there were obstacles. */
   puddles?: number[];
+  /** Moves left on each golden portal, in the order of their squares. */
+  golden?: number[];
 }
 
 /** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, # gap. */
@@ -63,6 +67,9 @@ export class Board {
   wantsSent = false;
   puddles = new Set<number>();
   readonly portals: Portal[];
+  readonly golden: GoldenPortal[];
+  /** Golden portals used since the last move was counted. */
+  private spent = new Set<number>();
   /** The squares items fall through, from the top down. These are the columns unless there are portals. */
   readonly routes: number[][];
   /** One, unless there are gaps. */
@@ -77,6 +84,8 @@ export class Board {
   constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = [], portals: PortalMap = []) {
     this.portals = readPortals(portals);
     this.routes = routesThrough(this.portals, gapsIn(layout));
+    this.golden = goldenIn(portals).map((cell, i) => ({ cell, left: saved?.golden?.[i] ?? GOLD_FIRST }));
+    for (const { cell } of this.golden) if (!this.routes.some((route) => route[0] === cell)) throw new Error(`No new items arrive at golden portal ${cell}`);
     this.sections = sectionsAround(gapsIn(layout));
     this.beyond = new Set(this.routes.flatMap((route) => route.slice(1 + (this.ways(route)[0] ?? route.length))));
     if (saved) {
@@ -100,6 +109,7 @@ export class Board {
       cells: this.grid.map((p) => (p!.gift ? [p!.kind, p!.special, p!.layers, true] : p!.layers ? [p!.kind, p!.special, p!.layers] : [p!.kind, p!.special])),
       score: this.score,
       puddles: [...this.puddles],
+      ...(this.golden.length ? { golden: this.golden.map((g) => g.left) } : {}),
     };
   }
 
@@ -157,6 +167,12 @@ export class Board {
     const pair = this.grid[a]!.special !== 'none' && this.grid[b]!.special !== 'none';
     [this.grid[a], this.grid[b]] = [this.grid[b], this.grid[a]];
     return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a]), pair);
+  }
+
+  /** Bring golden portals a move closer. One that was used in this move starts from the top. */
+  countMove() {
+    for (const portal of this.golden) if (portal.left && !this.spent.has(portal.cell)) portal.left--;
+    this.spent.clear();
   }
 
   shuffle(): Turn {
@@ -247,7 +263,7 @@ export class Board {
 
   private emptyStep(chain: number): Step {
     this.taken.clear();
-    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [], sent: 0 };
+    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [], gifts: [], sent: 0 };
   }
 
   /** The second explosion of any firework that went off in the step before. */
@@ -458,7 +474,13 @@ export class Board {
         step.sent += crossed(route.indexOf(from), route.indexOf(to));
       }
       open.slice(filled).forEach((to, i) => {
-        const piece = this.make();
+        const golden = i === 0 && this.golden.find((g) => g.cell === route[0] && !g.left);
+        const piece = golden ? this.make(undefined, GOLDEN[Math.floor(this.rng() * GOLDEN.length)]) : this.make();
+        if (golden) {
+          golden.left = GOLD_EVERY;
+          this.spent.add(golden.cell);
+          step.gifts.push(golden.cell);
+        }
         this.grid[to] = piece;
         // New items queue up above the board.
         step.spawns.push({ piece, to, drop: route.indexOf(to) + 1 + i });

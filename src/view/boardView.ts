@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import type { Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
-import { PORTAL_COLORS, TEXTURE_UNITS, colorOf, portalTexture, puddleTexture, textureFor } from './art';
+import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, colorOf, goldenTexture, portalTexture, puddleTexture, textureFor } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { CELL, centerX, centerY } from './grid';
 import { along } from './route';
@@ -66,6 +66,7 @@ export class BoardView {
   private glows = new Container();
   /** Over the pieces, which sink into one end and drop out of the other. */
   private portals = new Container();
+  private golden = new Map<number, Sprite>();
   private cursor = new Graphics();
   private nodes = new Map<number, Node>();
   /** Cleared pieces that are still shrinking away. */
@@ -151,6 +152,15 @@ export class BoardView {
           sprite.position.set(centerX(cell), centerY(cell));
           layer.addChild(sprite);
         }
+      }
+    }
+    this.golden.clear();
+    for (const { cell, left } of board.golden) {
+      for (const [part, layer] of [['glow', this.glows], [left, this.portals]] as const) {
+        const sprite = new Sprite({ texture: goldenTexture(part), anchor: 0.5, scale: PORTAL_SCALE });
+        sprite.position.set(centerX(cell), centerY(cell));
+        layer.addChild(sprite);
+        if (part !== 'glow') this.golden.set(cell, sprite);
       }
     }
     await Promise.all(
@@ -405,6 +415,7 @@ export class BoardView {
     this.on.onTurn(turn, tool);
     for (const step of turn.steps) await this.play(step, cell);
     this.cheer(turn);
+    this.countDown();
     if (turn.shuffle) {
       if (tool !== 'mixtape') this.on.onMessage(turn.part ? 'One part had no moves left, so it was shuffled.' : 'No moves left, so the items were shuffled.');
       await this.rearrange(turn.shuffle, turn.part);
@@ -412,6 +423,14 @@ export class BoardView {
     this.idle = 0;
     this.free();
     this.on.onSettled();
+  }
+
+  private countDown() {
+    for (const { cell, left } of this.board.golden) {
+      const sprite = this.golden.get(cell)!;
+      if (sprite.texture !== goldenTexture(left) && !left) this.effects.burst(cell, GOLD, 6);
+      sprite.texture = goldenTexture(left);
+    }
   }
 
   /** Says something about a combo. The player can carry on meanwhile. */
@@ -520,6 +539,10 @@ export class BoardView {
       const route = this.board.routes.find((r) => r.includes(to))!;
       return route.indexOf(to) - route.indexOf(from);
     };
+    if (step.gifts.length) {
+      this.sounds.create();
+      for (const cell of step.gifts) this.effects.burst(cell, GOLD, 14);
+    }
     if (step.sent) {
       this.sounds.portal();
       for (const [pair, { to }] of this.board.portals.entries()) this.effects.burst(to, PORTAL_COLORS[pair], 5);

@@ -92,6 +92,8 @@ export interface Step {
   falls: { id: number; from: number; to: number }[];
   /** `drop` is how many squares the piece travels, counting those behind walls. */
   spawns: { piece: Piece; to: number; drop: number }[];
+  /** Golden portals that dropped a special piece. */
+  gifts: number[];
   /** Trips made through a portal by falling items. */
   sent: number;
 }

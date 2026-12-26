@@ -1,5 +1,6 @@
 import { Texture } from 'pixi.js';
 import { WALL, KINDS, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
+import { GOLD_EVERY } from '../core/portals';
 import { PUCKERED, RELAXED } from './lips';
 
 /**
@@ -181,6 +182,8 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
 /** One for each pair of portals. They differ in brightness as well as hue. */
 export const PORTAL_COLORS = [0x35dcff, 0xffa526, 0xb6ff5c];
 
+export const GOLD = 0xffd34d;
+
 /** The light a portal throws on its square, under the item. */
 const portalGlow = (color: number, out: boolean) =>
   `<linearGradient id="p" x1="0" x2="0" y1="${out ? 0 : 1}" y2="${out ? 1 : 0}"><stop offset="0" stop-color="${hex(color)}"/><stop offset=".8" stop-color="${hex(color)}" stop-opacity=".15"/></linearGradient>
@@ -193,6 +196,18 @@ function portalRim(color: number, out: boolean): string {
   return `<ellipse cx="50" cy="${y}" rx="49" ry="14" fill="#2a0420"/><ellipse cx="50" cy="${y}" rx="44" ry="9.5" fill="${out ? '#fff' : '#2a0420'}" stroke="${c}" stroke-width="6"/>
     <path d="M40 ${y - 3}l10 6 10-6" fill="none" stroke="${out ? '#2a0420' : c}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
+
+/** A golden portal, over the item. It counts down the moves until it is ready, and then shows a star. */
+function goldenRim(left: number): string {
+  const badge = left
+    ? `<text x="50" y="20.500" text-anchor="middle" font-family="system-ui, sans-serif" font-size="27" font-weight="800" fill="#4a1030">${left}</text>`
+    : '<path transform="translate(50 11) scale(1.250)" d="M0-11l3.200 6.800 7.300 1-5.300 5.100 1.300 7.300L0 5.700l-6.500 3.500 1.300-7.300-5.300-5.100 7.300-1z" fill="#e0284f"/>';
+  return `<ellipse cx="50" cy="10" rx="49" ry="14" fill="#5a1236"/><ellipse cx="50" cy="10" rx="44" ry="9.500" fill="#fff6d8" stroke="#ffc21f" stroke-width="6"/>
+    <circle cx="50" cy="11" r="17" fill="${left ? '#ffd34d' : '#fff'}" stroke="#5a1236" stroke-width="4"/>${badge}`;
+}
+
+/** The golden portal in the help. */
+export const goldenSvg = (px = TEXTURE_PX) => wrap(shadowed(`<g transform="translate(0 38)">${goldenRim(0)}</g>`), px);
 
 /** A portal by itself, as goals show it: a heart on its way through. */
 export function portalSvg(px = TEXTURE_PX): string {
@@ -248,6 +263,7 @@ const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `
 export const textureFor = ({ kind, special, layers, gift }: Pick<Piece, 'kind' | 'special' | 'layers' | 'gift'>) =>
   textures.get(kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
+export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
 export const puddleTexture = () => textures.get('puddle')!;
 export const starTexture = () => textures.get('star')!;
 export const heartTexture = () => textures.get('heart')!;
@@ -285,6 +301,8 @@ export async function loadTextures() {
     ...KINDS.flatMap((name, kind) =>
       [1, 2, 3].map((n): [string, string] => [`${kind}-gift-${n}`, wrap(shadowed(giftSvg(ITEMS[name].art, n)), TEXTURE_PX)]),
     ),
+    ['golden-glow', wrap(portalGlow(GOLD, true), TEXTURE_PX)],
+    ...Array.from({ length: GOLD_EVERY + 1 }, (_, left): [string, string] => [`golden-${left}`, wrap(goldenRim(left), TEXTURE_PX)]),
     ...PORTAL_COLORS.flatMap((color, pair) =>
       (['in', 'out'] as const).flatMap((end): [string, string][] => [
         [`portal-${pair}-${end}-glow`, wrap(portalGlow(color, end === 'out'), TEXTURE_PX)],

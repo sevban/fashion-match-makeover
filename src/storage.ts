@@ -2,6 +2,7 @@ import { LEVELS } from './core/levels';
 import type { SavedRun } from './core/level';
 import { ITEM_IDS, newWallet, type Wallet } from './core/shop';
 import { gapsIn } from './core/board';
+import { GOLD_EVERY, goldenIn } from './core/portals';
 import { GAP, WALL, COLS, KINDS, ROWS } from './core/types';
 
 const KEY = 'match-3-dating:v1';
@@ -38,6 +39,8 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   // Items fall round the gaps in the level, so the saved board has to have the same ones.
   const gaps = gapsIn(level.layout);
   if (!cells.every(([kind], cell) => (kind === GAP) === gaps.has(cell))) return false;
+  const { golden = [] } = run.board;
+  if (!Array.isArray(golden) || golden.length !== goldenIn(level.portals).length || !golden.every((n) => count(n) && n <= GOLD_EVERY)) return false;
   const left = {
     puddle: puddles.length,
     lock: cells.filter(([kind, , layers, gift]) => kind !== WALL && kind !== GAP && layers && !gift).length,
