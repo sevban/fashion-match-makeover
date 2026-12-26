@@ -309,9 +309,12 @@ export function shadowed(body: string): string {
 export const wrap = (body: string, px: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="-10 -10 120 120">${body}</svg>`;
 
-/** The Kiss power-up: a lipstick mark. */
-export const KISS = `<path d="M4 48C18 28 32 20 42 22q5 1 8 5 3-4 8-5c10-2 24 6 38 26-14 24-28 32-46 32S18 72 4 48z" fill="#e0284f"/><path d="M4 48q24-6 38-3 8 3 16 0 14-3 38 3-24 10-46 10T4 48z" fill="#7d0f2d"/>
-  <path d="M28 66q20 8 42-1" stroke="#ff8fa9" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+/** The Hammer power-up: a smiling toy mallet, leaning back on its handle. */
+export const HAMMER = `<g transform="rotate(-35 50 50)"><rect x="43" y="40" width="14" height="60" rx="7" fill="#f2b45f"/><path d="M52 48h5v45q0 7-7 7 2-3 2-7z" fill="#d18a3a"/>
+  <rect x="43" y="80" width="14" height="6" fill="#ffd34d"/><rect x="16" y="6" width="68" height="46" rx="10" fill="#ff5f93"/><path d="M18 40h64v2q0 10-10 10H28q-10 0-10-10z" fill="#e0386f"/>
+  <rect x="10" y="3" width="15" height="52" rx="7" fill="#4db0ff"/><rect x="75" y="3" width="15" height="52" rx="7" fill="#4db0ff"/><path d="M12 42h13v6q0 7-7 7-6 0-6-7zM75 42h13v6q0 7-7 7-6 0-6-7z" fill="#1f7de6"/>
+  <path d="M31 13h30" stroke="#ffc0d5" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="27" r="4.5" fill="#5a1236"/><circle cx="60" cy="27" r="4.5" fill="#5a1236"/><circle cx="38.5" cy="25.5" r="1.6" fill="#fff"/><circle cx="58.5" cy="25.5" r="1.6" fill="#fff"/>
+  <path d="M44 33q6 7 12 0" stroke="#5a1236" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="33" cy="34" r="4" fill="#ffb3cb"/><circle cx="67" cy="34" r="4" fill="#ffb3cb"/></g>`;
 
 const STAR = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 2l5 17 17 5-17 5-5 17-5-17-17-5 17-5z" fill="#fff"/></svg>';
 
@@ -335,7 +338,7 @@ export const starTexture = () => textures.get('star')!;
 export const heartTexture = () => textures.get('heart')!;
 export const glowTexture = () => textures.get('glow')!;
 export const wingTexture = () => textures.get('wing')!;
-export const kissTexture = () => textures.get('kiss')!;
+export const hammerTexture = () => textures.get('hammer')!;
 export const bigKissTextures = () => ['puckered', 'relaxed'].map((name) => textures.get(name)!);
 export const colorOf = (kind: number) => (kind < 0 ? 0xffffff : ITEMS[KINDS[kind]].color);
 
@@ -358,7 +361,7 @@ export async function loadTextures() {
     ['star', STAR],
     ['heart', SPARK_HEART],
     ['glow', GLOW],
-    ['kiss', wrap(shadowed(KISS), TEXTURE_PX)],
+    ['hammer', wrap(shadowed(HAMMER), TEXTURE_PX)],
     ['puckered', PUCKERED],
     ['relaxed', RELAXED],
     ['ball', pieceSvg(-1, 'ball')],

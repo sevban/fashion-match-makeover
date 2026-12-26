@@ -115,7 +115,7 @@ there at the top, or under a gap, changes places with an item at the bottom of a
 `src/core/shop.ts` holds every price and reward.
 
 - A first win pays 50 gold plus 10 a star, and the last level of a chapter pays 150 more. A replay pays 15, plus 10 for each new star.
-- **Power-ups** are used during a level and never cost a move: Kiss, Switch, Mixtape, Five moves and Unlimited moves.
+- **Power-ups** are used during a level and never cost a move: Hammer, Switch, Mixtape, Five moves and Unlimited moves.
 - **Boosts** are picked before a level: Three moves, Arrow and firework, or Disco ball.
 - Bought moves don't count towards stars, and a level beaten with unlimited moves earns one star.
 - Unlimited moves is sold for gold only. Keep it out of gifts, rewards and real-money offers.

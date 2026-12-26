@@ -17,7 +17,8 @@ interface ShopItem {
 }
 
 export const SHOP: Record<ItemId, ShopItem> = {
-  kiss: { name: 'Kiss', about: 'Clears one item or obstacle you tap.', price: 60 },
+  // Saved games know the hammer by its first name, kiss.
+  kiss: { name: 'Hammer', about: 'Clears one item or obstacle you tap.', price: 60 },
   switch: { name: 'Switch', about: 'Swaps any two neighbours, even without a match.', price: 80 },
   mixtape: { name: 'Mixtape', about: 'Shuffles the whole board.', price: 50 },
   moves: { name: 'Five moves', about: 'Adds 5 moves to this level.', price: 120 },
