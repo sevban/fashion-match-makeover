@@ -104,6 +104,12 @@ From level 136, four `C`s in a square in a `layout` are a cake of eight slices. 
 one, takes a slice. Each quarter counts once a step, so a match along one side can take two. When the last slice goes, the cake
 clears and hits everything on the board once. Cakes need a square between them.
 
+## Balloons
+
+From level 151, `b` in a `layout` is a balloon. After every move, once belts have run, each one goes up a square and changes places
+with what was there. Walls and other things that stay put hold it down. A match beside it or a blast pops it. One that is still
+there at the top, or under a gap, changes places with an item at the bottom of a column in its section, so none is ever lost.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.

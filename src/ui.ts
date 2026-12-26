@@ -14,7 +14,7 @@ const ITEM_NAMES: Record<KindName, string> = {
 const ONE: Record<string, string> = {
   'love letters': 'love letter', chocolates: 'box of chocolates', 'squares of ivy': 'square of ivy',
 };
-const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes', ivy: 'squares of ivy', dark: 'dark squares', door: 'doors', cake: 'party cakes' };
+const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes', ivy: 'squares of ivy', dark: 'dark squares', door: 'doors', cake: 'party cakes', balloon: 'balloons' };
 export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', clear: 'Clear', send: 'Send', deliver: 'Deliver' };
 
 export function goalText(g: Goal, count: number): string {
@@ -98,6 +98,7 @@ const HELP = [
   { icon: obstacleSvg('dark', 120), name: 'Dark squares', about: 'From level 106. They hide their items until you match beside them.' },
   { icon: obstacleSvg('door', 120), name: 'Doors', about: 'From level 121. Clear an item that carries a key to open the nearest doors.' },
   { icon: obstacleSvg('cake', 120), name: 'Party cakes', about: 'From level 136. Each hit takes a slice. The last one blasts the whole board.' },
+  { icon: obstacleSvg('balloon', 120), name: 'Balloons', about: 'From level 151. They float up after every move. Match beside one to pop it.' },
 ];
 
 const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';

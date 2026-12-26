@@ -28,11 +28,12 @@ const HOLE_COLOR = 0xff9fbf;
 /** How much of the tray shows between a gap and the squares beside it. */
 const GAP_RIM = 8;
 const HINT_AFTER_MS = 7000;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1 };
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933 };
 const HELD = {
   wall: 'Match beside a wall to knock it down.',
   ivy: 'Match beside ivy to clear it, or it spreads.',
   door: 'Clear the item that carries a key to open this door.',
+  balloon: 'Match beside a balloon to pop it.',
   cake: 'Match beside the cake to take a slice.',
   gift: 'Match beside a gift box to unwrap it.',
   lock: 'Match this item where it is to open its lock.',
@@ -382,7 +383,7 @@ export class BoardView {
     return this.tool !== 'switch' && this.board.grid[cell]!.special !== 'none';
   }
 
-  /** Walls, ivy, doors, cakes, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
+  /** Walls, ivy, doors, cakes, balloons, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
   private refuse(cell: number): boolean {
     const piece = this.board.grid[cell]!;
     const held = heldBy(piece);
@@ -603,13 +604,14 @@ export class BoardView {
     ]);
   }
 
-  /** Belts move on. An item that goes back to the start of its belt shrinks away and pops up there. */
+  /** Belts move on, or balloons go up. An item that goes back to the start of its belt, or a balloon that got away, shrinks and pops up in its new place. */
   private async carry(slides: Step['slides']) {
     await Promise.all(
       slides.map(({ id, from, to }) => {
         const node = this.nodes.get(id)!;
         const [x, y] = [centerX(from), centerY(from)];
-        const beside = adjacent(from, to);
+        // An item that two balloons pass goes down two squares.
+        const beside = Math.abs(rowOf(from) - rowOf(to)) + Math.abs(colOf(from) - colOf(to)) < 3;
         return this.tweens.to(280, (t) => {
           if (beside) node.sprite.position.set(x + (centerX(to) - x) * t, y + (centerY(to) - y) * t);
           else {
@@ -700,7 +702,7 @@ export class BoardView {
       return;
     }
     const node = this.nodes.get(id!)!;
-    const gone = (type === 'wall' || type === 'ivy' || type === 'door') && !left;
+    const gone = (type === 'wall' || type === 'ivy' || type === 'door' || type === 'balloon') && !left;
     if (gone) this.nodes.delete(id!);
     await this.tweens.after(delay);
     this.effects.burst(cell, BREAK_COLORS[type], 10);

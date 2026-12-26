@@ -18,8 +18,10 @@ export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
  * dark: hides whatever is on its square until a match beside it, or anything that clears the square, lights it up.
  * door: shuts a square, and nothing can hit it. Clearing an item that carries a key opens the nearest doors, all that join up.
  * cake: fills four squares. Every hit on one of them takes a slice, and the last one blasts the whole board.
+ * balloon: floats up a square after every move, changing places with what is above it, until a match beside it or a blast pops it.
+ * One that gets away at the top comes back in at the bottom.
  */
-export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake';
+export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon';
 /** The kind of a stone wall. It never matches or falls, and items drop past behind it. */
 export const WALL = -2;
 /** The kind of a gap: a square that isn't part of the board. It holds nothing, and items drop past it. */
@@ -32,10 +34,12 @@ export const IVY = -5;
 export const DOOR = -6;
 /** The kind of each quarter of a party cake. All four have the slices that are left as their layers. */
 export const CAKE = -7;
+/** The kind of a balloon. Nothing makes it fall, and it goes up by itself. */
+export const BALLOON = -8;
 
 export interface Piece {
   id: number;
-  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL, GAP, BOUQUET, IVY, DOOR or CAKE. */
+  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL, GAP, BOUQUET, IVY, DOOR, CAKE or BALLOON. */
   kind: number;
   special: Special;
   /** Set on a firework that has exploded once: how far its second explosion reaches. */
@@ -50,11 +54,11 @@ export interface Piece {
 
 /** What is stopping a piece from being swapped. */
 export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle' | 'dark'> | null =>
-  p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.kind === DOOR ? 'door' : p.kind === CAKE ? 'cake' : p.gift ? 'gift' : p.layers ? 'lock' : null;
+  p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.kind === DOOR ? 'door' : p.kind === CAKE ? 'cake' : p.kind === BALLOON ? 'balloon' : p.gift ? 'gift' : p.layers ? 'lock' : null;
 export const isBouquet = (p: Piece) => p.kind === BOUQUET;
 export const isGap = (p: Piece) => p.kind === GAP;
-/** Walls, ivy, cakes and gift boxes never fall, and are hit by matches beside them. Gaps and doors never fall either. */
-export const isFixed = (p: Piece) => p.kind === WALL || p.kind === IVY || p.kind === GAP || p.kind === DOOR || p.kind === CAKE || !!p.gift;
+/** Walls, ivy, cakes, balloons and gift boxes never fall, and are hit by matches beside them. Gaps and doors never fall either. */
+export const isFixed = (p: Piece) => p.kind === WALL || p.kind === IVY || p.kind === GAP || p.kind === DOOR || p.kind === CAKE || p.kind === BALLOON || !!p.gift;
 
 export type Grid = (Piece | null)[];
 export type Rng = () => number;
@@ -71,7 +75,7 @@ export interface Clear {
 
 export interface Break {
   type: Obstacle;
-  /** The wall, ivy, door or quarter of a cake, or the item in the lock or gift box. Puddles and dark squares are known by their cell. */
+  /** The wall, ivy, door, balloon or quarter of a cake, or the item in the lock or gift box. Puddles and dark squares are known by their cell. */
   id?: number;
   cell: number;
   delay: number;
@@ -109,7 +113,7 @@ export interface Step {
   falls: { id: number; from: number; to: number }[];
   /** `drop` is how many squares the piece travels, counting those behind walls. */
   spawns: { piece: Piece; to: number; drop: number }[];
-  /** Items carried by belts. Nothing else happens in such a step. */
+  /** Items carried by belts, or balloons going up and the items that change places with them. Nothing else happens in such a step. */
   slides: { id: number; from: number; to: number }[];
   /** Ivy that spread. `id` is the item it took over, and `from` is the square it came from. Nothing else happens in such a step. */
   grown: { piece: Piece; cell: number; from: number; id: number }[];
