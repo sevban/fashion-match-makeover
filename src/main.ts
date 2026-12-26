@@ -72,6 +72,8 @@ function showMap() {
   document.body.dataset.screen = 'map';
   showGold();
   $('path').innerHTML = mapHtml(save.stars);
+  $('continue').hidden = !save.run;
+  if (save.run) $('continue').textContent = `Continue level ${save.run.level}`;
   // On a small screen the next level can be below the fold.
   $('path').querySelector('.next')?.scrollIntoView({ block: 'center' });
   const beaten = save.stars.length;
@@ -383,6 +385,7 @@ $('back').addEventListener('click', async () => {
   // The level may have just ended, and then its dialog leads on.
   if (run!.status === 'playing') showMap();
 });
+$('continue').addEventListener('click', resume);
 $('hint').addEventListener('click', () => view.showHint());
 $('tray').addEventListener('click', (e) => {
   const id = clicked(e, 'power') as PowerUp | undefined;
@@ -413,8 +416,8 @@ async function boot() {
   ]);
   await view.start();
   $('loading').remove();
-  if (save.run) resume();
-  else showMap();
+  // Never straight into a level: browsers keep the game silent until the first tap, so its pieces would drop without a sound.
+  showMap();
 }
 
 boot().catch((error) => {

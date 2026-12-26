@@ -103,6 +103,8 @@ dialog > button { flex: none; width: 100%; }
 .gold { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; font-variant-numeric: tabular-nums; }
 .gold b { font-weight: 800; }
 .coin { width: 1.25em; height: 1.25em; }
+/* Stays in view while the levels scroll behind it. */
+#continue { position: sticky; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: block; width: min(320px, 100%); min-height: 56px; margin: 20px auto 0; border: 4px solid var(--cream); border-radius: 18px; background: var(--red); font-size: 20px; box-shadow: 0 5px 0 #c9557f; }
 #purse { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 10px; font-size: 22px; }
 
 #tray { display: grid; grid-template-columns: repeat(5, minmax(0, 64px)); justify-content: center; gap: 8px; padding-top: 8px; }
