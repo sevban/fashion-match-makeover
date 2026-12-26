@@ -95,6 +95,8 @@ export interface Step {
   falls: { id: number; from: number; to: number }[];
   /** `drop` is how many squares the piece travels, counting those behind walls. */
   spawns: { piece: Piece; to: number; drop: number }[];
+  /** Items carried by belts. Nothing else happens in such a step. */
+  slides: { id: number; from: number; to: number }[];
   /** Bouquets that reached the bottom. They leave before anything falls. */
   delivered: { id: number; cell: number }[];
   /** Golden portals that dropped a special piece. */

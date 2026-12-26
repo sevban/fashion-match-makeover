@@ -167,6 +167,12 @@ function giftSvg(item: string, layers: number): string {
     <g clip-path="url(#paper${layers})">${DOTS}${layers === 2 ? ribbon : ''}</g><path d="${hole}" fill="none" stroke="#ffe3f1" stroke-width="4" stroke-linejoin="round"/>`;
 }
 
+/** A square of a sushi belt that runs to the right: rails, and arrows that show past the item on top. */
+const BELT = `<rect x="-2" y="3" width="104" height="94" fill="#2b3a5c"/><path d="M-2 8h104M-2 92h104" stroke="#c9d6ee" stroke-width="6"/>
+  <path d="M6 30l16 20L6 70M42 30l16 20-16 20M78 30l16 20-16 20" fill="none" stroke="#6f8cc9" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
+/** A belt by itself, as the help shows it. */
+export const beltSvg = (px = TEXTURE_PX) => wrap(shadowed(BELT), px);
+
 const flower = (x: number, y: number, size: number, petals: string, middle: string) =>
   `<g transform="translate(${x} ${y}) scale(${size})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-8" rx="6.500" ry="8.500" transform="rotate(${a})" fill="${petals}" stroke="#5a1236" stroke-width="1.500"/>`).join('')}<circle r="5.500" fill="${middle}"/></g>`;
 /** A bunch of flowers in a paper cone. */
@@ -274,6 +280,7 @@ export const textureFor = ({ kind, special, layers, gift }: Pick<Piece, 'kind' |
   textures.get(kind === BOUQUET ? 'bouquet' : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
 export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
+export const beltTexture = () => textures.get('belt')!;
 export const doorstepTexture = () => textures.get('doorstep')!;
 export const puddleTexture = () => textures.get('puddle')!;
 export const starTexture = () => textures.get('star')!;
@@ -312,6 +319,7 @@ export async function loadTextures() {
     ...KINDS.flatMap((name, kind) =>
       [1, 2, 3].map((n): [string, string] => [`${kind}-gift-${n}`, wrap(shadowed(giftSvg(ITEMS[name].art, n)), TEXTURE_PX)]),
     ),
+    ['belt', wrap(BELT, TEXTURE_PX)],
     ['bouquet', bouquetSvg()],
     ['doorstep', wrap(DOORSTEP, TEXTURE_PX)],
     ['golden-glow', wrap(portalGlow(GOLD, true), TEXTURE_PX)],

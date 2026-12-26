@@ -4,7 +4,7 @@ import { BOOSTS, CHAPTER, POWERUPS, SHOP, boostCost, type Boost, type ItemId, ty
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
 import { girlFor } from './story/story';
-import { bouquetSvg, goldenSvg, obstacleSvg, pieceSvg, portalSvg } from './view/art';
+import { beltSvg, bouquetSvg, goldenSvg, obstacleSvg, pieceSvg, portalSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -93,6 +93,7 @@ const HELP = [
   { icon: portalSvg(120), name: 'Portals', about: 'From level 16. Items that fall in come out of the one in the same colour.' },
   { icon: goldenSvg(120), name: 'Golden portals', about: 'From level 46. When one shows a star, the next item it drops is a special piece.' },
   { icon: bouquetSvg(120), name: 'Bouquets', about: 'From level 61. Clear what is under one to bring it down to the bottom.' },
+  { icon: beltSvg(120), name: 'Sushi belts', about: 'From level 76. After every move, a belt carries its items one square along.' },
 ];
 
 const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';

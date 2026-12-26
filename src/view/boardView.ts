@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import type { Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
-import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, colorOf, doorstepTexture, goldenTexture, portalTexture, puddleTexture, textureFor } from './art';
+import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, colorOf, doorstepTexture, goldenTexture, portalTexture, puddleTexture, textureFor } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { CELL, centerX, centerY } from './grid';
 import { along } from './route';
@@ -63,6 +63,7 @@ export class BoardView {
   private holes = new Graphics();
   /** Keeps items inside the board, and out of sight as they drop past a gap. */
   private mask = new Graphics();
+  private belts = new Container();
   private glows = new Container();
   /** Over the pieces, which sink into one end and drop out of the other. */
   private portals = new Container();
@@ -115,7 +116,7 @@ export class BoardView {
       this.tiles.push(tile);
     }
     this.pieces.mask = this.mask;
-    this.world.addChild(tray, ...this.tiles, this.holes, this.puddles, this.glows, this.mask, this.cursor, this.pieces, this.portals, this.fixed, this.effects.layer);
+    this.world.addChild(tray, ...this.tiles, this.holes, this.belts, this.puddles, this.glows, this.mask, this.cursor, this.pieces, this.portals, this.fixed, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -144,7 +145,7 @@ export class BoardView {
       this.wet.set(cell, sprite);
     }
     this.cut();
-    for (const layer of [this.glows, this.portals]) for (const sprite of layer.removeChildren()) sprite.destroy();
+    for (const layer of [this.belts, this.glows, this.portals]) for (const sprite of layer.removeChildren()) sprite.destroy();
     for (const [pair, portal] of board.portals.entries()) {
       for (const [end, cell] of [['in', portal.from], ['out', portal.to]] as const) {
         for (const [part, layer] of [['glow', this.glows], ['rim', this.portals]] as const) {
@@ -153,6 +154,11 @@ export class BoardView {
           layer.addChild(sprite);
         }
       }
+    }
+    for (const [cell, turns] of board.beltTurns) {
+      const sprite = new Sprite({ texture: beltTexture(), anchor: 0.5, scale: PORTAL_SCALE, rotation: (turns * Math.PI) / 2 });
+      sprite.position.set(centerX(cell), centerY(cell));
+      this.belts.addChild(sprite);
     }
     if (board.grid.some((p) => isBouquet(p!))) {
       for (const route of board.routes) {
@@ -460,6 +466,7 @@ export class BoardView {
   }
 
   private async play(step: Step, swapCell: number) {
+    if (step.slides.length) return this.carry(step.slides);
     if (step.transforms.length) {
       this.sounds.create();
       await Promise.all(
@@ -560,6 +567,24 @@ export class BoardView {
       ...step.falls.map((f) => drop(this.nodes.get(f.id)!, f.to, fallen(f.from, f.to))),
       ...step.spawns.map((s) => drop(this.add(s.piece, s.to), s.to, s.drop)),
     ]);
+  }
+
+  /** Belts move on. An item that goes back to the start of its belt shrinks away and pops up there. */
+  private async carry(slides: Step['slides']) {
+    await Promise.all(
+      slides.map(({ id, from, to }) => {
+        const node = this.nodes.get(id)!;
+        const [x, y] = [centerX(from), centerY(from)];
+        const beside = adjacent(from, to);
+        return this.tweens.to(280, (t) => {
+          if (beside) node.sprite.position.set(x + (centerX(to) - x) * t, y + (centerY(to) - y) * t);
+          else {
+            node.sprite.position.set(t < 0.5 ? x : centerX(to), t < 0.5 ? y : centerY(to));
+            node.scale = Math.abs(1 - 2 * t);
+          }
+        }, { ease: easeInOut });
+      }),
+    );
   }
 
   /** A bouquet swells with pride, then drops off the board. */
