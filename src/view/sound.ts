@@ -1,14 +1,14 @@
 import { FLY_MS } from '../core/board';
 import type { Blast, Step } from '../core/types';
 
-export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all';
+export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch';
 
 /** A sound to play `at` milliseconds from now. */
 export interface Cue {
   sound: SoundName;
   at: number;
-  /** For the disco ball: how many items its beams hit. */
-  hits: number;
+  /** How many items a disco ball hits, how far into a cascade a match comes, or how big a combo is. */
+  size: number;
 }
 
 /** The same sound twice within this time is only louder, not richer, so the second one is left out. */
@@ -16,6 +16,8 @@ const GAP_MS = 70;
 /** A sound held up this long, waiting for the browser to allow audio, would no longer fit the picture. */
 const LATE_MS = 200;
 const VOLUME = 1;
+/** How far into the kiss sound the lips smack. */
+export const SMACK_MS = 180;
 
 const SOUND_OF: Record<Blast['type'], SoundName> = { row: 'arrow', col: 'arrow', firework: 'firework', wings: 'wings', ball: 'ball', all: 'all' };
 
@@ -27,7 +29,7 @@ export function blastCues(blasts: Blast[]): Cue[] {
     const sound = SOUND_OF[type];
     if (delay - (last.get(sound) ?? -Infinity) < GAP_MS) continue;
     last.set(sound, delay);
-    cues.push({ sound, at: delay, hits: targets.length });
+    cues.push({ sound, at: delay, size: targets.length });
   }
   return cues;
 }
@@ -63,7 +65,22 @@ export class Sounds {
   }
 
   create() {
-    this.play([{ sound: 'create', at: 0, hits: 0 }]);
+    this.play([{ sound: 'create', at: 0, size: 0 }]);
+  }
+
+  /** `chain` is 1 for the player's own match, and each cascade after it sounds a note higher. */
+  match(chain: number) {
+    this.play([{ sound: 'match', at: 0, size: chain - 1 }]);
+  }
+
+  /** A fanfare for a big turn, from level 0 to 3. */
+  combo(level: number) {
+    this.play([{ sound: 'combo', at: 0, size: Math.min(level, 3) }]);
+  }
+
+  /** A big kiss. */
+  smooch() {
+    this.play([{ sound: 'smooch', at: 0, size: 0 }]);
   }
 }
 
@@ -101,13 +118,44 @@ export class Synth {
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
   }
 
-  play({ sound, at, hits }: Cue) {
-    this[sound](this.ctx.currentTime + at / 1000, hits);
+  play({ sound, at, size }: Cue) {
+    this[sound](this.ctx.currentTime + at / 1000, size);
   }
 
   /** A quick rising chime. */
   private create(t: number) {
     [0, 4, 7, 12].forEach((step, i) => this.bell(t, i * 0.06, semitones(784, step), 0.2, i === 3 ? 0.55 : 0.25));
+  }
+
+  /** A soft pop and two plucked notes. */
+  private match(t: number, link: number) {
+    // Long cascades stay on the top notes instead of turning shrill.
+    const step = Math.min(link, 9);
+    this.tone(t, 'sine', { length: 0.08, gain: 0.45, from: 260, to: 620 });
+    this.tone(t, 'triangle', { at: 0.02, length: 0.2, gain: 0.3, from: note(523, step) });
+    this.tone(t, 'triangle', { at: 0.08, length: 0.24, gain: 0.26, from: note(523, step + 2) });
+  }
+
+  /** A run of notes up to a held chord. A bigger combo has a longer run and more sparkle on top. */
+  private combo(t: number, level: number) {
+    const run = 3 + level;
+    for (let i = 0; i < run; i++) this.tone(t, 'triangle', { at: i * 0.075, length: 0.16, gain: 0.26, from: note(392, i) });
+    const end = run * 0.075;
+    const held = 0.5 + level * 0.12;
+    for (const step of [0, 4, 7, 12]) {
+      this.tone(t, 'triangle', { at: end, length: held, gain: 0.15, from: semitones(523, step), attack: 0.015 });
+      this.tone(t, 'sawtooth', { at: end, length: held * 0.7, gain: 0.035, from: semitones(523, step), attack: 0.015 });
+    }
+    this.tone(t, 'sine', { at: end, length: 0.3, gain: 0.35, from: 196, to: 98 });
+    for (let i = 0; i < level * 4; i++) this.bell(t, end + 0.08 + i * 0.05, note(1047, (i * 3) % 8), 0.07, 0.2);
+  }
+
+  /** Lips press together with a squeak, then part with a smack. */
+  private smooch(t: number) {
+    this.tone(t, 'sine', { length: 0.17, gain: 0.3, from: 520, to: 1150, attack: 0.05 });
+    this.noise(t, 'bandpass', 5, { length: 0.17, gain: 0.7, from: 1300, to: 2900, attack: 0.09 });
+    this.noise(t, 'bandpass', 1.2, { at: SMACK_MS / 1000, length: 0.06, gain: 1.2, from: 2300, to: 900, attack: 0.002 });
+    this.tone(t, 'sine', { at: SMACK_MS / 1000, length: 0.09, gain: 0.45, from: 900, to: 260, attack: 0.002 });
   }
 
   /** The bowstring twangs, then the arrow swishes away. */

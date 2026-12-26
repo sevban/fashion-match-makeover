@@ -75,6 +75,8 @@ export interface Blast {
 export interface Step {
   /** 1 for the player's own match, then 2, 3... for each cascade. */
   chain: number;
+  /** How many lines, squares and other shapes were matched. 0 when only special pieces or power-ups cleared things. */
+  matches: number;
   points: number;
   transforms: { id: number; piece: Piece }[];
   clears: Clear[];
@@ -91,6 +93,8 @@ export interface Step {
 export interface Turn {
   valid: boolean;
   steps: Step[];
+  /** The player swapped two special pieces together. */
+  pair?: boolean;
   /** Present when the board ran out of moves and was rearranged. */
   shuffle: { id: number; to: number }[] | null;
 }

@@ -8,10 +8,10 @@ describe('blast sounds', () => {
   it('gives each special piece its own sound at the time it goes off', () => {
     const cues = blastCues([blast('ball', 0, [4, 5, 6]), blast('row', 100), blast('firework', 200), blast('wings', 300)]);
     expect(cues).toEqual([
-      { sound: 'ball', at: 0, hits: 3 },
-      { sound: 'arrow', at: 100, hits: 0 },
-      { sound: 'firework', at: 200, hits: 0 },
-      { sound: 'wings', at: 300, hits: 0 },
+      { sound: 'ball', at: 0, size: 3 },
+      { sound: 'arrow', at: 100, size: 0 },
+      { sound: 'firework', at: 200, size: 0 },
+      { sound: 'wings', at: 300, size: 0 },
     ]);
   });
 

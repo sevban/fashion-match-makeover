@@ -76,8 +76,9 @@ export class Board {
     if (swapValue(this.grid, a, b) === 0) return { valid: false, steps: [], shuffle: null };
 
     const combo = isCombo(this.grid, a, b);
+    const pair = this.grid[a]!.special !== 'none' && this.grid[b]!.special !== 'none';
     [this.grid[a], this.grid[b]] = [this.grid[b], this.grid[a]];
-    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a], [a, b].filter((c) => this.grid[c]!.special !== 'none'))!);
+    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a], [a, b].filter((c) => this.grid[c]!.special !== 'none'))!, pair);
   }
 
   /** Set off a special piece where it is. A disco ball used this way clears the commonest item. */
@@ -104,8 +105,9 @@ export class Board {
   place(a: number, b: number): Turn {
     if (!adjacent(a, b) || !this.grid[a] || !this.grid[b] || this.grid[a].layers || this.grid[b].layers) return { valid: false, steps: [], shuffle: null };
     const combo = isCombo(this.grid, a, b);
+    const pair = this.grid[a]!.special !== 'none' && this.grid[b]!.special !== 'none';
     [this.grid[a], this.grid[b]] = [this.grid[b], this.grid[a]];
-    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a]));
+    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a]), pair);
   }
 
   shuffle(): Turn {
@@ -124,12 +126,12 @@ export class Board {
   }
 
   /** Play out every cascade after the first step. */
-  private settle(first: Step | null): Turn {
+  private settle(first: Step | null, pair = false): Turn {
     const steps = first ? [first] : [];
     for (let step; (step = this.echoStep(steps.length + 1) ?? this.matchStep(steps.length + 1)); ) steps.push(step);
     this.score += steps.reduce((sum, s) => sum + s.points, 0);
 
-    return { valid: true, steps, shuffle: findMoves(this.grid).length ? null : this.rearrange() };
+    return { valid: true, steps, pair, shuffle: findMoves(this.grid).length ? null : this.rearrange() };
   }
 
   private make(kind = this.kinds[Math.floor(this.rng() * this.kinds.length)], special: Special = 'none'): Piece {
@@ -179,7 +181,7 @@ export class Board {
 
   private emptyStep(chain: number): Step {
     this.taken.clear();
-    return { chain, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [] };
+    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [] };
   }
 
   /** The second explosion of any firework that went off in the step before. */
@@ -198,6 +200,7 @@ export class Board {
     const matches = findMatches(this.grid);
     if (!matches.length && !setOff.length) return null;
     const step = this.emptyStep(chain);
+    step.matches = matches.length;
     const into = new Map<number, number>();
     const seeds: Hit[] = (matches.length ? [] : setOff).map((cell) => ({ cell, delay: 0 }));
     for (const m of matches) {

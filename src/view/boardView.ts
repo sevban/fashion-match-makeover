@@ -1,12 +1,13 @@
 import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
 import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import type { Board } from '../core/board';
+import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isFixed, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
 import { TEXTURE_UNITS, colorOf, puddleTexture, textureFor } from './art';
-import { Effects } from './effects';
+import { Effects, KISS_LAND_MS } from './effects';
 import { CELL, centerX, centerY } from './grid';
 import { isOver, shove, wavesOf, type Wave } from './shockwave';
-import { Sounds, blastCues, makesSpecial } from './sound';
+import { SMACK_MS, Sounds, blastCues, makesSpecial } from './sound';
 import { Tweens, backOut, easeInOut, fall } from './tween';
 
 const PAD = 14;
@@ -23,7 +24,6 @@ const HELD = {
   gift: 'Match beside a gift box to unwrap it.',
   lock: 'Match this item where it is to open its lock.',
 };
-const PRAISE = ['Sweet!', 'Charming!', 'Smitten!', 'Swept away!'];
 
 interface Node {
   sprite: Sprite;
@@ -74,6 +74,8 @@ export class BoardView {
   private focus: number | null = null;
   private hint: [number, number] | null = null;
   private idle = 0;
+  /** The last combo message. */
+  private word = '';
   private clock = 0;
   private motion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -296,7 +298,12 @@ export class BoardView {
   }
 
   praise(word: string) {
-    this.effects.praise(word);
+    return this.effects.praise(word);
+  }
+
+  /** Resolves once no message is showing. */
+  whenQuiet() {
+    return this.effects.quiet;
   }
 
   private wake() {
@@ -350,8 +357,7 @@ export class BoardView {
   private async finishTurn(turn: Turn, cell: number, tool: Tool | null = null) {
     this.on.onTurn(turn, tool);
     for (const step of turn.steps) await this.play(step, cell);
-    const longest = turn.steps.length;
-    if (longest >= 3) this.effects.praise(PRAISE[Math.min(longest - 3, PRAISE.length - 1)]);
+    this.cheer(turn);
     if (turn.shuffle) {
       if (tool !== 'mixtape') this.on.onMessage('No moves left, so the items were shuffled.');
       await this.rearrange(turn.shuffle);
@@ -359,6 +365,24 @@ export class BoardView {
     this.idle = 0;
     this.free();
     this.on.onSettled();
+  }
+
+  /** Says something about a combo. The player can carry on meanwhile. */
+  private cheer(turn: Turn) {
+    const level = comboLevel(turn);
+    if (level === null) return;
+    this.word = comboWord(level, this.word);
+    if (level < BIG_COMBO) {
+      void this.effects.praise(this.word, () => this.sounds.combo(level));
+      return;
+    }
+    // The smack comes a moment into its sound, so that starts before the lips land.
+    void this.effects.bigKiss(this.word, () =>
+      this.sounds.play([
+        { sound: 'smooch', at: KISS_LAND_MS - SMACK_MS, size: 0 },
+        { sound: 'combo', at: KISS_LAND_MS, size: level },
+      ]),
+    );
   }
 
   private async play(step: Step, swapCell: number) {
@@ -378,6 +402,7 @@ export class BoardView {
     for (const blast of step.blasts) this.effects.blast(blast);
     if (!this.motion.matches) this.waves.push(...step.blasts.flatMap((b) => wavesOf(b, this.clock)));
     this.sounds.play(blastCues(step.blasts));
+    if (step.matches) this.sounds.match(step.chain);
     if (step.blasts.some((b) => b.reach > 0 || b.type === 'all')) this.shake(step.blasts.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8);
 
     // These leave the board as the flying piece, so they don't pop.
@@ -478,7 +503,8 @@ export class BoardView {
   }
 
   private async rearrange(moves: { id: number; to: number }[]) {
-    this.effects.praise('Shuffle!');
+    await this.effects.quiet;
+    void this.effects.praise('Shuffle!');
     await this.tweens.after(500);
     await Promise.all(
       moves.map(({ id, to }) => {
