@@ -136,7 +136,7 @@ describe('levels with obstacles', () => {
     expect(withLayout[0][0]).toBe(4);
     for (const [, level] of withLayout) {
       expect(level.layout!.map((row) => row.length)).toEqual(Array(ROWS).fill(COLS));
-      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g };
+      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g, dark: /d/g };
       for (const g of level.goals) if (g.type === 'clear') expect(level.layout!.join('').match(marks[g.obstacle])).toHaveLength(g.count);
     }
   });
@@ -177,6 +177,7 @@ describe('levels with obstacles', () => {
       }
       const left = {
         puddle: board.puddles.size,
+        dark: board.dark.size,
         lock: board.grid.filter((p) => !isFixed(p!) && p!.layers).length,
         wall: board.grid.filter((p) => p!.kind === WALL).length,
         ivy: board.grid.filter((p) => p!.kind === IVY).length,

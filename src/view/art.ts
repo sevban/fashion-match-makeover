@@ -141,6 +141,11 @@ const wallSvg = (layers: number) => {
     ${layers > 1 ? '' : `<path d="${crack}" stroke="#2a2540" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`}`;
 };
 
+/** A square with its light off. It covers whatever is on it. */
+const DARK = `<rect width="100" height="100" rx="14" fill="#1b1033"/><path d="M5 22Q5 5 22 5h56q17 0 17 17-6-8-18-8H23Q11 14 5 22z" fill="#3a2a63"/>
+  <path d="M50 24a24 24 0 0 0-14 43q4 4 4 9h20q0-5 4-9a24 24 0 0 0-14-43z" fill="#33255a" stroke="#8d7cc4" stroke-width="4.500" stroke-linejoin="round"/>
+  <path d="M42 82h16M45 89h10M43 54l7 6 7-6M50 60v15" stroke="#8d7cc4" stroke-width="4.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+
 /** Leaves that fill a square, over dark stems. */
 const IVY_ART = (() => {
   const leaf = (x: number, y: number, size: number, turn: number, face: string) =>
@@ -200,6 +205,7 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
     wall: wallSvg(2),
     gift: giftSvg('', 3),
     ivy: IVY_ART,
+    dark: DARK,
   };
   return wrap(shadowed(alone[type]), px);
 }
@@ -291,6 +297,7 @@ export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'r
 export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
 export const beltTexture = () => textures.get('belt')!;
 export const doorstepTexture = () => textures.get('doorstep')!;
+export const darkTexture = () => textures.get('dark')!;
 export const puddleTexture = () => textures.get('puddle')!;
 export const starTexture = () => textures.get('star')!;
 export const heartTexture = () => textures.get('heart')!;
@@ -339,6 +346,7 @@ export async function loadTextures() {
         [`portal-${pair}-${end}-rim`, wrap(portalRim(color, end === 'out'), TEXTURE_PX)],
       ]),
     ),
+    ['dark', wrap(DARK, TEXTURE_PX)],
     ['ivy', wrap(shadowed(IVY_ART), TEXTURE_PX)],
     ['wall-1', wrap(shadowed(wallSvg(1)), TEXTURE_PX)],
     ['wall-2', wrap(shadowed(wallSvg(2)), TEXTURE_PX)],

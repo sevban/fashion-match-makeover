@@ -15,8 +15,9 @@ export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
  * until a match or blast opens it. wall: fills a square until enough matches beside it, or blasts, clear it.
  * gift: a box round an item, unwrapped a layer at a time in the same way. The item stays when the last layer goes.
  * ivy: fills a square until a match beside it, or a blast, clears it. After any move that clears none, it takes over the item next to it.
+ * dark: hides whatever is on its square until a match beside it, or anything that clears the square, lights it up.
  */
-export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy';
+export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark';
 /** The kind of a stone wall. It never matches or falls, and items drop past behind it. */
 export const WALL = -2;
 /** The kind of a gap: a square that isn't part of the board. It holds nothing, and items drop past it. */
@@ -40,7 +41,7 @@ export interface Piece {
 }
 
 /** What is stopping a piece from being swapped. */
-export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle'> | null =>
+export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle' | 'dark'> | null =>
   p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.gift ? 'gift' : p.layers ? 'lock' : null;
 export const isBouquet = (p: Piece) => p.kind === BOUQUET;
 export const isGap = (p: Piece) => p.kind === GAP;
@@ -62,7 +63,7 @@ export interface Clear {
 
 export interface Break {
   type: Obstacle;
-  /** The wall or ivy, or the item in the lock or gift box. Puddles are known by their cell. */
+  /** The wall or ivy, or the item in the lock or gift box. Puddles and dark squares are known by their cell. */
   id?: number;
   cell: number;
   delay: number;
