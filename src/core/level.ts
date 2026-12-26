@@ -35,11 +35,11 @@ export interface SavedRun {
 
 export type Status = 'playing' | 'won' | 'lost';
 
-/** How far one step gets towards a goal. */
+/** How far one step gets towards a goal. Ivy that spreads is a step back, so the goal is met when none is left on the board. */
 export function progress(goal: Goal, step: Turn['steps'][number]): number {
   if (goal.type === 'send') return step.sent;
   if (goal.type === 'deliver') return step.delivered.length;
-  if (goal.type === 'clear') return step.breaks.filter((b) => b.type === goal.obstacle && !b.left).length;
+  if (goal.type === 'clear') return step.breaks.filter((b) => b.type === goal.obstacle && !b.left).length - (goal.obstacle === 'ivy' ? step.grown.length : 0);
   return step.clears.filter((c) => c.kind === goal.kind).length;
 }
 
@@ -49,7 +49,7 @@ export class Run {
   movesLeft: number;
   extra: number;
   unlimited: boolean;
-  /** Progress on each goal, never more than its count. */
+  /** Progress on each goal, never more than its count. Below zero when ivy has spread further than it started. */
   done: number[];
 
   constructor(readonly number: number, readonly level: Level, rng: Rng = Math.random, saved?: SavedRun) {

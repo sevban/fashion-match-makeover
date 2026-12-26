@@ -2,7 +2,7 @@ import { beltTurns, readBelts, type BeltMap } from './belts';
 import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
 import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
 import {
-  BOUQUET, GAP, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isBouquet, isFixed, isGap, rowOf,
+  BOUQUET, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isBouquet, isFixed, isGap, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
@@ -16,6 +16,8 @@ export const FLY_MS = 900;
 const MAX_TRIES = 400;
 /** What a golden portal can drop. */
 const GOLDEN: Special[] = ['row', 'col', 'firework', 'wings'];
+/** Ivy stops spreading once it fills this share of a section, so there is always room to play. */
+export const MAX_IVY = 1 / 4;
 const POINTS_PER_PIECE = 20;
 const POINTS_PER_BOUQUET = 200;
 const CREATE_BONUS: Record<Special, number> = { none: 0, wings: 40, row: 60, col: 60, firework: 100, ball: 200 };
@@ -29,7 +31,7 @@ export interface SavedBoard {
   golden?: number[];
 }
 
-/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, # gap, @ bouquet. */
+/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, # gap, @ bouquet. */
 export type Layout = string[];
 
 /** The parts that gaps split the board into, as lists of squares. An item can only be swapped within its own. */
@@ -154,7 +156,7 @@ export class Board {
     const combo = isCombo(this.grid, a, b);
     const pair = this.grid[a]!.special !== 'none' && this.grid[b]!.special !== 'none';
     [this.grid[a], this.grid[b]] = [this.grid[b], this.grid[a]];
-    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a], [a, b].filter((c) => this.grid[c]!.special !== 'none'))!, { pair, belts: true });
+    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a], [a, b].filter((c) => this.grid[c]!.special !== 'none'))!, { pair, move: true });
   }
 
   /** Set off a special piece where it is. A disco ball used this way clears the commonest item. */
@@ -163,7 +165,7 @@ export class Board {
     if (!piece || piece.special === 'none') return { valid: false, steps: [], shuffle: null };
     const step = this.emptyStep(1);
     this.blow(step, [{ cell, delay: 0 }], new Set());
-    return this.settle(this.finish(step), { belts: true });
+    return this.settle(this.finish(step), { move: true });
   }
 
   /** Clear one cell, whatever it holds. A special piece goes off. */
@@ -207,17 +209,18 @@ export class Board {
     }
   }
 
-  /** Play out every cascade after the first step. Belts run once it is quiet, unless a power-up made the move, and can start more. */
-  private settle(first: Step | null, { pair = false, belts = false } = {}): Turn {
+  /** Play out every cascade after the first step. Once it is quiet belts run, which can start more, and ivy spreads. Neither happens when a power-up made the move. */
+  private settle(first: Step | null, { pair = false, move = false } = {}): Turn {
     const steps = first ? [first] : [];
     const cascade = () => {
       for (let step; (step = this.deliverStep(steps.length + 1) ?? this.echoStep(steps.length + 1) ?? this.matchStep(steps.length + 1)); ) steps.push(step);
     };
     cascade();
-    if (belts && this.belts.length) {
+    if (move && this.belts.length) {
       steps.push(this.beltStep(steps.length + 1));
       cascade();
     }
+    if (move && !steps.some((s) => s.breaks.some((b) => b.type === 'ivy'))) steps.push(...this.growStep(steps.length + 1));
     this.score += steps.reduce((sum, s) => sum + s.points, 0);
 
     const stuck = this.stuck();
@@ -258,6 +261,7 @@ export class Board {
         else if (mark !== '.') piece.layers = mark === 'g' ? 3 : mark === 'O' ? 2 : 1;
         if (mark === 'g') piece.gift = true;
         if (mark === 'o' || mark === 'O') piece.kind = WALL;
+        if (mark === 'i') piece.kind = IVY;
         // The layer keeps it out of every swap.
         if (mark === '#') piece.kind = GAP;
         if (mark === '@') {
@@ -269,13 +273,13 @@ export class Board {
     } while (++attempt < MAX_TRIES ? this.stuck().length : !findMoves(this.grid).length);
   }
 
-  /** Move the same pieces around within their sections until each has a move and no match. Walls, gift boxes, gaps and bouquets stay where they are. */
+  /** Move the same pieces around within their sections until each has a move and no match. Walls, ivy, gift boxes, gaps and bouquets stay where they are. */
   private rearrange(sections = this.sections): { id: number; to: number }[] {
-    for (const section of sections) {
+    for (const [i, section] of sections.entries()) {
       const cells = section.filter((c) => !isFixed(this.grid[c]!) && !isBouquet(this.grid[c]!));
       for (let attempt = 0; ; attempt++) {
-        for (let i = cells.length - 1; i > 0; i--) {
-          const [from, to] = [cells[i], cells[Math.floor(this.rng() * (i + 1))]];
+        for (let n = cells.length - 1; n > 0; n--) {
+          const [from, to] = [cells[n], cells[Math.floor(this.rng() * (n + 1))]];
           [this.grid[from], this.grid[to]] = [this.grid[to], this.grid[from]];
         }
         // Some sets of pieces cannot be arranged, mostly in small sections: change some kinds.
@@ -283,7 +287,7 @@ export class Board {
         if (findMatches(this.grid).some((m) => cells.includes(m.cells[0]))) continue;
         const moves = findMoves(this.grid);
         // Obstacles can leave a section with nothing to swap. The player can still work on the others.
-        if (moves.some((m) => cells.includes(m.a)) || (attempt > MAX_TRIES && moves.length)) break;
+        if (moves.some((m) => cells.includes(m.a)) || (attempt > MAX_TRIES && (moves.length || i < sections.length - 1))) break;
       }
     }
     return this.grid.map((p, to) => ({ id: p!.id, to })).filter(({ to }) => !isGap(this.grid[to]!));
@@ -291,7 +295,7 @@ export class Board {
 
   private emptyStep(chain: number): Step {
     this.taken.clear();
-    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [], slides: [], delivered: [], gifts: [], sent: 0 };
+    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [], slides: [], grown: [], delivered: [], gifts: [], sent: 0 };
   }
 
   private beltStep(chain: number): Step {
@@ -305,6 +309,30 @@ export class Board {
       }
     }
     return step;
+  }
+
+  /** Ivy takes over one plain item beside it, never on a belt, and never the last move of a section. */
+  private growStep(chain: number): Step[] {
+    const ivy = this.grid.flatMap((p, cell) => (p!.kind === IVY ? [cell] : []));
+    if (!ivy.length) return [];
+    const full = new Set(this.sections.filter((s) => s.filter((c) => ivy.includes(c)).length >= s.length * MAX_IVY).flat());
+    const belted = new Set(this.belts.flat());
+    const ways = ivy.flatMap((from) =>
+      this.grid.flatMap((p, cell) => (adjacent(from, cell) && p!.kind >= 0 && p!.special === 'none' && !p!.layers && !belted.has(cell) && !full.has(cell) ? [{ from, cell }] : [])),
+    );
+    const stuck = this.stuck().length;
+    while (ways.length) {
+      const [{ from, cell }] = ways.splice(Math.floor(this.rng() * ways.length), 1);
+      const item = this.grid[cell]!;
+      const piece = { ...this.make(IVY), layers: 1 };
+      this.grid[cell] = piece;
+      if (this.stuck().length > stuck) {
+        this.grid[cell] = item;
+        continue;
+      }
+      return [{ ...this.emptyStep(chain), grown: [{ piece, cell, from, id: item.id }] }];
+    }
+    return [];
   }
 
   /** Hand over the bouquets that have nowhere further to fall. */
@@ -340,7 +368,7 @@ export class Board {
     const seeds: Hit[] = (matches.length ? [] : setOff).map((cell) => ({ cell, delay: 0 }));
     for (const m of matches) {
       for (const cell of m.cells) seeds.push({ cell, delay: 0 });
-      // A match also hits the walls and gift boxes beside it.
+      // A match also hits the walls, ivy and gift boxes beside it.
       for (const [cell, p] of this.grid.entries()) {
         if (p && isFixed(p) && !isGap(p) && m.cells.some((c) => adjacent(c, cell))) seeds.push({ cell, delay: 0 });
       }
@@ -429,7 +457,7 @@ export class Board {
         const left = --piece.layers;
         step.breaks.push({ type, id: piece.id, cell, delay, left });
         if (!left) delete piece.gift;
-        (type === 'wall' && !left ? done : spared).add(cell);
+        ((type === 'wall' || type === 'ivy') && !left ? done : spared).add(cell);
         continue;
       }
       if (this.puddles.delete(cell)) step.breaks.push({ type: 'puddle', cell, delay, left: 0 });
@@ -514,7 +542,7 @@ export class Board {
     for (const route of this.routes) {
       const ways = this.ways(route);
       const crossed = (from: number, to: number) => ways.filter((w) => from <= w && w < to).length;
-      // Walls and gift boxes stay put, so everything else moves between the squares they leave open.
+      // Walls, ivy and gift boxes stay put, so everything else moves between the squares they leave open.
       const open = route.filter((c) => !this.grid[c] || !isFixed(this.grid[c])).reverse();
       let filled = 0;
       for (const from of open) {

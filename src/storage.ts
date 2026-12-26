@@ -3,7 +3,7 @@ import type { SavedRun } from './core/level';
 import { ITEM_IDS, newWallet, type Wallet } from './core/shop';
 import { gapsIn } from './core/board';
 import { GOLD_EVERY, goldenIn } from './core/portals';
-import { BOUQUET, GAP, WALL, COLS, KINDS, ROWS } from './core/types';
+import { BOUQUET, GAP, IVY, WALL, COLS, KINDS, ROWS } from './core/types';
 
 const KEY = 'match-3-dating:v1';
 
@@ -24,6 +24,7 @@ function validCell([kind, special, layers = 0, gift = false]: SavedRun['board'][
   if (gift && (layers < 1 || special !== 'none')) return false;
   if (kind === BOUQUET) return special === 'none' && !layers && !gift;
   if (kind === GAP) return special === 'none' && layers === 1 && !gift;
+  if (kind === IVY) return special === 'none' && layers === 1 && !gift;
   if (kind === WALL) return special === 'none' && layers > 0 && layers < 3 && !gift;
   if (special === 'ball') return kind === -1;
   return ['none', 'row', 'col', 'firework', 'wings'].includes(special) && count(kind) && kind < KINDS.length;
@@ -33,7 +34,9 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   const level = run && LEVELS[run.level - 1];
   if (!level || run.level > unlocked || !count(run.movesLeft) || (run.movesLeft < 1 && run.unlimited !== true)) return false;
   if (!count(run.extra ?? 0) || typeof (run.unlimited ?? false) !== 'boolean') return false;
-  if (!Array.isArray(run.done) || run.done.length !== level.goals.length || !run.done.every(count)) return false;
+  if (!Array.isArray(run.done) || run.done.length !== level.goals.length || !run.done.every(Number.isInteger)) return false;
+  // Only ivy can leave a level further from its goal than it started.
+  if (!level.goals.every((g, i) => run.done[i] >= 0 || (g.type === 'clear' && g.obstacle === 'ivy'))) return false;
   const { score, cells, puddles = [] } = run.board ?? {};
   if (!count(score) || !Array.isArray(cells) || cells.length !== COLS * ROWS || !cells.every(validCell)) return false;
   if (!Array.isArray(puddles) || !puddles.every((c) => count(c) && c < COLS * ROWS)) return false;
@@ -44,8 +47,9 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   if (!Array.isArray(golden) || golden.length !== goldenIn(level.portals).length || !golden.every((n) => count(n) && n <= GOLD_EVERY)) return false;
   const left = {
     puddle: puddles.length,
-    lock: cells.filter(([kind, , layers, gift]) => kind !== WALL && kind !== GAP && layers && !gift).length,
+    lock: cells.filter(([kind, , layers, gift]) => kind !== WALL && kind !== IVY && kind !== GAP && layers && !gift).length,
     wall: cells.filter(([kind]) => kind === WALL).length,
+    ivy: cells.filter(([kind]) => kind === IVY).length,
     gift: cells.filter(([, , , gift]) => gift).length,
   };
   // A level that has changed since it was saved could ask for obstacles its old board doesn't have.

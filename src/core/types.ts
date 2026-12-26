@@ -14,23 +14,26 @@ export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
  * puddle: lies under an item, and dries up when that item is cleared. lock: holds an item so it cannot be swapped
  * until a match or blast opens it. wall: fills a square until enough matches beside it, or blasts, clear it.
  * gift: a box round an item, unwrapped a layer at a time in the same way. The item stays when the last layer goes.
+ * ivy: fills a square until a match beside it, or a blast, clears it. After any move that clears none, it takes over the item next to it.
  */
-export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift';
+export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy';
 /** The kind of a stone wall. It never matches or falls, and items drop past behind it. */
 export const WALL = -2;
 /** The kind of a gap: a square that isn't part of the board. It holds nothing, and items drop past it. */
 export const GAP = -3;
 /** The kind of a bouquet. It falls and can be swapped, but never matches, and nothing clears it. It leaves the board where its route ends. */
 export const BOUQUET = -4;
+/** The kind of ivy. It stays put like a wall, and spreads. */
+export const IVY = -5;
 
 export interface Piece {
   id: number;
-  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL, GAP or BOUQUET. */
+  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL, GAP, BOUQUET or IVY. */
   kind: number;
   special: Special;
   /** Set on a firework that has exploded once: how far its second explosion reaches. */
   primed?: number;
-  /** Hits left on a wall, or on the lock or gift box round an item. A piece with any cannot be swapped. */
+  /** Hits left on a wall or ivy, or on the lock or gift box round an item. A piece with any cannot be swapped. */
   layers?: number;
   /** Set while the item is in a gift box. It matches nothing and stays put until the box is open. */
   gift?: boolean;
@@ -38,11 +41,11 @@ export interface Piece {
 
 /** What is stopping a piece from being swapped. */
 export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle'> | null =>
-  p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.gift ? 'gift' : p.layers ? 'lock' : null;
+  p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.gift ? 'gift' : p.layers ? 'lock' : null;
 export const isBouquet = (p: Piece) => p.kind === BOUQUET;
 export const isGap = (p: Piece) => p.kind === GAP;
-/** Walls and gift boxes never fall, and are hit by matches beside them. Gaps never fall either. */
-export const isFixed = (p: Piece) => p.kind === WALL || p.kind === GAP || !!p.gift;
+/** Walls, ivy and gift boxes never fall, and are hit by matches beside them. Gaps never fall either. */
+export const isFixed = (p: Piece) => p.kind === WALL || p.kind === IVY || p.kind === GAP || !!p.gift;
 
 export type Grid = (Piece | null)[];
 export type Rng = () => number;
@@ -59,7 +62,7 @@ export interface Clear {
 
 export interface Break {
   type: Obstacle;
-  /** The wall, or the item in the lock or gift box. Puddles are known by their cell. */
+  /** The wall or ivy, or the item in the lock or gift box. Puddles are known by their cell. */
   id?: number;
   cell: number;
   delay: number;
@@ -97,6 +100,8 @@ export interface Step {
   spawns: { piece: Piece; to: number; drop: number }[];
   /** Items carried by belts. Nothing else happens in such a step. */
   slides: { id: number; from: number; to: number }[];
+  /** Ivy that spread. `id` is the item it took over, and `from` is the square it came from. Nothing else happens in such a step. */
+  grown: { piece: Piece; cell: number; from: number; id: number }[];
   /** Bouquets that reached the bottom. They leave before anything falls. */
   delivered: { id: number; cell: number }[];
   /** Golden portals that dropped a special piece. */
