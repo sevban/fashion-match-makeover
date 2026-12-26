@@ -46,6 +46,7 @@ From five cascades, 28 items, or any two special pieces swapped together, huge l
 | Puddle | Lies under an item | Clearing the item on top |
 | Love lock | Stops an item from being swapped | A match that includes the item, or a blast. The item stays |
 | Stone wall | Fills a square, and items drop past behind it | A match beside it, or a blast. Walls with no cracks take two hits |
+| Ivy | Fills a square like a wall, and spreads to one item beside it after a move that clears none. From level 91 | A match beside it, or a blast |
 | Gift box | Fills a square like a wall, with an item inside | Three matches beside it or blasts, a layer of paper each. The item stays |
 
 Levels place them with a small map, `layout` in `src/core/chapters/`. Wings fly to whichever obstacles the level asks for.
@@ -80,6 +81,12 @@ From level 76, a level can have belts (`belts` in the level, one arrow per squar
 the board has settled, each belt carries its items one square along, and any matches that makes are cleared. The item at the end of
 a belt comes back at its start, and a belt can also go round in a loop. Locked items and bouquets ride along. Power-ups are not
 moves, so they leave the belts still. The rules are in `src/core/belts.ts`.
+
+## Ivy
+
+A level that asks for ivy wants all of it gone, so a square it spreads to adds one to the goal. It never covers special pieces,
+locked items, bouquets, belts or the last move in a section, and stops when it fills a quarter of a section. Power-ups are not moves, so it does not
+spread after them.
 
 ## Gold, power-ups and boosts
 
