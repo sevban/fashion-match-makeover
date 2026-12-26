@@ -3,6 +3,7 @@ import { CHAPTERS } from './core/levels';
 import { BOOSTS, CHAPTER, POWERUPS, SHOP, boostCost, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
+import { girlFor } from './story/story';
 import { obstacleSvg, pieceSvg, portalSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -49,7 +50,8 @@ function snake(i: number, columns: number) {
 /** The levels, with a heading and a path for each chapter. */
 export function mapHtml(stars: number[]): string {
   return CHAPTERS.map(
-    ({ brings }, c) => `<h2 id="chapter${c + 1}">Chapter ${c + 1}<small>New: ${brings.toLowerCase()}</small></h2><ol aria-labelledby="chapter${c + 1}">${pathHtml(stars, c * CHAPTER)}</ol>`,
+    // A girl's name stays a surprise until she is unlocked.
+    ({ brings }, c) => `<h2 id="chapter${c + 1}">Chapter ${c + 1}${stars.length >= c * CHAPTER ? `: ${girlFor(c * CHAPTER + 1)!.name}` : ''}<small>New: ${brings.toLowerCase()}</small></h2><ol aria-labelledby="chapter${c + 1}">${pathHtml(stars, c * CHAPTER)}</ol>`,
   ).join('');
 }
 

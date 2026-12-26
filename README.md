@@ -68,6 +68,16 @@ fall through in order, which are the columns when a level has no portals.
 - Bought moves don't count towards stars, and a level beaten with unlimited moves earns one star.
 - Unlimited moves is sold for gold only. Keep it out of gifts, rewards and real-money offers.
 
+## Story
+
+Every level ends with a picture, and beating a chapter's last level unlocks the next girl. The Photos button on the map keeps the pictures.
+
+- `src/story/girls.ts`: the 20 girls, one a chapter, with their ages, jobs, looks and clothes. Everyone is an adult, and the pictures stay romantic and never sexual.
+- `src/story/scenes.ts`: the scene after each level. Chapters 1 and 2 are written. A level without a scene shows no picture.
+- `src/story/figure.ts`, `places.ts`, `props.ts`: the drawings, made in code. To use finished art for a level, add `src/story/pictures/7.webp` (or `.jpg`, `.png`) at 6:5, named by level number.
+
+The story knows levels only by number, so levels can change without touching it.
+
 ## Branches
 
 Each feature is built on its own `feature/...` branch.

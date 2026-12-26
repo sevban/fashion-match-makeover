@@ -225,3 +225,25 @@ button:disabled { opacity: .5; }
   #path ol { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 760px; }
   #path li { grid-area: var(--r5) / var(--c5); --turn: var(--t5); }
 }
+
+/* The story: a picture after each level, and the album that keeps them. */
+.photo { padding: 8px 8px 12px; border-radius: 6px; background: #fff; box-shadow: 0 4px 0 #f3c3a5; }
+.photo img { display: block; width: 100%; aspect-ratio: 6 / 5; object-fit: cover; border-radius: 3px; }
+.photo figcaption { padding: 10px 4px 0; font-weight: 600; line-height: 1.3; }
+.photo figcaption b { display: block; font-size: 15px; font-weight: 800; }
+.won { display: flex; justify-content: center; align-items: center; gap: 18px; }
+dialog .won .stars i { width: 38px; height: 38px; }
+.album { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 14px; padding: 0; list-style: none; }
+.album li { aspect-ratio: 6 / 5; }
+.album button { width: 100%; height: 100%; min-height: 0; padding: 3px; border-radius: 6px; background: #fff; box-shadow: 0 2px 0 #f3c3a5; }
+.album img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
+.album .empty { display: grid; place-items: center; border: 2px dashed #d9668f; border-radius: 6px; color: #a83a63; font: 400 20px/1 Shrikhand, Georgia, serif; }
+@media (min-width: 560px) and (max-height: 479px) {
+  .photo { display: grid; grid-template-columns: 158px minmax(0, 1fr); align-items: center; padding: 8px; text-align: left; }
+  .photo figcaption { padding: 0 12px; }
+  .album { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* The stars go beside the title. */
+  #dialog-body:has(.won) { grid-template-columns: auto auto; justify-content: space-between; align-items: center; }
+  #dialog-body:has(.won) .photo { grid-area: 2 / 1 / 3 / 3; }
+  dialog .won .stars i { width: 26px; height: 26px; }
+}
