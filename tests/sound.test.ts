@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import type { Blast, Step } from '../src/core/types';
+import { blastCues, makesSpecial } from '../src/view/sound';
+
+const blast = (type: Blast['type'], delay: number, targets: number[] = []): Blast => ({ type, cell: 0, delay, reach: 0, targets });
+
+describe('blast sounds', () => {
+  it('gives each special piece its own sound at the time it goes off', () => {
+    const cues = blastCues([blast('ball', 0, [4, 5, 6]), blast('row', 100), blast('firework', 200), blast('wings', 300)]);
+    expect(cues).toEqual([
+      { sound: 'ball', at: 0, hits: 3 },
+      { sound: 'arrow', at: 100, hits: 0 },
+      { sound: 'firework', at: 200, hits: 0 },
+      { sound: 'wings', at: 300, hits: 0 },
+    ]);
+  });
+
+  it('plays one swish for a crossed pair of arrows', () => {
+    expect(blastCues([blast('row', 0), blast('col', 0)])).toHaveLength(1);
+  });
+
+  it('thins out a pile of the same sound, whatever order it comes in', () => {
+    const cues = blastCues([180, 0, 22, 44, 66, 88, 110].map((delay) => blast('row', delay)));
+    expect(cues.map((c) => c.at)).toEqual([0, 88, 180]);
+  });
+});
+
+it('chimes for a new special piece, but not for a firework that wings deliver', () => {
+  const step = (primed?: number) => ({ created: [{ cell: 0, piece: { id: 1, kind: 0, special: 'firework', primed } }] }) as unknown as Step;
+  expect(makesSpecial(step())).toBe(true);
+  expect(makesSpecial(step(1))).toBe(false);
+  expect(makesSpecial({ created: [] } as unknown as Step)).toBe(false);
+});
