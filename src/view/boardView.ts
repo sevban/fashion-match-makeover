@@ -26,10 +26,11 @@ const HOLE_COLOR = 0xff9fbf;
 /** How much of the tray shows between a gap and the squares beside it. */
 const GAP_RIM = 8;
 const HINT_AFTER_MS = 7000;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a };
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f };
 const HELD = {
   wall: 'Match beside a wall to knock it down.',
   ivy: 'Match beside ivy to clear it, or it spreads.',
+  door: 'Clear the item that carries a key to open this door.',
   gift: 'Match beside a gift box to unwrap it.',
   lock: 'Match this item where it is to open its lock.',
 };
@@ -368,7 +369,7 @@ export class BoardView {
     return this.tool !== 'switch' && this.board.grid[cell]!.special !== 'none';
   }
 
-  /** Walls, ivy, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
+  /** Walls, ivy, doors, gift boxes and locked items can't be moved. Says why, and gives the piece a nudge. */
   private refuse(cell: number): boolean {
     const piece = this.board.grid[cell]!;
     const held = heldBy(piece);
@@ -424,6 +425,7 @@ export class BoardView {
 
   private async kiss(cell: number) {
     if (isBouquet(this.board.grid[cell]!)) return this.on.onMessage('A bouquet can’t be cleared. Kiss something under it.');
+    if (heldBy(this.board.grid[cell]!) === 'door') return this.on.onMessage('A kiss can’t open a door. Kiss the item with the key.');
     const turn = this.board.zap(cell);
     if (!turn.valid) return;
     this.busy = true;
@@ -527,6 +529,10 @@ export class BoardView {
             if (!popped) {
               popped = true;
               this.effects.burst(c.cell, colorOf(node.piece.kind), step.clears.length > 20 ? 4 : 7);
+              if (node.piece.key) {
+                this.effects.burst(c.cell, GOLD, 14);
+                this.sounds.create();
+              }
             }
             if (c.into !== undefined) {
               sprite.position.set(x + (centerX(c.into) - x) * t, y + (centerY(c.into) - y) * t);
@@ -664,7 +670,7 @@ export class BoardView {
       return;
     }
     const node = this.nodes.get(id!)!;
-    const gone = (type === 'wall' || type === 'ivy') && !left;
+    const gone = (type === 'wall' || type === 'ivy' || type === 'door') && !left;
     if (gone) this.nodes.delete(id!);
     await this.tweens.after(delay);
     this.effects.burst(cell, BREAK_COLORS[type], 10);

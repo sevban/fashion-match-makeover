@@ -2,12 +2,14 @@ import { beltTurns, readBelts, type BeltMap } from './belts';
 import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
 import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
 import {
-  BOUQUET, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isBouquet, isFixed, isGap, rowOf,
+  BOUQUET, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isBouquet, isFixed, isGap, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
 const SWEEP_MS = 32;
 const BURST_MS = 45;
+/** From a key being picked up to its doors opening. */
+const KEY_MS = 220;
 const BALL_WAIT_MS = 180;
 const BALL_EACH_MS = 22;
 /** From take-off to landing. */
@@ -23,7 +25,7 @@ const POINTS_PER_BOUQUET = 200;
 const CREATE_BONUS: Record<Special, number> = { none: 0, wings: 40, row: 60, col: 60, firework: 100, ball: 200 };
 
 export interface SavedBoard {
-  cells: [kind: number, special: Special, layers?: number, gift?: boolean][];
+  cells: [kind: number, special: Special, layers?: number, gift?: boolean, key?: boolean][];
   score: number;
   /** Cells with a puddle. Missing from games saved before there were obstacles. */
   puddles?: number[];
@@ -33,7 +35,7 @@ export interface SavedBoard {
   golden?: number[];
 }
 
-/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, # gap, @ bouquet. */
+/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, # gap, @ bouquet. */
 export type Layout = string[];
 
 /** The parts that gaps split the board into, as lists of squares. An item can only be swapped within its own. */
@@ -57,6 +59,9 @@ export function sectionsAround(gaps: ReadonlySet<number>): number[][] {
 }
 
 export const gapsIn = (layout: Layout = []) => new Set([...layout.join('')].flatMap((mark, cell) => (mark === '#' ? [cell] : [])));
+
+/** The doors in play, in the sets that one key opens. */
+export const doorsAmong = (kinds: number[]) => sectionsAround(new Set(kinds.flatMap((kind, cell) => (kind === DOOR ? [] : [cell]))));
 
 /**
  * The rules, with no drawing. A swap settles the whole board at once and returns the steps it took,
@@ -104,7 +109,7 @@ export class Board {
     this.sections = sectionsAround(gapsIn(layout));
     this.beyond = new Set(this.routes.flatMap((route) => route.slice(1 + (this.ways(route)[0] ?? route.length))));
     if (saved) {
-      this.grid = saved.cells.map(([kind, special, layers, gift]) => ({ ...this.make(kind, special), ...(layers ? { layers } : {}), ...(gift ? { gift } : {}) }));
+      this.grid = saved.cells.map(([kind, special, layers, gift, key]) => ({ ...this.make(kind, special), ...(layers ? { layers } : {}), ...(gift ? { gift } : {}), ...(key ? { key } : {}) }));
       this.puddles = new Set(saved.puddles);
       this.dark = new Set(saved.dark);
       this.score = saved.score;
@@ -122,7 +127,7 @@ export class Board {
 
   save(): SavedBoard {
     return {
-      cells: this.grid.map((p) => (p!.gift ? [p!.kind, p!.special, p!.layers, true] : p!.layers ? [p!.kind, p!.special, p!.layers] : [p!.kind, p!.special])),
+      cells: this.grid.map((p) => (p!.key ? [p!.kind, p!.special, p!.layers ?? 0, false, true] : p!.gift ? [p!.kind, p!.special, p!.layers, true] : p!.layers ? [p!.kind, p!.special, p!.layers] : [p!.kind, p!.special])),
       score: this.score,
       puddles: [...this.puddles],
       ...(this.dark.size ? { dark: [...this.dark] } : {}),
@@ -165,7 +170,8 @@ export class Board {
     const piece = this.grid[cell]!;
     const held = heldBy(piece);
     // The item in a lock or gift box stays when it opens, so only the obstacle counts.
-    if (held) return this.wantedObstacles.includes(held);
+    if (held) return held !== 'door' && this.wantedObstacles.includes(held);
+    if (piece.key && this.wantedObstacles.includes('door')) return true;
     return this.sends(cell) || this.lowers(cell) || this.wanted.includes(piece.kind) || (this.puddles.has(cell) && this.wantedObstacles.includes('puddle'));
   }
 
@@ -190,7 +196,7 @@ export class Board {
   /** Clear one cell, whatever it holds. A special piece goes off. */
   zap(cell: number): Turn {
     const piece = this.grid[cell];
-    if (!piece || isGap(piece) || isBouquet(piece)) return { valid: false, steps: [], shuffle: null };
+    if (!piece || isGap(piece) || isBouquet(piece) || piece.kind === DOOR) return { valid: false, steps: [], shuffle: null };
     // Even a solid wall or a gift box goes in one.
     if (piece.layers) piece.layers = 1;
     const step = this.emptyStep(1);
@@ -220,7 +226,7 @@ export class Board {
   /** Turn plain items into special pieces, at random spots. */
   plant(specials: Special[]) {
     for (const special of specials) {
-      const plain = this.grid.filter((p) => p?.special === 'none' && !p.layers && !isBouquet(p));
+      const plain = this.grid.filter((p) => p?.special === 'none' && !p.layers && !p.key && !isBouquet(p));
       const piece = plain[Math.floor(this.rng() * plain.length)];
       if (!piece) return;
       piece.special = special;
@@ -278,10 +284,12 @@ export class Board {
         const piece = this.grid[cell]!;
         if (mark === '~') this.puddles.add(cell);
         else if (mark === 'd') this.dark.add(cell);
+        else if (mark === 'k') piece.key = true;
         else if (mark !== '.') piece.layers = mark === 'g' ? 3 : mark === 'O' ? 2 : 1;
         if (mark === 'g') piece.gift = true;
         if (mark === 'o' || mark === 'O') piece.kind = WALL;
         if (mark === 'i') piece.kind = IVY;
+        if (mark === 'D') piece.kind = DOOR;
         // The layer keeps it out of every swap.
         if (mark === '#') piece.kind = GAP;
         if (mark === '@') {
@@ -293,7 +301,7 @@ export class Board {
     } while (++attempt < MAX_TRIES ? this.stuck().length || this.hidden(this.hint()!) : !findMoves(this.grid).length);
   }
 
-  /** Move the same pieces around within their sections until each has a move and no match. Walls, ivy, gift boxes, gaps and bouquets stay where they are. */
+  /** Move the same pieces around within their sections until each has a move and no match. Walls, ivy, doors, gift boxes, gaps and bouquets stay where they are. */
   private rearrange(sections = this.sections): { id: number; to: number }[] {
     for (const [i, section] of sections.entries()) {
       const cells = section.filter((c) => !isFixed(this.grid[c]!) && !isBouquet(this.grid[c]!));
@@ -338,7 +346,7 @@ export class Board {
     const full = new Set(this.sections.filter((s) => s.filter((c) => ivy.includes(c)).length >= s.length * MAX_IVY).flat());
     const belted = new Set(this.belts.flat());
     const ways = ivy.flatMap((from) =>
-      this.grid.flatMap((p, cell) => (adjacent(from, cell) && p!.kind >= 0 && p!.special === 'none' && !p!.layers && !belted.has(cell) && !this.dark.has(cell) && !full.has(cell) ? [{ from, cell }] : [])),
+      this.grid.flatMap((p, cell) => (adjacent(from, cell) && p!.kind >= 0 && p!.special === 'none' && !p!.layers && !p!.key && !belted.has(cell) && !this.dark.has(cell) && !full.has(cell) ? [{ from, cell }] : [])),
     );
     const stuck = this.stuck().length;
     while (ways.length) {
@@ -424,7 +432,7 @@ export class Board {
       const ballCell = p.special === 'ball' ? b : a;
       if (other.special !== 'none') {
         for (const piece of this.grid) {
-          if (piece!.kind !== other.kind || piece!.special !== 'none' || piece!.layers) continue;
+          if (piece!.kind !== other.kind || piece!.special !== 'none' || piece!.layers || piece!.key) continue;
           piece!.special = other.special === 'row' || other.special === 'col' ? (this.rng() < 0.5 ? 'row' : 'col') : other.special;
           step.transforms.push({ id: piece!.id, piece: { ...piece! } });
         }
@@ -472,7 +480,7 @@ export class Board {
       if (!piece || done.has(cell) || spared.has(cell)) continue;
       this.taken.add(cell);
       this.light(step, cell, delay);
-      if (isBouquet(piece)) continue;
+      if (isBouquet(piece) || piece.kind === DOOR) continue;
       if (piece.layers) {
         // One hit a step, however many reach it.
         const type = heldBy(piece)!;
@@ -493,10 +501,23 @@ export class Board {
       }
       done.add(cell);
       step.clears.push({ id: piece.id, kind: piece.kind, cell, delay });
+      if (piece.key) this.unlock(step, cell, delay + KEY_MS, done);
       if (piece.special === 'none' || used.has(piece.id)) continue;
       this.fire(step, queue, piece.special, cell, delay, 0);
     }
     for (const cell of done) this.grid[cell] = null;
+  }
+
+  /** Open the set of doors nearest to where a key was picked up. */
+  private unlock(step: Step, from: number, delay: number, done: Set<number>) {
+    const far = (cell: number) => Math.abs(rowOf(cell) - rowOf(from)) + Math.abs(colOf(cell) - colOf(from));
+    const nearest = (doors: number[]) => Math.min(...doors.map(far));
+    const sets = doorsAmong(this.grid.map((p, cell) => (p && !done.has(cell) ? p.kind : GAP)));
+    if (!sets.length) return;
+    for (const cell of sets.reduce((best, doors) => (nearest(doors) < nearest(best) ? doors : best))) {
+      step.breaks.push({ type: 'door', id: this.grid[cell]!.id, cell, delay, left: 0 });
+      done.add(cell);
+    }
   }
 
   private light(step: Step, cell: number, delay: number) {
@@ -511,7 +532,7 @@ export class Board {
   /** Send wings to a plain item or an obstacle elsewhere on the board, and say where they will land. */
   private fly(step: Step, queue: Hit[], from: number, delay: number, loose = false): number | null {
     // Special pieces are left alone, so wings never use up something the player is saving.
-    const free = this.grid.flatMap((p, c) => (p && p.special === 'none' && !isGap(p) && !isBouquet(p) && !(loose && p.layers) && c !== from && !this.taken.has(c) && !queue.some((h) => h.cell === c) ? [c] : []));
+    const free = this.grid.flatMap((p, c) => (p && p.special === 'none' && !isGap(p) && p.kind !== DOOR && !isBouquet(p) && !(loose && p.layers) && c !== from && !this.taken.has(c) && !queue.some((h) => h.cell === c) ? [c] : []));
     if (!free.length) return null;
     const useful = free.filter((c) => this.useful(c));
     const choice = useful.length ? useful : free;
@@ -568,7 +589,7 @@ export class Board {
     for (const route of this.routes) {
       const ways = this.ways(route);
       const crossed = (from: number, to: number) => ways.filter((w) => from <= w && w < to).length;
-      // Walls, ivy and gift boxes stay put, so everything else moves between the squares they leave open.
+      // Walls, ivy, doors and gift boxes stay put, so everything else moves between the squares they leave open.
       const open = route.filter((c) => !this.grid[c] || !isFixed(this.grid[c])).reverse();
       let filled = 0;
       for (const from of open) {

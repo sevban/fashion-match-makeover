@@ -93,6 +93,11 @@ spread after them.
 From level 106, `d` in a `layout` is a dark square. It hides the item on it, but that item still falls, swaps and matches. A match
 beside it, or anything that clears the square, lights it for good. Hints point to a move the player can see if there is one.
 
+## Keys and doors
+
+From level 121, `D` in a `layout` is a shut door and `k` puts a key on an item. A door fills its square, and nothing can hit it.
+Clearing the item with a key, in any way, opens the nearest set of doors: all those that join up. Every set needs a key of its own.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.
