@@ -178,6 +178,30 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
   return wrap(shadowed(alone[type]), px);
 }
 
+/** One for each pair of portals. They differ in brightness as well as hue. */
+export const PORTAL_COLORS = [0x35dcff, 0xffa526, 0xb6ff5c];
+
+/** The light a portal throws on its square, under the item. */
+const portalGlow = (color: number, out: boolean) =>
+  `<linearGradient id="p" x1="0" x2="0" y1="${out ? 0 : 1}" y2="${out ? 1 : 0}"><stop offset="0" stop-color="${hex(color)}"/><stop offset=".8" stop-color="${hex(color)}" stop-opacity=".15"/></linearGradient>
+    <rect x="2" y="2" width="96" height="96" rx="18" fill="url(#p)"/>`;
+
+/** One end of a portal, over the item. The way in is a dark hole at the foot of the square, and the way out a bright one at the top. */
+function portalRim(color: number, out: boolean): string {
+  const c = hex(color);
+  const y = out ? 10 : 90;
+  return `<ellipse cx="50" cy="${y}" rx="49" ry="14" fill="#2a0420"/><ellipse cx="50" cy="${y}" rx="44" ry="9.5" fill="${out ? '#fff' : '#2a0420'}" stroke="${c}" stroke-width="6"/>
+    <path d="M40 ${y - 3}l10 6 10-6" fill="none" stroke="${out ? '#2a0420' : c}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+/** A portal by itself, as goals show it: a heart on its way through. */
+export function portalSvg(px = TEXTURE_PX): string {
+  const c = hex(PORTAL_COLORS[0]);
+  return wrap(shadowed(`<ellipse cx="50" cy="74" rx="46" ry="20" fill="${c}"/><ellipse cx="50" cy="73" rx="36" ry="13" fill="#2a0420"/>
+    ${heart(50, 48, 27, 'fill="#ff3d6e" stroke="#5a1236" stroke-width=".14"')}<path d="M14 73a36 13 0 0 0 72 0l10 1a46 20 0 0 1-92 0z" fill="${c}"/>
+    <path d="M22 86q12 6 26 6" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`), px);
+}
+
 export function pieceSvg(kind: number, special: Special, px = TEXTURE_PX, locked = false): string {
   let body: string;
   if (special === 'ball') {
@@ -223,6 +247,7 @@ const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `
 
 export const textureFor = ({ kind, special, layers, gift }: Pick<Piece, 'kind' | 'special' | 'layers' | 'gift'>) =>
   textures.get(kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
+export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
 export const puddleTexture = () => textures.get('puddle')!;
 export const starTexture = () => textures.get('star')!;
 export const heartTexture = () => textures.get('heart')!;
@@ -259,6 +284,12 @@ export async function loadTextures() {
     ['puddle', wrap(PUDDLE, TEXTURE_PX)],
     ...KINDS.flatMap((name, kind) =>
       [1, 2, 3].map((n): [string, string] => [`${kind}-gift-${n}`, wrap(shadowed(giftSvg(ITEMS[name].art, n)), TEXTURE_PX)]),
+    ),
+    ...PORTAL_COLORS.flatMap((color, pair) =>
+      (['in', 'out'] as const).flatMap((end): [string, string][] => [
+        [`portal-${pair}-${end}-glow`, wrap(portalGlow(color, end === 'out'), TEXTURE_PX)],
+        [`portal-${pair}-${end}-rim`, wrap(portalRim(color, end === 'out'), TEXTURE_PX)],
+      ]),
     ),
     ['wall-1', wrap(shadowed(wallSvg(1)), TEXTURE_PX)],
     ['wall-2', wrap(shadowed(wallSvg(2)), TEXTURE_PX)],

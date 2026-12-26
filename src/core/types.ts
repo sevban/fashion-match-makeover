@@ -87,7 +87,10 @@ export interface Step {
   primed: { id: number; delay: number }[];
   created: { piece: Piece; cell: number }[];
   falls: { id: number; from: number; to: number }[];
+  /** `drop` is how many squares the piece travels, counting those behind walls. */
   spawns: { piece: Piece; to: number; drop: number }[];
+  /** Trips made through a portal by falling items. */
+  sent: number;
 }
 
 export interface Turn {

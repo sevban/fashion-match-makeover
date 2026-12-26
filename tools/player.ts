@@ -16,14 +16,15 @@ export function movesNeeded(level: Level, seed: number, cap = 120): number {
       continue;
     }
     const moves = seen.length ? seen : [board.hint()!];
-    // Obstacles that a swap would hit: locks and puddles inside the match, and walls and gift boxes beside it.
+    // Obstacles that a swap would hit: locks and puddles inside the match, and walls and gift boxes beside it. Also items that would pull others through a portal.
     const hits = ({ a, b }: { a: number; b: number }) => {
-      if (!board.wantedObstacles.length) return 0;
+      if (!board.wantedObstacles.length && !board.wantsSent) return 0;
       const next: Grid = board.grid.slice();
       [next[a], next[b]] = [next[b], next[a]];
       const cells = findMatches(next).flatMap((m) => m.cells);
       return next.filter((p, c) =>
-        isFixed(p!) ? board.useful(c) && cells.some((o) => adjacent(o, c))
+        cells.includes(c) && board.sends(c) ? true
+        : isFixed(p!) ? board.useful(c) && cells.some((o) => adjacent(o, c))
         : cells.includes(c) && (p!.layers ? board.useful(c) : board.puddles.has(c) && board.wantedObstacles.includes('puddle')),
       ).length;
     };
