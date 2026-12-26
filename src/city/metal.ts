@@ -1,3 +1,5 @@
+import { blend } from './canvas';
+
 /** The colours that a polished metal dome mirrors, and those around its rim. */
 interface Metal {
   top: string; middle: string; low: string;
@@ -14,30 +16,18 @@ const SILVER: Metal = { top: '#f6effc', middle: '#cbb9df', low: '#efe4f8', shine
 const GOLD: Metal = { top: '#ffd84a', middle: '#f0a21c', low: '#ffcf3a', shine: '#fff6c4', glow: '#fff0a0', left: '#c2620a', right: '#a9560f', rim: ['#fff3bd', '#b8690c', '#e0932a'] };
 
 /** The dome under each kind of level number. The last level of a chapter has a gold rim. */
-const DOMES: Record<string, Metal> = {
+export const METAL: Record<string, Metal> = {
   beaten: PINK, 'beaten-last': { ...PINK, rim: GOLD_RIM },
   locked: SILVER, 'locked-last': { ...SILVER, rim: GOLD_RIM },
   next: GOLD,
 };
 
-/** Sharp on a phone with three pixels to a point, at the size of the next level's number. */
-const SIZE = 210;
-
-function paint(metal: Metal): string {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = SIZE;
-  const c = canvas.getContext('2d')!;
-  c.scale(SIZE / 2, SIZE / 2);
-  c.translate(1, 1);
+export function paintMetal(c: CanvasRenderingContext2D, metal: Metal) {
   const disc = (radius: number, fill: string | CanvasGradient) => {
     c.fillStyle = fill;
     c.beginPath();
     c.arc(0, 0, radius, 0, Math.PI * 2);
     c.fill();
-  };
-  const blend = (gradient: CanvasGradient, stops: [number, string][]) => {
-    for (const [at, color] of stops) gradient.addColorStop(at, color);
-    return gradient;
   };
 
   disc(0.99, '#fff');
@@ -66,10 +56,4 @@ function paint(metal: Metal): string {
   pool(0, 0.86, 1.16, 0.52, metal.glow);
   pool(0, -0.72, 1.24, 0.68, metal.shine);
   pool(0, -0.78, 0.84, 0.3, '#ffffff');
-  return canvas.toDataURL();
-}
-
-/** Paints each dome once, as a picture. Gradients in the styles would be drawn again for every number, which slows scrolling. */
-export function layDomes(path: HTMLElement) {
-  for (const [name, metal] of Object.entries(DOMES)) path.style.setProperty(`--${name}`, `url("${paint(metal)}")`);
 }

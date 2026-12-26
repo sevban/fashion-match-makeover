@@ -3,7 +3,6 @@ import { CHAPTER } from '../core/shop';
 import { girlFor } from '../story/story';
 import { starsHtml } from '../ui';
 import { CLOUDS_URL, FRONT, LAWNS, SHEET, extrasHtml, groundUrl, homesUrl, placeUrl } from './buildings';
-import { layDomes } from './domes';
 import { DISTRICTS, WIDTH, signAt, type District, type Lot, type Point } from './layout';
 import { SPOTS } from './places';
 
@@ -45,7 +44,6 @@ function levelHtml(i: number, stars: number[], stop: Point, lot: Lot): string {
 export function layGround(path: HTMLElement) {
   LAWNS.forEach((lawn, i) => path.style.setProperty(`--lawn${i}`, `url("${groundUrl(lawn)}")`));
   path.style.setProperty('--homes', `url("${homesUrl()}")`);
-  layDomes(path);
   path.style.setProperty('--clouds', `url("${CLOUDS_URL}")`);
 }
 
