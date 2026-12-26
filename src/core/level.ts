@@ -1,12 +1,8 @@
 import { Board, type Layout, type SavedBoard } from './board';
-import type { Obstacle, Rng, Special, Turn } from './types';
-
-/** What special pieces are called in goals. An arrow counts whichever way it points. */
-export type Maker = 'wings' | 'arrow' | 'firework' | 'ball';
+import type { Obstacle, Rng, Turn } from './types';
 
 export type Goal =
   | { type: 'collect'; kind: number; count: number }
-  | { type: 'make'; piece: Maker; count: number }
   | { type: 'clear'; obstacle: Obstacle; count: number };
 
 export interface Level {
@@ -31,16 +27,10 @@ export interface SavedRun {
 
 export type Status = 'playing' | 'won' | 'lost';
 
-const makerOf = (special: Special): Maker | null =>
-  special === 'none' ? null : special === 'row' || special === 'col' ? 'arrow' : special;
-
 /** How far one step gets towards a goal. */
 export function progress(goal: Goal, step: Turn['steps'][number]): number {
   if (goal.type === 'clear') return step.breaks.filter((b) => b.type === goal.obstacle && !b.left).length;
-  return goal.type === 'collect'
-    ? step.clears.filter((c) => c.kind === goal.kind).length
-    : // A firework delivered by wings was made earlier, so it doesn't count again.
-      step.created.filter((c) => !c.piece.primed && makerOf(c.piece.special) === goal.piece).length;
+  return step.clears.filter((c) => c.kind === goal.kind).length;
 }
 
 /** One attempt at a level. */
