@@ -147,6 +147,16 @@ const BALLOON_ART = `<path d="M50 78q-9 8 0 14t-2 9" stroke="#5a1236" stroke-wid
   <path d="M50 1c22 0 37 16 37 37 0 20-19 38-37 38S13 58 13 38C13 17 28 1 50 1z" fill="#ffc933" stroke="#5a1236" stroke-width="4"/><path d="M80 32c3 20-13 38-32 39 26 3 40-20 32-39z" fill="#f0a800"/>
   <path d="M25 37c0-12 7-20 17-23" stroke="#fff6d0" stroke-width="7.500" fill="none" stroke-linecap="round"/><path d="M50 58C36 48 35 36 43 34q5-1 7 4 2-5 7-4c8 2 7 14-7 24z" fill="#fff"/>`;
 
+/** An alarm clock with the moves left on its face. It turns red for the last three. */
+const clockArt = (left: number | string) => {
+  const late = typeof left === 'number' && left <= 3;
+  return `<path d="M28 84l-9 12M72 84l9 12" stroke="#4a1030" stroke-width="10" stroke-linecap="round"/><path d="M8 34A20 20 0 0 1 38 9zM92 34A20 20 0 0 0 62 9z" fill="#ffc21f" stroke="#4a1030" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="50" cy="54" r="42" fill="${late ? '#e0284f' : '#1fa7b8'}" stroke="#4a1030" stroke-width="5"/><circle cx="50" cy="54" r="34" fill="${late ? '#ffe3ea' : '#fff'}"/>
+    ${left === '' ? '<path d="M50 34v21l14 8" stroke="#4a1030" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : `<text x="50" y="71" text-anchor="middle" font-family="system-ui, sans-serif" font-size="${String(left).length > 1 ? 48 : 54}" font-weight="800" fill="${late ? '#b3123a' : '#4a1030'}">${left}</text>`}`;
+};
+/** The highest number a clock can show. Bought moves can take it further. */
+const CLOCK_MAX = 40;
+
 /** A round cake on a plate, seen from above, with some of its slices left. */
 function cakeArt(slices: number): string {
   const at = (r: number, turn: number) => `${(50 + r * Math.sin((turn * 2 * Math.PI) / CAKE_SLICES)).toFixed(1)} ${(50 - r * Math.cos((turn * 2 * Math.PI) / CAKE_SLICES)).toFixed(1)}`;
@@ -238,6 +248,7 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
     door: DOOR_ART,
     cake: cakeArt(CAKE_SLICES),
     balloon: BALLOON_ART,
+    clock: clockArt(''),
   };
   return wrap(shadowed(alone[type]), px);
 }
@@ -327,6 +338,7 @@ export const textureFor = ({ kind, special, layers, gift, key: carries }: Pick<P
   textures.get(kind === BOUQUET ? 'bouquet' : kind === IVY ? 'ivy' : kind === DOOR ? 'door' : kind === CAKE ? 'nothing' : kind === BALLOON ? 'balloon' : carries ? `${kind}-key` : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
 export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
+export const clockTexture = (left: number) => textures.get(`clock-${Math.min(left, CLOCK_MAX)}`)!;
 export const beltTexture = () => textures.get('belt')!;
 export const doorstepTexture = () => textures.get('doorstep')!;
 export const cakeTexture = (slices: number) => textures.get(`cake-${slices}`)!;
@@ -383,6 +395,8 @@ export async function loadTextures() {
     ['nothing', wrap('', 8)],
     ...Array.from({ length: CAKE_SLICES }, (_, i): [string, string] => [`cake-${i + 1}`, wrap(cakeArt(i + 1), TEXTURE_PX * 2)]),
     ['balloon', wrap(shadowed(BALLOON_ART), TEXTURE_PX)],
+    // Drawn at half the size of a piece.
+    ...Array.from({ length: CLOCK_MAX + 1 }, (_, left): [string, string] => [`clock-${left}`, wrap(clockArt(left), TEXTURE_PX / 2)]),
     ['door', wrap(shadowed(DOOR_ART), TEXTURE_PX)],
     ...KINDS.map((name, kind): [string, string] => [`${kind}-key`, wrap(shadowed(`${ITEMS[name].art}<g transform="translate(14 14)">${KEY_ART}</g>`), TEXTURE_PX)]),
     ['dark', wrap(DARK, TEXTURE_PX)],

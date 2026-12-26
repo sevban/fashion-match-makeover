@@ -21,9 +21,10 @@ export interface Save {
 
 const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
 
-function validCell([kind, special, layers = 0, gift = false, key = false]: SavedRun['board']['cells'][number]): boolean {
+function validCell([kind, special, layers = 0, gift = false, key = false, clock]: SavedRun['board']['cells'][number]): boolean {
   if (kind === CAKE) return special === 'none' && count(layers) && layers > 0 && layers <= CAKE_SLICES && !gift && !key;
   if (!count(layers) || layers > 3 || typeof gift !== 'boolean' || typeof key !== 'boolean') return false;
+  if (clock !== undefined && (!count(clock) || kind < 0 || special !== 'none' || layers || gift || key)) return false;
   if (key && (kind < 0 || special !== 'none' || layers || gift)) return false;
   if (gift && (layers < 1 || special !== 'none')) return false;
   if (kind === BOUQUET) return special === 'none' && !layers && !gift;
@@ -47,6 +48,8 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   // Items fall round the gaps in the level, so the saved board has to have the same ones.
   const gaps = gapsIn(level.layout);
   if (!cells.every(([kind], cell) => (kind === GAP) === gaps.has(cell))) return false;
+  // A level whose alarm has rung is over.
+  if (run.unlimited !== true && cells.some(([, , , , , clock]) => clock === 0)) return false;
   const { golden = [] } = run.board;
   if (!Array.isArray(golden) || golden.length !== goldenIn(level.portals).length || !golden.every((n) => count(n) && n <= GOLD_EVERY)) return false;
   const kinds = cells.map(([kind]) => kind);
@@ -64,6 +67,7 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
     door: cells.filter(([kind]) => kind === DOOR).length,
     ivy: cells.filter(([kind]) => kind === IVY).length,
     gift: cells.filter(([, , , gift]) => gift).length,
+    clock: cells.filter(([, , , , , clock]) => clock !== undefined).length,
   };
   // A level that has changed since it was saved could ask for obstacles its old board doesn't have.
   // Every set of doors needs a key.

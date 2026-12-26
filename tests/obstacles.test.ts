@@ -136,7 +136,7 @@ describe('levels with obstacles', () => {
     expect(withLayout[0][0]).toBe(4);
     for (const [, level] of withLayout) {
       expect(level.layout!.map((row) => row.length)).toEqual(Array(ROWS).fill(COLS));
-      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g, dark: /d/g, door: /D/g, cake: /CC/g, balloon: /b/g };
+      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g, dark: /d/g, door: /D/g, cake: /CC/g, balloon: /b/g, clock: /[1-9]/g };
       for (const g of level.goals) if (g.type === 'clear') expect(level.layout!.join('').match(marks[g.obstacle])).toHaveLength(g.count * (g.obstacle === 'cake' ? 2 : 1));
     }
   });
@@ -186,6 +186,7 @@ describe('levels with obstacles', () => {
         wall: board.grid.filter((p) => p!.kind === WALL).length,
         ivy: board.grid.filter((p) => p!.kind === IVY).length,
         gift: board.grid.filter((p) => p!.gift).length,
+        clock: board.grid.filter((p) => p!.clock !== undefined).length,
       };
       level.goals.forEach((g, i) => g.type === 'clear' && expect(run.done[i] + left[g.obstacle]).toBe(g.count));
       expect(new Run(number, level, seeded(99), run.save()).save()).toEqual(run.save());

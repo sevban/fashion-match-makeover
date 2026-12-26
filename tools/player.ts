@@ -16,7 +16,7 @@ export function movesNeeded(level: Level, seed: number, cap = 120): number {
       continue;
     }
     const moves = seen.length ? seen : [board.hint()!];
-    // Obstacles that a swap would hit: locks and puddles inside the match, and walls and gift boxes beside it. Dark squares count either way, and keys count too. Also items that would pull others through a portal or lower a bouquet.
+    // Obstacles that a swap would hit: locks and puddles inside the match, and walls and gift boxes beside it. Dark squares count either way, and keys and alarm clocks count too. Also items that would pull others through a portal or lower a bouquet.
     const hits = ({ a, b }: { a: number; b: number }) => {
       if (!board.wantedObstacles.length && !board.wantsSent && !board.wantsDelivered) return 0;
       const next: Grid = board.grid.slice();
@@ -26,6 +26,7 @@ export function movesNeeded(level: Level, seed: number, cap = 120): number {
         board.dark.has(c) && board.wantedObstacles.includes('dark') && cells.some((o) => o === c || adjacent(o, c)) ? true
         : cells.includes(c) && (board.sends(c) || board.lowers(c)) ? true
         : cells.includes(c) && p!.key && board.wantedObstacles.includes('door') ? true
+        : cells.includes(c) && p!.clock !== undefined && board.wantedObstacles.includes('clock') ? true
         : isFixed(p!) ? board.useful(c) && cells.some((o) => adjacent(o, c))
         : cells.includes(c) && (p!.layers ? board.useful(c) : board.puddles.has(c) && board.wantedObstacles.includes('puddle')),
       ).length;
