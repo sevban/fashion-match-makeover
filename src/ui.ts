@@ -1,10 +1,8 @@
 import { LOVE_FULL, type Goal, type Level } from './core/level';
-import { CHAPTERS } from './core/levels';
-import { BOOSTS, CHAPTER, POWERUPS, SHOP, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
+import { BOOSTS, POWERUPS, SHOP, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
 import type { Save } from './storage';
-import { girlFor } from './story/story';
 import { beltSvg, bouquetSvg, goldenSvg, iceSvg, loveSvg, movingSvg, obstacleSvg, pieceSvg, portalSvg, wheelSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -47,34 +45,6 @@ export function meterHtml(love: number, drain: number): string {
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 6.7 7.3 1-5.3 5.1 1.3 7.3L12 18l-6.5 3.6 1.3-7.3L1.5 9.2l7.3-1z"/></svg>';
 export const starsHtml = (n: number) =>
   `<span class="stars" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}">${STAR}</i>`).join('')}</span>`;
-
-/** Where level i sits on a path that snakes back and forth, and the turn it takes to reach the next. */
-function snake(i: number, columns: number) {
-  const row = Math.floor(i / columns);
-  const step = i % columns;
-  const right = row % 2 === 0;
-  return { row: row + 1, col: right ? step + 1 : columns - step, turn: step === columns - 1 ? 90 : right ? 0 : 180 };
-}
-
-/** The levels, with a heading and a path for each chapter. */
-export function mapHtml(stars: number[]): string {
-  return CHAPTERS.map(
-    // A girl's name stays a surprise until she is unlocked.
-    ({ brings }, c) => `<h2 id="chapter${c + 1}">Chapter ${c + 1}${stars.length >= c * CHAPTER ? `: ${girlFor(c * CHAPTER + 1)!.name}` : ''}<small>New: ${brings.toLowerCase()}</small></h2><ol aria-labelledby="chapter${c + 1}">${pathHtml(stars, c * CHAPTER)}</ol>`,
-  ).join('');
-}
-
-function pathHtml(stars: number[], first: number): string {
-  return Array.from({ length: CHAPTER }, (_, step) => {
-    const i = first + step;
-    const [narrow, wide] = [snake(step, 3), snake(step, 5)];
-    const state = i < stars.length ? 'beaten' : i === stars.length ? 'next' : 'locked';
-    const last = step === CHAPTER - 1;
-    const spot = `--r3:${narrow.row};--c3:${narrow.col};--t3:${narrow.turn}deg;--r5:${wide.row};--c5:${wide.col};--t5:${wide.turn}deg`;
-    const label = `Level ${i + 1}${last ? ', the hardest' : ''}, ${state === 'beaten' ? `${stars[i]} of 3 stars` : state === 'next' ? 'play now' : 'locked'}`;
-    return `<li class="${state}${last ? ' last' : ''}" style="${spot}"><button type="button" data-level="${i + 1}" aria-label="${label}" ${state === 'locked' ? 'disabled' : ''}>${i + 1}</button>${state === 'beaten' ? starsHtml(stars[i]) : ''}</li>`;
-  }).join('');
-}
 
 export const goldHtml = (amount: number | string) => `<span class="gold">${COIN}<b>${amount}</b><span class="sr"> gold</span></span>`;
 

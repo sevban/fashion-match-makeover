@@ -5,6 +5,7 @@ import { LOVE_EACH, LOVE_FULL, Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, CHAPTER, SHOP, VIDEO_GOLD, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
+import { drawPlaces, mapHtml, layGround } from './city/map';
 import { shut } from './closing';
 import { close, drawn, hangIn, part } from './curtain';
 import { download, prepare } from './download';
@@ -13,7 +14,7 @@ import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
 import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
-import { $, AD_ICON, BACK_ICON, MOST_GOLD, VERBS, boostsHtml, buyHtml, goalText, goalsHtml, goldHtml, helpHtml, howManyHtml, mapHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { $, AD_ICON, BACK_ICON, MOST_GOLD, VERBS, boostsHtml, buyHtml, goalText, goalsHtml, goldHtml, helpHtml, howManyHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -137,11 +138,14 @@ function showMap() {
   showGold();
   // With hundreds of levels, drawing it takes a phone a few frames. Closing a dialog over the map changes nothing on it.
   const map = mapHtml(save.stars);
-  if (map !== drawnMap) $('path').innerHTML = drawnMap = map;
+  if (map !== drawnMap) {
+    $('streets').innerHTML = drawnMap = map;
+    drawPlaces($('path'));
+  }
   $('continue').hidden = !save.run;
   if (save.run) $('continue').textContent = `Continue level ${save.run.level}`;
-  // On a small screen the next level can be below the fold.
-  if (arriving) $('path').querySelector('.next')?.scrollIntoView({ block: 'center' });
+  // The next place to go, or the last one when every level is beaten.
+  if (arriving) ($('path').querySelector('.next b') ?? $('path').querySelector('[data-level="300"] b'))?.scrollIntoView({ block: 'center' });
   const beaten = save.stars.length;
   $('progress').textContent =
     beaten === LEVELS.length ? 'Every level beaten. Replay any of them for more stars.' : `${beaten} of ${LEVELS.length} levels beaten`;
@@ -729,6 +733,7 @@ $('dialog-body').addEventListener('keydown', (e) => {
 });
 
 async function boot() {
+  layGround($('streets'));
   await Promise.all([
     loadTextures(),
     document.fonts.load('40px Shrikhand').catch(() => []),

@@ -47,6 +47,10 @@ first, and a tap or Enter skips ahead. Level 15 of each chapter says "Chapter co
 
 Curtains (`src/curtain.ts`) then close over the board from both sides. They part on the next level's picture, or on the map, once it is ready behind them. Play fades from the picture to the level.
 
+## The city
+
+The level map is a city that runs upwards, with a district for each girl. `src/city/places.ts` gives each level the place its story visits, `src/city/buildings.ts` draws the places, `src/city/layout.ts` bends the road and finds each place a free spot beside it, and `src/city/signs.ts` holds the big signs on the roofs. Places the player hasn't reached have no colour. They are drawn as they come near the screen, so a phone never has to draw all 300 at once.
+
 ## Obstacles
 
 | Obstacle | What it does | Cleared by |
