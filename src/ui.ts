@@ -36,7 +36,7 @@ export function goalsHtml(level: Level, done: number[]): string {
     .join('');
 }
 
-const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500l3.2 6.7 7.3 1-5.3 5.1 1.3 7.300L12 18l-6.5 3.6 1.3-7.300L1.5 9.200l7.3-1z"/></svg>';
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 6.7 7.3 1-5.3 5.1 1.3 7.3L12 18l-6.5 3.6 1.3-7.3L1.5 9.2l7.3-1z"/></svg>';
 export const starsHtml = (n: number) =>
   `<span class="stars" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}">${STAR}</i>`).join('')}</span>`;
 
@@ -149,4 +149,4 @@ const line = (d: string) => icon(`<path d="${d}" fill="none" stroke="currentColo
 export const CLOSE_ICON = line('M6 6l12 12M18 6L6 18');
 export const MORE_ICON = line('M5 5l7 6 7-6M5 13l7 6 7-6');
 export const DOWNLOAD_ICON = line('M12 4v11M6.5 10l5.5 5.5 5.5-5.5M5 20h14');
-export const AD_ICON = icon('<rect x="1" y="3" width="36" height="18" rx="4.5" fill="#fff"/><g fill="#e0284f"><path d="M6 7.5v9l7-4.5z"/><text x="25" y="16.5" text-anchor="middle" font-family="Outfit Variable, sans-serif" font-size="13" font-weight="800">AD</text></g>', 38);
+export const AD_ICON = icon('<rect x="1" y="3" width="36" height="18" rx="4.5" fill="#fff"/><path d="M6 7.5v9l7-4.5z" fill="#e0284f"/><path d="M17.5 16.5l3.2-9 3.2 9M18.7 13.6h4M27.5 7.5v9h1.5a4.5 4.5 0 0 0 0-9z" fill="none" stroke="#e0284f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>', 38);
