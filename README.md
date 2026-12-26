@@ -11,7 +11,7 @@ npm install
 npm run dev     # play at the address it prints
 npm test        # check the rules
 npm run build   # one self-contained page in dist/index.html
-npm run difficulty  # how often a casual player beats each level
+npm run difficulty  # how often a casual player beats each level, or only some: -- 4 15
 ```
 
 ## How it is laid out
@@ -33,6 +33,16 @@ npm run difficulty  # how often a casual player beats each level
 
 Tap a special piece to set it off, swap it with a neighbour that makes no match, or swap two together for a bigger blast. Wings swapped with
 an arrow or a firework carry its power to where they land.
+
+## Obstacles
+
+| Obstacle | What it does | Cleared by |
+| --- | --- | --- |
+| Puddle | Lies under an item | Clearing the item on top |
+| Love lock | Stops an item from being swapped | A match that includes the item, or a blast. The item stays |
+| Rain cloud | Fills a square, and items drop past behind it | A match beside it, or a blast. Storm clouds take two hits |
+
+Levels place them with a small map, `layout` in `src/core/levels.ts`. Wings fly to whichever obstacles the level asks for.
 
 ## Gold, power-ups and boosts
 

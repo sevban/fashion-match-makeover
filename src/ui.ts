@@ -1,9 +1,9 @@
 import type { Goal, Level } from './core/level';
 import { LEVELS } from './core/levels';
 import { BOOSTS, POWERUPS, SHOP, boostCost, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
-import { KINDS, type KindName } from './core/types';
+import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
-import { pieceSvg } from './view/art';
+import { obstacleSvg, pieceSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -15,20 +15,22 @@ const ONE: Record<string, string> = {
 };
 const PIECE_NAMES = { wings: 'wings', arrow: 'arrows', firework: 'fireworks', ball: 'disco balls' };
 
+const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', cloud: 'rain clouds' };
+export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', make: 'Make', clear: 'Clear' };
+
 export function goalText(g: Goal, count: number): string {
-  const name = g.type === 'collect' ? ITEM_NAMES[KINDS[g.kind]] : PIECE_NAMES[g.piece];
+  const name = g.type === 'collect' ? ITEM_NAMES[KINDS[g.kind]] : g.type === 'make' ? PIECE_NAMES[g.piece] : OBSTACLE_NAMES[g.obstacle];
   return `${count} ${count === 1 ? ONE[name] ?? name.replace(/s$/, '') : name}`;
 }
 const goalIcon = (g: Goal) =>
-  g.type === 'collect' ? pieceSvg(g.kind, 'none', 120) : pieceSvg(g.piece === 'ball' ? -1 : 0, g.piece === 'arrow' ? 'row' : g.piece, 120);
+  g.type === 'clear' ? obstacleSvg(g.obstacle, 120) : g.type === 'collect' ? pieceSvg(g.kind, 'none', 120) : pieceSvg(g.piece === 'ball' ? -1 : 0, g.piece === 'arrow' ? 'row' : g.piece, 120);
 
 /** The goals with what is left of each. A finished goal shows a tick. */
 export function goalsHtml(level: Level, done: number[]): string {
   return level.goals
     .map((g, i) => {
       const left = Math.max(0, g.count - done[i]);
-      const verb = g.type === 'collect' ? 'Collect' : 'Make';
-      return `<li class="${left ? '' : 'done'}" aria-label="${verb}: ${goalText(g, left)} left">${goalIcon(g)}<b>${left || '✓'}</b></li>`;
+      return `<li class="${left ? '' : 'done'}" aria-label="${VERBS[g.type]}: ${goalText(g, left)} left">${goalIcon(g)}<b>${left || '✓'}</b></li>`;
     })
     .join('');
 }

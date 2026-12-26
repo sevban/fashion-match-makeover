@@ -6,7 +6,7 @@ import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
-import { $, boostsHtml, goalText, goalsHtml, goldHtml, mapHtml, rescueHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, mapHtml, rescueHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures, pieceSvg } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -118,7 +118,7 @@ function offer(number: number) {
   const hardest = number === LEVELS.length ? '<p>The hardest level of the chapter.</p>' : '';
   ask(
     `<h2>Level ${number}</h2>${hardest}<ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>
-    <p class="spelled">${level.goals.map((g) => `${g.type === 'collect' ? 'Collect' : 'Make'} ${goalText(g, g.count)}`).join('<br>')}</p><p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
+    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${level.layout && level.tip ? `<p>${level.tip}</p>` : ''}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
     'Play',
     () => play(number, picked),
   );
@@ -167,7 +167,7 @@ function takeAim(id: 'kiss' | 'switch' | null) {
   aiming = id;
   view.aim(id);
   showTray();
-  say(id === 'kiss' ? 'Tap the item to clear.' : id === 'switch' ? 'Swap any two neighbours.' : run!.level.tip ?? TIP);
+  say(id === 'kiss' ? 'Tap what you want to clear.' : id === 'switch' ? 'Swap any two neighbours.' : run!.level.tip ?? TIP);
 }
 
 /** Kiss and Switch wait for a spot on the board. The rest work at once, so they ask first. */
