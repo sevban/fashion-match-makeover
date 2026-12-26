@@ -5,6 +5,7 @@ import { Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, CHAPTER, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
+import { shut } from './closing';
 import { download, prepare } from './download';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
@@ -139,15 +140,13 @@ function play(number: number, boosts: Boost[]) {
 function ask(html: string, action: string, then: () => void, no: { label: string; then: () => void } = { label: 'Back to the map', then: showMap }) {
   $('dialog-body').innerHTML = html;
   $('dialog-yes').textContent = action;
-  $('dialog-yes').onclick = () => {
-    dialog.close();
-    then();
+  $('dialog-yes').onclick = async () => {
+    if (await shut(dialog)) then();
   };
   $('dialog-no').hidden = action === no.label;
   $('dialog-no').textContent = no.label;
-  $('dialog-no').onclick = () => {
-    dialog.close();
-    no.then();
+  $('dialog-no').onclick = async () => {
+    if (await shut(dialog)) no.then();
   };
   dialog.className = '';
   dialog.showModal();
@@ -223,6 +222,11 @@ function openPhotos() {
 }
 
 const viewer = $<HTMLDialogElement>('viewer');
+const closeViewer = () => void shut(viewer, $('photo'));
+viewer.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  closeViewer();
+});
 
 /** One picture in a pop-up over the album. Scrolling up or down brings the pop-up of the one before or the next. */
 function openPhoto(level: number) {
@@ -270,7 +274,7 @@ function openPhoto(level: number) {
     const card = (e.target as HTMLElement).closest('article');
     if (action === 'next') go(at + 1, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
     // Outside the pop-up is the album, so a tap there goes back to it.
-    else if (!card || action === 'close') viewer.close();
+    else if (!card || action === 'close') closeViewer();
     else if (action === 'download') void get(at, card.querySelector('[data-do=download]')!);
     else if (action === 'ending') {
       const image = card.querySelector('img')!;
@@ -384,11 +388,9 @@ async function settled() {
     const rang = run!.board.rang && run!.movesLeft > 0;
     await view.finale({ lines: rang ? ['An alarm', 'rang!'] : ['Out of', 'moves!'], stars: null });
     ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => offer(number));
-    $('rescue').onclick = (e) => {
+    $('rescue').onclick = async (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
-      if (!id) return;
-      dialog.close();
-      giveMoves(id);
+      if (id && (await shut(dialog))) giveMoves(id);
     };
     return;
   }
