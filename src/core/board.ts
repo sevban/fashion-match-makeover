@@ -4,7 +4,7 @@ import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type Gold
 import { WHEEL_EVERY, readWheels, type Wheel, type WheelMap } from './wheels';
 import {
   BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, cellAt, carries, colOf, coverOf, heldBy, isBouquet, isDiary, isFixed, isGap, rowOf,
-  type Blast, type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
+  type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
 const SWEEP_MS = 32;
@@ -672,7 +672,7 @@ export class Board {
   }
 
   /** A disco ball sends no beam to an item that something else, such as an arrow it set off, has cleared by then. */
-  private skipBeams(step: Step, blast: Blast, beams: number[]) {
+  private skipBeams(step: Step, blast: Step['blasts'][number], beams: number[]) {
     const gone = new Map([...step.clears, ...step.breaks].map((hit) => [hit.cell, hit.delay]));
     const kept = blast.targets.map((cell, i) => ({ cell, at: beams[i] })).filter(({ cell, at }) => (gone.get(cell) ?? Infinity) > blast.delay + at);
     blast.targets = kept.map((k) => k.cell);
