@@ -1,5 +1,5 @@
 /**
- * What happens after each level from 31 on: 15 captions for each girl, in the order of GIRLS from the third.
+ * What happens before each level from 31 on: 15 captions for each girl, in the order of GIRLS from the third.
  * They have no drawing yet, so the game shows the words alone until a picture is added.
  */
 export const LATER: string[][] = [

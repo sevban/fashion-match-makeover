@@ -22,7 +22,7 @@ export interface Scene extends Partial<Drawing> {
 }
 
 /**
- * The picture after each level, a list of 15 for each girl in the order of GIRLS.
+ * The picture before each level, a list of 15 for each girl in the order of GIRLS.
  * Each story meets, starts dating and then has fun together, and is complete in itself.
  */
 export const SCENES: Scene[][] = [

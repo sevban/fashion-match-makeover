@@ -4,19 +4,20 @@ import type { Girl } from './girls';
 import { GIRLS } from './girls';
 import { endingFor, girlFor, pictureFor, portrait, sceneFor } from './story';
 
-/** What a level ends with: its picture and caption, or the caption alone while there is no picture. */
-export function photoHtml(level: number): string {
+/** What a level opens on: its picture with the caption under it, or the caption in the picture's place while there is none. `rest` goes under them. */
+export function sceneHtml(level: number, rest: string): string {
   const picture = pictureFor(level);
   const text = sceneFor(level)?.text ?? '';
-  if (!text) return '';
-  return `<figure class="photo${picture ? '' : ' words'}">${picture ? `<img src="${picture}" alt="">` : ''}<figcaption>${text}</figcaption></figure>`;
+  // It is drawn together with the screen, so the screen never opens without it.
+  const top = picture ? `<img src="${picture}" alt="" decoding="sync">` : `<p>${text}</p>`;
+  return `<div class="scene">${top}</div><div class="sheet">${picture ? `<p class="caption">${text}</p>` : ''}${rest}</div>`;
 }
 
 /** The animation that ends a girl's story, or nothing if this level has none. With reduced motion it is the level's picture. */
 export function endingHtml(level: number): string {
   const ending = endingFor(level);
   if (!ending) return '';
-  return `<h2>You and ${girlFor(level)!.name}</h2><figure class="photo ending"><picture><source media="(prefers-reduced-motion: reduce)" srcset="${pictureFor(level)}"><img src="${ending}" alt=""></picture></figure>`;
+  return `<div class="scene ending"><picture><source media="(prefers-reduced-motion: reduce)" srcset="${pictureFor(level)}"><img src="${ending}" alt="" decoding="sync"></picture></div><div class="sheet"><h2>You and ${girlFor(level)!.name}</h2></div>`;
 }
 
 /** The next girl, once the last level of a chapter is beaten. `soon` means her levels aren't in the game yet. */

@@ -4,12 +4,12 @@
  */
 const SECONDS = 5;
 
-/** Plays a video over everything. True if it was watched to the end, false if the player closed it early. */
-export function watchVideo(): Promise<boolean> {
+/** Plays a video over everything, for a `prize`. True if it was watched to the end, false if the player closed it early. */
+export function watchVideo(prize: string): Promise<boolean> {
   const screen = document.createElement('dialog');
   screen.className = 'full video';
   screen.setAttribute('aria-label', 'Test video');
-  screen.innerHTML = `<div><h2>Test video</h2><p>A real ad will play here.</p><p><b></b></p><progress max="${SECONDS}" value="0" aria-label="Video"></progress></div><button type="button">Close without the photo</button>`;
+  screen.innerHTML = `<div><h2>Test video</h2><p>A real ad will play here.</p><p><b></b></p><progress max="${SECONDS}" value="0" aria-label="Video"></progress></div><button type="button">Close without the ${prize}</button>`;
   document.body.append(screen);
   return new Promise((resolve) => {
     let left = SECONDS;

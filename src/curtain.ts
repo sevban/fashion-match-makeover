@@ -1,9 +1,10 @@
 import { finished } from './closing';
 
-const DROP_MS = 520;
+const CLOSE_MS = 600;
 const PART_MS = 700;
 
 const curtain = document.getElementById('curtain')!;
+const home = curtain.parentElement!;
 const [left, right] = [...curtain.children] as HTMLElement[];
 /** Whether they cover the page, or are on their way. */
 let shut = false;
@@ -22,23 +23,33 @@ function move(run: () => Promise<unknown>): Promise<void> {
   return moving;
 }
 
-/** Drops the curtains over the page. Whatever is slow to load belongs behind them. */
-export function drop(onMove = () => {}): Promise<void> {
+/** Each half gathers its folds against its own side of the page, out of sight. */
+const aside = (sign: number) => `translateX(${sign * 34}%) scaleX(.33)`;
+
+/** Two frames for what was just put on the page to be laid out and drawn, so that what moves next runs smoothly, and one to spare. */
+export async function drawn() {
+  for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+}
+
+/** Draws the curtains together from both sides. Whatever is slow to load belongs behind them. `inFront` of the awning too, to cover the whole screen. */
+export function close(onMove = () => {}, inFront = false): Promise<void> {
   return move(async () => {
     if (shut) return;
     shut = true;
+    curtain.classList.toggle('front', inFront);
     curtain.hidden = false;
     if (calm.matches) return;
     onMove();
-    // They land, lift a little and settle.
-    const fall = [
-      { transform: 'translateY(-101%)', easing: 'cubic-bezier(.5, 0, .9, .6)' },
-      { transform: 'none', offset: 0.68, easing: 'ease-out' },
-      { transform: 'translateY(-1.8%)', offset: 0.82, easing: 'ease-in' },
-      { transform: 'none' },
-    ];
-    await finished(curtain.animate(fall, DROP_MS), DROP_MS);
+    const draw = (half: HTMLElement, sign: number) =>
+      half.animate({ transform: [aside(sign), 'none'] }, { duration: CLOSE_MS, easing: 'cubic-bezier(.5, 0, .3, 1)' });
+    draw(left, -1);
+    await finished(draw(right, 1), CLOSE_MS);
   });
+}
+
+/** Hangs the closed curtains in front of a dialog that fills the screen, until they have parted. Nothing outside a dialog can be in front of it. */
+export function hangIn(dialog: HTMLDialogElement) {
+  dialog.append(curtain);
 }
 
 /** Draws them apart, once the page behind them is ready. */
@@ -47,17 +58,16 @@ export function part(onMove = () => {}): Promise<void> {
     if (!shut) return;
     let halves: Animation[] = [];
     if (!calm.matches) {
-      // What was just put behind them is laid out and drawn before they move, so they run smoothly.
-      for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+      await drawn();
       onMove();
-      // Each half gathers its folds against its own side of the page.
-      const aside = (half: HTMLElement, sign: number) =>
-        half.animate({ transform: ['none', `translateX(${sign * 34}%) scaleX(.33)`] }, { duration: PART_MS, easing: 'cubic-bezier(.6, 0, .3, 1)', fill: 'forwards' });
-      halves = [aside(left, -1), aside(right, 1)];
+      const draw = (half: HTMLElement, sign: number) =>
+        half.animate({ transform: ['none', aside(sign)] }, { duration: PART_MS, easing: 'cubic-bezier(.6, 0, .3, 1)', fill: 'forwards' });
+      halves = [draw(left, -1), draw(right, 1)];
       await finished(halves[1], PART_MS);
     }
     curtain.hidden = true;
     for (const half of halves) half.cancel();
+    home.append(curtain);
     shut = false;
   });
 }

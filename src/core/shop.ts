@@ -39,6 +39,8 @@ export interface Wallet {
   items: Record<ItemId, number>;
 }
 
+/** Gold for watching a video, when there isn't enough for a boost. */
+export const VIDEO_GOLD = 100;
 const FIRST_WIN = 50;
 const PER_STAR = 10;
 const REPLAY = 15;

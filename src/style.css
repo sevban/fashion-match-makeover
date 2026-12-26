@@ -96,6 +96,8 @@ body:not([data-screen=loading]) #loading { display: none; }
 
 /* Velvet curtains, hung behind the awning, for going in and out of a level. */
 #curtain { position: fixed; inset: 0; z-index: 5; overflow: hidden; }
+/* On the way to a picture, which has no awning. */
+#curtain.front { z-index: 20; }
 #curtain i {
   position: absolute; inset: 0 auto 0 0; width: calc(50% + 1px); transform-origin: 0 50%; will-change: transform;
   --fold: clamp(44px, 9vw, 84px);
@@ -121,20 +123,20 @@ body:has(#dialog[open]:not(.full, [data-closing=away]))::after { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open]:not(.full, .video, #viewer) { animation: pop .5s cubic-bezier(.2, 1.5, .4, 1) backwards; }
   #viewer[open] > #photo { animation: pop .5s cubic-bezier(.2, 1.5, .4, 1) backwards; }
-  #viewer[open]::backdrop { animation: dim .3s ease-out backwards; transition: opacity .18s; }
-  #viewer[data-closing]::backdrop { opacity: 0; }
+  :is(#viewer, #buy)[open]::backdrop { animation: dim .3s ease-out backwards; transition: opacity .18s; }
+  :is(#viewer, #buy)[data-closing]::backdrop { opacity: 0; }
   body::after { transition: opacity .18s; }
   @keyframes pop { from { opacity: 0; transform: translateY(90px) scale(.7); } 45% { opacity: 1; } }
   @keyframes dim { from { opacity: 0; } }
 }
-#dialog-body { display: grid; min-height: 0; overflow-y: auto; gap: 12px; margin-bottom: 20px; font-size: 17px; }
-#dialog-body h2 { font: 400 32px/1.1 Shrikhand, Georgia, serif; }
+:is(#dialog-body, #buy-body) { display: grid; min-height: 0; overflow-y: auto; gap: 12px; margin-bottom: 20px; font-size: 17px; }
+:is(#dialog-body, #buy-body) h2 { font: 400 32px/1.1 Shrikhand, Georgia, serif; }
 dialog .goals svg { width: 64px; height: 64px; }
 dialog .goals li { font-size: 22px; }
 dialog .stars i { width: 60px; height: 60px; }
-dialog > button { flex: none; width: 100%; }
-#dialog-yes { min-height: 54px; background: var(--red); font-size: 20px; }
-#dialog-no { background: none; color: var(--wine); margin-top: 6px; }
+dialog > button { flex: none; width: 100%; white-space: normal; }
+:is(#dialog-yes, #buy-yes) { min-height: 54px; background: var(--red); font-size: 20px; }
+:is(#dialog-no, #buy-no) { background: none; color: var(--wine); margin-top: 6px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .gold { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; font-variant-numeric: tabular-nums; }
 .gold b { font-weight: 800; }
@@ -144,9 +146,13 @@ dialog > button { flex: none; width: 100%; }
 #purse { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 10px; font-size: 22px; }
 
 #tray { display: grid; grid-template-columns: repeat(5, minmax(0, 64px)); justify-content: center; gap: 8px; padding-top: 8px; }
-#tray button { position: relative; height: 54px; padding: 0; background: var(--cream); border-radius: 14px; box-shadow: 0 3px 0 #c9557f; }
-#tray i svg { display: block; width: 46px; height: 46px; margin: auto; }
-#tray [aria-pressed=true] { background: var(--gold); outline: 3px solid var(--wine); }
+/* The boosts to start a level with look like the power-ups to use in one. */
+.starters { display: flex; justify-content: center; gap: 14px; margin-top: 8px; padding-bottom: 5px; }
+#boosts .starters button:not([aria-pressed=true]) { background: #fff; box-shadow: 0 0 0 2px #f3c3a5, 0 5px 0 #f3c3a5; }
+.starters button { width: 64px; }
+:is(#tray, .starters) button { position: relative; height: 54px; padding: 0; background: var(--cream); border-radius: 14px; box-shadow: 0 3px 0 #c9557f; }
+:is(#tray, .starters) i svg { display: block; width: 46px; height: 46px; margin: auto; }
+:is(#tray, .starters) [aria-pressed=true] { background: var(--gold); outline: 3px solid var(--wine); }
 .count { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--wine); color: #fff; font-size: 14px; font-weight: 800; line-height: 22px; }
 .count.none { background: #0b6b3a; }
 
@@ -154,6 +160,12 @@ dialog > button { flex: none; width: 100%; }
 .boosts button { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 8px 4px; border: 3px solid #f3c3a5; background: #fff; color: var(--wine); font-size: 14px; line-height: 1.15; white-space: normal; }
 .boosts [aria-pressed=true] { border-color: var(--red); background: #ffe3ec; }
 .boosts i svg { display: block; width: 50px; height: 50px; }
+.many { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.many b { min-width: 2.2ch; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.many button { min-width: 48px; min-height: 48px; border: 3px solid #f3c3a5; background: #fff; color: var(--wine); font-size: 24px; }
+.many button:last-child { font-size: 16px; }
+#buy-yes { display: flex; justify-content: center; align-items: center; gap: 10px; }
+#buy-yes svg { flex: none; }
 .own { color: #0b6b3a; font-weight: 700; }
 #dialog-body h3 { font-size: 16px; font-weight: 700; }
 .earned { font-size: 26px; }
@@ -282,20 +294,15 @@ body.compact[data-screen=game] { background: var(--wall); }
   #path li { grid-area: var(--r5) / var(--c5); --turn: var(--t5); }
 }
 
-/* The story: a picture after each level, and the album that keeps them. */
+/* The story: the next girl, and the album that keeps the pictures. */
 .photo { padding: 8px 8px 12px; border-radius: 6px; background: #fff; box-shadow: 0 4px 0 #f3c3a5; }
 /* Pictures are 3:4 and always whole. A short screen makes them smaller instead of cropping them. */
 .photo img { display: block; max-width: 100%; max-height: max(200px, calc(100dvh - 346px)); margin: auto; border-radius: 3px; }
 .photo figcaption { padding: 10px 4px 0; font-weight: 600; line-height: 1.3; }
 .photo figcaption b { display: block; font-size: 15px; font-weight: 800; }
-.ending { padding-bottom: 8px; }
-.ending img { max-height: max(200px, calc(100dvh - 240px)); }
-.words figcaption { padding: 14px 8px 6px; font-size: 19px; }
 /* A long press on a picture must not offer to save it. The download button does that. */
 :is(.photo, .album) img { pointer-events: none; }
 .album button b { color: var(--red); font: 400 22px/1 Shrikhand, Georgia, serif; }
-.won { display: flex; justify-content: center; align-items: center; gap: 18px; }
-dialog .won .stars i { width: 38px; height: 38px; }
 .album { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 14px; padding: 0; list-style: none; }
 .album li { aspect-ratio: 3 / 4; }
 .album button { width: 100%; height: 100%; min-height: 0; padding: 3px; border-radius: 6px; background: #fff; box-shadow: 0 2px 0 #f3c3a5; }
@@ -303,15 +310,9 @@ dialog .won .stars i { width: 38px; height: 38px; }
 .album .empty { display: grid; place-items: center; border: 2px dashed #d9668f; border-radius: 6px; color: #a83a63; font: 400 20px/1 Shrikhand, Georgia, serif; }
 @media (min-width: 560px) and (max-height: 479px) {
   .photo img { max-height: 132px; }
-  .photo:not(.words) { display: grid; grid-template-columns: minmax(auto, 158px) minmax(0, 1fr); align-items: center; padding: 8px; text-align: left; }
-  .photo.ending { display: block; }
-  .ending img { max-height: calc(100dvh - 170px); }
+  .photo { display: grid; grid-template-columns: minmax(auto, 158px) minmax(0, 1fr); align-items: center; padding: 8px; text-align: left; }
   .photo figcaption { padding: 0 12px; }
   .album { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  /* The stars go beside the title. */
-  #dialog-body:has(.won) { grid-template-columns: auto auto; justify-content: space-between; align-items: center; }
-  #dialog-body:has(.won) .photo { grid-area: 2 / 1 / 3 / 3; }
-  dialog .won .stars i { width: 26px; height: 26px; }
 }
 
 /* Set when larger text leaves too little room for the photo. The words to read keep most of their size. */
@@ -320,8 +321,6 @@ dialog.tight { padding: 10px 14px; }
 .tight #dialog-body h2 { font-size: 21px; }
 .tight .photo { padding: 6px 6px 8px; }
 .tight .photo figcaption { padding-top: 6px; line-height: 1.2; }
-.tight .won .stars i { width: 24px; height: 24px; }
-.tight .earned { font-size: 19px; }
 .tight #dialog-yes { min-height: 44px; font-size: 17px; }
 .tight #dialog-no { margin-top: 0; font-size: 14px; }
 
@@ -356,6 +355,43 @@ dialog.full {
 .video > button { background: none; }
 @media (min-width: 560px) {
   .full .album { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+}
+
+/* A story screen: the picture before a level, or the animation that ends a girl's story. The picture gives way to the words. */
+dialog.story { padding: 0; background: var(--cream); overflow: hidden; }
+.story #dialog-body { display: contents; }
+.scene { flex: 0 1000 calc(100vw * 4 / 3); min-height: 32dvh; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: var(--wall); overflow: hidden; }
+.scene picture { display: contents; }
+.scene source { display: none; }
+/* A short screen cuts some off the bottom, never the face. */
+.scene img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; pointer-events: none; }
+.scene p { align-self: center; padding: 56px 28px 40px; font: 400 clamp(22px, 7vw, 34px)/1.3 Shrikhand, Georgia, serif; text-wrap: balance; }
+/* The ending has little to say, so its picture gets the room. */
+.scene.ending { flex: 1 1 0; }
+.ending + .sheet { flex: none; }
+.sheet { position: relative; flex: 1 1 auto; display: grid; align-content: safe center; gap: 10px; min-height: 0; margin-top: -18px; padding: 14px 16px 10px; border-radius: 20px 20px 0 0; background: var(--cream); overflow-y: auto; }
+.sheet > * { width: 100%; max-width: 440px; margin-inline: auto; }
+.caption { font-size: 17px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.task { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.story #dialog-body h2 { font-size: 26px; }
+.story #dialog-body h2 small { display: block; font: 700 15px/1.3 'Outfit Variable', system-ui, sans-serif; text-align: left; }
+.story .goals svg { width: 44px; height: 44px; }
+.story .goals li { font-size: 18px; }
+.story .tip { font-size: 15px; line-height: 1.25; }
+.story #dialog-body h3 { font-size: 14px; }
+.story > button { width: calc(100% - 32px); }
+.story > #dialog-yes { position: relative; margin-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+.story > #dialog-no { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: calc(8px + env(safe-area-inset-left, 0px)); display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; background: rgb(74 16 48 / .7); color: #fff; }
+.story > #dialog-no[hidden] { display: none; }
+/* A wide screen has the picture on the left, whole. */
+@media (min-aspect-ratio: 1) {
+  dialog.story[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 75dvh) minmax(0, 1fr); }
+  .scene { grid-row: 1 / 3; }
+  .sheet { align-content: safe end; margin: 0; border-radius: 0; }
+  .story > #dialog-yes { max-width: 440px; margin-bottom: max(14px, 50dvh - 220px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story[open]:not(.curtained) { animation: dim .25s ease-out backwards; }
 }
 
 /* An open photo is a white pop-up over the album. Each one has a page of its own to scroll to, so only one shows at a time.
