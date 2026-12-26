@@ -18,10 +18,12 @@ export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
 export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift';
 /** The kind of a stone wall. It never matches or falls, and items drop past behind it. */
 export const WALL = -2;
+/** The kind of a gap: a square that isn't part of the board. It holds nothing, and items drop past it. */
+export const GAP = -3;
 
 export interface Piece {
   id: number;
-  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, or WALL. */
+  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL or GAP. */
   kind: number;
   special: Special;
   /** Set on a firework that has exploded once: how far its second explosion reaches. */
@@ -34,9 +36,10 @@ export interface Piece {
 
 /** What is stopping a piece from being swapped. */
 export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle'> | null =>
-  p.kind === WALL ? 'wall' : p.gift ? 'gift' : p.layers ? 'lock' : null;
-/** Walls and gift boxes never fall, and are hit by matches beside them. */
-export const isFixed = (p: Piece) => p.kind === WALL || !!p.gift;
+  p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.gift ? 'gift' : p.layers ? 'lock' : null;
+export const isGap = (p: Piece) => p.kind === GAP;
+/** Walls and gift boxes never fall, and are hit by matches beside them. Gaps never fall either. */
+export const isFixed = (p: Piece) => p.kind === WALL || p.kind === GAP || !!p.gift;
 
 export type Grid = (Piece | null)[];
 export type Rng = () => number;
@@ -100,6 +103,8 @@ export interface Turn {
   pair?: boolean;
   /** Present when the board ran out of moves and was rearranged. */
   shuffle: { id: number; to: number }[] | null;
+  /** Only a section that had run out of moves was rearranged. The rest of the board still had some. */
+  part?: boolean;
 }
 
 export const cellAt = (row: number, col: number) => row * COLS + col;

@@ -141,45 +141,43 @@ describe('levels with obstacles', () => {
     }
   });
 
-  it('settle to a full board with a move left, never move a wall or gift box, and count every obstacle once', () => {
-    for (const [number, level] of withLayout) {
-      for (let seed = 0; seed < 3; seed++) {
-        const rng = seeded(seed);
-        const run = new Run(number, level, rng);
-        const { board } = run;
-        const walls = () => new Map(board.grid.flatMap((p, c) => (isFixed(p!) ? [[p!.id, c] as const] : [])));
-        const start = walls();
-        const where = new Map(board.grid.map((p, c) => [p!.id, c]));
-        while (run.movesLeft > 0) {
-          const moves = findMoves(board.grid);
-          const m = moves[Math.floor(rng() * moves.length)];
-          const [ia, ib] = [board.grid[m.a]!.id, board.grid[m.b]!.id];
-          const turn = board.swap(m.a, m.b);
-          run.take(turn);
-          where.set(ia, m.b).set(ib, m.a);
-          for (const step of turn.steps) {
-            for (const c of step.clears) where.delete(c.id);
-            for (const b of step.breaks) if (b.type === 'wall' && !b.left) where.delete(b.id!);
-            for (const c of step.created) where.set(c.piece.id, c.cell);
-            for (const f of step.falls) where.set(f.id, f.to);
-            for (const s of step.spawns) where.set(s.piece.id, s.to);
-          }
-          for (const s of turn.shuffle ?? []) where.set(s.id, s.to);
-          expect(where).toEqual(new Map(board.grid.map((p, c) => [p!.id, c])));
-          expect(new Set(where.values()).size).toBe(COLS * ROWS);
-          for (const [id, cell] of walls()) expect(start.get(id)).toBe(cell);
-          expect(findMatches(board.grid)).toEqual([]);
-          expect(findMoves(board.grid).length).toBeGreaterThan(0);
+  it.each(withLayout)('settle to a full board with a move left, never move a wall or gift box, and count every obstacle once: level %i', (number, level) => {
+    for (let seed = 0; seed < 3; seed++) {
+      const rng = seeded(seed);
+      const run = new Run(number, level, rng);
+      const { board } = run;
+      const walls = () => new Map(board.grid.flatMap((p, c) => (isFixed(p!) ? [[p!.id, c] as const] : [])));
+      const start = walls();
+      const where = new Map(board.grid.map((p, c) => [p!.id, c]));
+      while (run.movesLeft > 0) {
+        const moves = findMoves(board.grid);
+        const m = moves[Math.floor(rng() * moves.length)];
+        const [ia, ib] = [board.grid[m.a]!.id, board.grid[m.b]!.id];
+        const turn = board.swap(m.a, m.b);
+        run.take(turn);
+        where.set(ia, m.b).set(ib, m.a);
+        for (const step of turn.steps) {
+          for (const c of step.clears) where.delete(c.id);
+          for (const b of step.breaks) if (b.type === 'wall' && !b.left) where.delete(b.id!);
+          for (const c of step.created) where.set(c.piece.id, c.cell);
+          for (const f of step.falls) where.set(f.id, f.to);
+          for (const s of step.spawns) where.set(s.piece.id, s.to);
         }
-        const left = {
-          puddle: board.puddles.size,
-          lock: board.grid.filter((p) => !isFixed(p!) && p!.layers).length,
-          wall: board.grid.filter((p) => p!.kind === WALL).length,
-          gift: board.grid.filter((p) => p!.gift).length,
-        };
-        level.goals.forEach((g, i) => g.type === 'clear' && expect(run.done[i] + left[g.obstacle]).toBe(g.count));
-        expect(new Run(number, level, seeded(99), run.save()).save()).toEqual(run.save());
+        for (const s of turn.shuffle ?? []) where.set(s.id, s.to);
+        expect(where).toEqual(new Map(board.grid.map((p, c) => [p!.id, c])));
+        expect(new Set(where.values()).size).toBe(COLS * ROWS);
+        for (const [id, cell] of walls()) expect(start.get(id)).toBe(cell);
+        expect(findMatches(board.grid)).toEqual([]);
+        expect(findMoves(board.grid).length).toBeGreaterThan(0);
       }
+      const left = {
+        puddle: board.puddles.size,
+        lock: board.grid.filter((p) => !isFixed(p!) && p!.layers).length,
+        wall: board.grid.filter((p) => p!.kind === WALL).length,
+        gift: board.grid.filter((p) => p!.gift).length,
+      };
+      level.goals.forEach((g, i) => g.type === 'clear' && expect(run.done[i] + left[g.obstacle]).toBe(g.count));
+      expect(new Run(number, level, seeded(99), run.save()).save()).toEqual(run.save());
     }
   });
 });

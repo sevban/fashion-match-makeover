@@ -52,11 +52,17 @@ Levels place them with a small map, `layout` in `src/core/chapters/`. Wings fly 
 
 ## Portals
 
-Levels 16 to 30 have up to three pairs of portals. An item that falls into the dark end comes out of the bright end in the
+From level 16, a level can have up to three pairs of portals. An item that falls into the dark end comes out of the bright end in the
 same colour. A level can ask for a number of items to be sent through, and each trip through a portal counts.
 
 Levels place them with a second map, `portals`, explained in `src/core/portals.ts`. `Board.routes` holds the squares items
 fall through in order, which are the columns when a level has no portals.
+
+## Separate sections
+
+From level 31, gaps (`#` in a level's `layout`) can split the board into sections. Items can't be swapped across a gap, but
+they drop past it, and wings, arrows and portals reach over it. `Board.sections` lists the parts. A part that runs out of
+moves is shuffled by itself.
 
 ## Gold, power-ups and boosts
 

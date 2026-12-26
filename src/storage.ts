@@ -1,7 +1,8 @@
 import { LEVELS } from './core/levels';
 import type { SavedRun } from './core/level';
 import { ITEM_IDS, newWallet, type Wallet } from './core/shop';
-import { WALL, COLS, KINDS, ROWS } from './core/types';
+import { gapsIn } from './core/board';
+import { GAP, WALL, COLS, KINDS, ROWS } from './core/types';
 
 const KEY = 'match-3-dating:v1';
 
@@ -20,6 +21,7 @@ const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) 
 function validCell([kind, special, layers = 0, gift = false]: SavedRun['board']['cells'][number]): boolean {
   if (!count(layers) || layers > 3 || typeof gift !== 'boolean') return false;
   if (gift && (layers < 1 || special !== 'none')) return false;
+  if (kind === GAP) return special === 'none' && layers === 1 && !gift;
   if (kind === WALL) return special === 'none' && layers > 0 && layers < 3 && !gift;
   if (special === 'ball') return kind === -1;
   return ['none', 'row', 'col', 'firework', 'wings'].includes(special) && count(kind) && kind < KINDS.length;
@@ -33,9 +35,12 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   const { score, cells, puddles = [] } = run.board ?? {};
   if (!count(score) || !Array.isArray(cells) || cells.length !== COLS * ROWS || !cells.every(validCell)) return false;
   if (!Array.isArray(puddles) || !puddles.every((c) => count(c) && c < COLS * ROWS)) return false;
+  // Items fall round the gaps in the level, so the saved board has to have the same ones.
+  const gaps = gapsIn(level.layout);
+  if (!cells.every(([kind], cell) => (kind === GAP) === gaps.has(cell))) return false;
   const left = {
     puddle: puddles.length,
-    lock: cells.filter(([kind, , layers, gift]) => kind !== WALL && layers && !gift).length,
+    lock: cells.filter(([kind, , layers, gift]) => kind !== WALL && kind !== GAP && layers && !gift).length,
     wall: cells.filter(([kind]) => kind === WALL).length,
     gift: cells.filter(([, , , gift]) => gift).length,
   };

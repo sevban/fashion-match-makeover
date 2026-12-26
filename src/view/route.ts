@@ -12,7 +12,9 @@ export function along(route: number[], at: number): { x: number; y: number; scal
   if (at < 0) return { x: centerX(route[0]), y: centerY(route[0]) + at * CELL, scale: 1 };
   const [i, part] = [Math.floor(at), at % 1];
   const [here, next] = [route[i], route[i + 1]];
-  if (!part || next === here + COLS) return { x: centerX(here), y: centerY(here) + part * CELL, scale: 1 };
+  if (!part) return { x: centerX(here), y: centerY(here), scale: 1 };
+  // Straight down, past a gap if there is one.
+  if (next > here && (next - here) % COLS === 0) return { x: centerX(here), y: centerY(here) + part * (centerY(next) - centerY(here)), scale: 1 };
   const scale = SQUEEZE + (1 - SQUEEZE) * Math.abs(1 - 2 * part);
   return part < 0.5 ? { x: centerX(here), y: centerY(here) + part * CELL, scale } : { x: centerX(next), y: centerY(next) - (1 - part) * CELL, scale };
 }
