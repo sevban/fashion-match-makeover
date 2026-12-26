@@ -4,7 +4,7 @@ import { ITEM_IDS, newWallet, type Wallet } from './core/shop';
 import { CAKE_SLICES, gapsIn, setsOf } from './core/board';
 import { GOLD_EVERY, goldenIn } from './core/portals';
 import { WHEEL_EVERY } from './core/wheels';
-import { BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, isDiary } from './core/types';
+import { BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, RIVAL, WALL, COLS, KINDS, ROWS, isDiary } from './core/types';
 
 const KEY = 'match-3-dating:v1';
 
@@ -31,6 +31,7 @@ function validCell([kind, special, layers = 0, gift = false, key = false, clock]
   if (kind === BOUQUET) return special === 'none' && !layers && !gift;
   if (kind === GAP) return special === 'none' && layers === 1 && !gift;
   if (kind === IVY || kind === DOOR || kind === BALLOON || isDiary(kind)) return special === 'none' && layers === 1 && !gift;
+  if (kind === RIVAL) return special === 'none' && layers > 0 && !gift;
   if (kind === WALL) return special === 'none' && layers > 0 && layers < 3 && !gift;
   if (special === 'ball') return kind === -1;
   return ['none', 'row', 'col', 'firework', 'wings'].includes(special) && count(kind) && kind < KINDS.length;
@@ -73,6 +74,7 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
     diary: kinds.filter(isDiary).length,
     partner: partners.length,
     potion: potions.length,
+    rival: kinds.filter((kind) => kind === RIVAL).length,
     lock: cells.filter(([kind, , layers, gift]) => kind >= 0 && layers && !gift).length,
     wall: cells.filter(([kind]) => kind === WALL).length,
     door: cells.filter(([kind]) => kind === DOOR).length,

@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 import { CAKE_SLICES } from '../core/board';
-import { BALLOON, BOUQUET, CAKE, DOOR, IVY, WALL, KINDS, coverOf, isDiary, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
+import { BALLOON, BOUQUET, CAKE, DOOR, IVY, RIVAL, WALL, KINDS, coverOf, isDiary, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
 import { GOLD_EVERY } from '../core/portals';
 import { WHEEL_EVERY } from '../core/wheels';
 import { PUCKERED, RELAXED } from './lips';
@@ -166,6 +166,15 @@ const PARTNER_FACES = [
 export const PARTNER_COLORS = [0xff3d6e, 0x1f7ae0, 0x259a52];
 const partnerArt = (pair: number) => `<circle cx="50" cy="50" r="42" fill="${PARTNER_FACES[pair - 1][0]}" stroke="#fff" stroke-width="6"/><circle cx="50" cy="50" r="46" fill="none" stroke="#4a1030" stroke-width="4"/>${PARTNER_FACES[pair - 1][1]}`;
 
+/** A smooth rival in dark glasses and a sharp suit, with a heart for each hit left. */
+const rivalArt = (left: number) => `<path d="M6 98q0-26 24-31h40q24 5 24 31z" fill="#23233f" stroke="#120f24" stroke-width="4" stroke-linejoin="round"/><path d="M36 66l14 24 14-24z" fill="#fff"/><path d="M46 70h8l3 18-7 8-7-8z" fill="#e0284f"/>
+  <path d="M30 66l-8 10 20 14 8-12zM70 66l8 10-20 14-8-12z" fill="#3b3b66" stroke="#120f24" stroke-width="2.500" stroke-linejoin="round"/>
+  <path d="M25 34q-6 0-6 9t8 10M75 34q6 0 6 9t-8 10" fill="#e8a878" stroke="#5a2a1a" stroke-width="3"/><path d="M25 26q0-14 25-14t25 14v22q0 24-25 24T25 48z" fill="#f2b98c" stroke="#5a2a1a" stroke-width="3.500"/>
+  <path d="M21 36Q14 6 44 1q34-6 38 18 1 9-3 17-3-13-12-16-20 7-38 1-5 5-8 15z" fill="#2b1a3a" stroke="#120f24" stroke-width="3.500" stroke-linejoin="round"/><path d="M32 12q12-7 28-5" stroke="#7a5aa0" stroke-width="4.500" fill="none" stroke-linecap="round"/>
+  <path d="M26 34h48l-2 9q-2 7-10 7t-10-9h-4q-2 9-10 9t-10-7z" fill="#120f24"/><path d="M32 38l7 6M57 38l7 6" stroke="#8fb8ff" stroke-width="3.500" stroke-linecap="round"/>
+  <path d="M50 54q-5-4-9 0-4 4-9 1 5 7 12 6 4 0 6-3 2 3 6 3 7 1 12-6-5 3-9-1-4-4-9 0z" fill="#2b1a3a"/><path d="M44 65q8 3 13-2" stroke="#5a2a1a" stroke-width="3" fill="none" stroke-linecap="round"/>
+  ${Array.from({ length: left }, (_, i) => heart(50 + (i - (left - 1) / 2) * 30, 88, 15, 'fill="#ff3d6e" stroke="#fff" stroke-width=".28"')).join('')}`;
+
 /** A potion bottle, with whatever is in it. */
 const potionArt = (inside: string) => `<path d="M37 4h26v16c20 6 35 21 35 42 0 22-20 36-48 36S2 84 2 62c0-21 15-36 35-42z" fill="#fff" stroke="#4a1030" stroke-width="5" stroke-linejoin="round"/>
   <path d="M8 58c0-6 1-11 4-16h76c3 5 4 10 4 16 0 22-16 34-42 34S8 80 8 58z" fill="#ffb8dc"/><rect x="33" y="1" width="34" height="13" rx="5" fill="#b0703a" stroke="#4a1030" stroke-width="4"/>
@@ -286,6 +295,7 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
     door: DOOR_ART,
     cake: cakeArt(CAKE_SLICES),
     balloon: BALLOON_ART,
+    rival: rivalArt(3),
     clock: clockArt(''),
     partner: `<g transform="translate(-2 -2) scale(.62)">${partnerArt(1)}</g><g transform="translate(40 40) scale(.62)">${partnerArt(1)}</g>`,
     potion: potionArt(heart(50, 52, 42, 'fill="#ff3d6e"')),
@@ -378,7 +388,7 @@ const textures = new Map<string, Texture>();
 const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `${kind}-${special}`);
 
 export const textureFor = ({ kind, special, layers, gift, key: carries }: Pick<Piece, 'kind' | 'special' | 'layers' | 'gift' | 'key'>) =>
-  textures.get(kind === BOUQUET ? 'bouquet' : kind === IVY ? 'ivy' : kind === DOOR ? 'door' : kind === CAKE ? 'nothing' : kind === BALLOON ? 'balloon' : isDiary(kind) ? `diary-${coverOf(kind)}` : carries ? `${kind}-key` : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
+  textures.get(kind === BOUQUET ? 'bouquet' : kind === IVY ? 'ivy' : kind === DOOR ? 'door' : kind === CAKE ? 'nothing' : kind === BALLOON ? 'balloon' : kind === RIVAL ? `rival-${layers}` : isDiary(kind) ? `diary-${coverOf(kind)}` : carries ? `${kind}-key` : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
 export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
 export const clockTexture = (left: number) => textures.get(`clock-${Math.min(left, CLOCK_MAX)}`)!;
@@ -448,6 +458,7 @@ export async function loadTextures() {
     ...Array.from({ length: CAKE_SLICES }, (_, i): [string, string] => [`cake-${i + 1}`, wrap(cakeArt(i + 1), TEXTURE_PX * 2)]),
     ...KINDS.map((name, kind): [string, string] => [`diary-${kind}`, wrap(shadowed(diaryArt(ITEMS[name].art)), TEXTURE_PX)]),
     ['balloon', wrap(shadowed(BALLOON_ART), TEXTURE_PX)],
+    ...[1, 2, 3].map((left): [string, string] => [`rival-${left}`, wrap(shadowed(rivalArt(left)), TEXTURE_PX)]),
     // Drawn at half the size of a piece.
     ...PARTNER_FACES.map((_, i): [string, string] => [`partner-${i + 1}`, wrap(partnerArt(i + 1), TEXTURE_PX / 2)]),
     ...KINDS.map((name, kind): [string, string] => [`potion-${kind}`, wrap(potionArt(ITEMS[name].art), TEXTURE_PX / 2)]),

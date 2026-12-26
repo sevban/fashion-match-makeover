@@ -23,9 +23,10 @@ export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
  * diary: fills a square, and shows an item on its cover. It opens when one of those items is cleared beside it, and hitting the diary itself does nothing.
  * partner: one of two items that dance together, wherever they are. Clearing one clears the other.
  * potion: a love potion on an item. After every move the item turns into the one in the bottle. Clearing the item clears the potion too.
+ * rival: takes three hits, from matches beside or blasts. After every move without one, the rival steps onto an item beside them and takes it.
  * clock: an alarm clock on an item. It counts down with every move, and the level is lost if it rings. Clearing the item turns it off.
  */
-export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon' | 'clock' | 'diary' | 'partner' | 'potion';
+export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon' | 'clock' | 'diary' | 'partner' | 'potion' | 'rival';
 /** The kind of a stone wall. It never matches or falls, and items drop past behind it. */
 export const WALL = -2;
 /** The kind of a gap: a square that isn't part of the board. It holds nothing, and items drop past it. */
@@ -43,12 +44,14 @@ export const BALLOON = -8;
 /** The kind of a secret diary with the first item on its cover. The other covers count down from here. */
 export const DIARY = -9;
 export const isDiary = (kind: number) => kind <= DIARY && kind > DIARY - KINDS.length;
+/** The kind of the rival, who walks about and never falls. Their layers are the hits left. */
+export const RIVAL = DIARY - KINDS.length;
 /** The item on a diary's cover, and the diary with an item on its cover. */
 export const coverOf = (kind: number) => DIARY - kind;
 
 export interface Piece {
   id: number;
-  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL, GAP, BOUQUET, IVY, DOOR, CAKE, BALLOON or one of the diaries. */
+  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, WALL, GAP, BOUQUET, IVY, DOOR, CAKE, BALLOON, RIVAL or one of the diaries. */
   kind: number;
   special: Special;
   /** Set on a firework that has exploded once: how far its second explosion reaches. */
@@ -72,11 +75,11 @@ export const carries = (p: Piece) => !!p.key || p.clock !== undefined || !!p.par
 
 /** What is stopping a piece from being swapped. */
 export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle' | 'dark' | 'clock' | 'partner' | 'potion'> | null =>
-  p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.kind === DOOR ? 'door' : p.kind === CAKE ? 'cake' : p.kind === BALLOON ? 'balloon' : isDiary(p.kind) ? 'diary' : p.gift ? 'gift' : p.layers ? 'lock' : null;
+  p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.kind === DOOR ? 'door' : p.kind === CAKE ? 'cake' : p.kind === BALLOON ? 'balloon' : isDiary(p.kind) ? 'diary' : p.kind === RIVAL ? 'rival' : p.gift ? 'gift' : p.layers ? 'lock' : null;
 export const isBouquet = (p: Piece) => p.kind === BOUQUET;
 export const isGap = (p: Piece) => p.kind === GAP;
-/** Walls, ivy, cakes, balloons and gift boxes never fall, and are hit by matches beside them. Diaries never fall, and open when the right item is cleared beside them. Gaps and doors never fall either. */
-export const isFixed = (p: Piece) => p.kind === WALL || p.kind === IVY || p.kind === GAP || p.kind === DOOR || p.kind === CAKE || p.kind === BALLOON || isDiary(p.kind) || !!p.gift;
+/** Walls, ivy, cakes, balloons, rivals and gift boxes never fall, and are hit by matches beside them. Diaries never fall, and open when the right item is cleared beside them. Gaps and doors never fall either. */
+export const isFixed = (p: Piece) => p.kind === WALL || p.kind === IVY || p.kind === GAP || p.kind === DOOR || p.kind === CAKE || p.kind === BALLOON || p.kind === RIVAL || isDiary(p.kind) || !!p.gift;
 
 export type Grid = (Piece | null)[];
 export type Rng = () => number;
@@ -93,7 +96,7 @@ export interface Clear {
 
 export interface Break {
   type: Obstacle;
-  /** The wall, ivy, door, balloon, diary or quarter of a cake, or the item in the lock or gift box or with the clock or potion, or the dancer. Puddles and dark squares are known by their cell. */
+  /** The wall, ivy, door, balloon, diary, rival or quarter of a cake, or the item in the lock or gift box or with the clock or potion, or the dancer. Puddles and dark squares are known by their cell. */
   id?: number;
   cell: number;
   delay: number;
@@ -145,6 +148,8 @@ export interface Step {
   brewed?: true;
   /** Ivy that spread. `id` is the item it took over, and `from` is the square it came from. Nothing else happens in such a step. */
   grown: { piece: Piece; cell: number; from: number; id: number }[];
+  /** Steps the rivals took, and the item each one took. The squares they left fill up as usual. */
+  walks: { id: number; from: number; to: number; taken: number }[];
   /** Bouquets that reached the bottom. They leave before anything falls. */
   delivered: { id: number; cell: number }[];
   /** Golden portals that dropped a special piece. */

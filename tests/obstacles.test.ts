@@ -4,7 +4,7 @@ import { Run } from '../src/core/level';
 import { LEVELS } from '../src/core/levels';
 import { findMatches } from '../src/core/matches';
 import { seeded } from '../src/core/rng';
-import { BALLOON, CAKE, DOOR, IVY, WALL, COLS, ROWS, cellAt, isDiary, isFixed, type Special } from '../src/core/types';
+import { BALLOON, CAKE, DOOR, IVY, RIVAL, WALL, COLS, ROWS, cellAt, isDiary, isFixed, type Special } from '../src/core/types';
 
 const SPECIAL: Record<string, Special> = { '-': 'row', '#': 'firework', '*': 'ball', w: 'wings' };
 
@@ -136,7 +136,7 @@ describe('levels with obstacles', () => {
     expect(withLayout[0][0]).toBe(4);
     for (const [, level] of withLayout) {
       expect(level.layout!.map((row) => row.length)).toEqual(Array(ROWS).fill(COLS));
-      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g, dark: /d/g, door: /D/g, cake: /CC/g, balloon: /b/g, clock: /[1-9]/g, diary: /[mnpqrs]/g, partner: /[uvw]/g, potion: /t/g };
+      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g, dark: /d/g, door: /D/g, cake: /CC/g, balloon: /b/g, clock: /[1-9]/g, diary: /[mnpqrs]/g, partner: /[uvw]/g, potion: /t/g, rival: /R/g };
       for (const g of level.goals) if (g.type === 'clear') expect(level.layout!.join('').match(marks[g.obstacle])).toHaveLength(g.count * (g.obstacle === 'cake' ? 2 : 1));
     }
   });
@@ -146,7 +146,7 @@ describe('levels with obstacles', () => {
       const rng = seeded(seed);
       const run = new Run(number, level, rng);
       const { board } = run;
-      const walls = () => new Map(board.grid.flatMap((p, c) => (isFixed(p!) && p!.kind !== BALLOON ? [[p!.id, c] as const] : [])));
+      const walls = () => new Map(board.grid.flatMap((p, c) => (isFixed(p!) && p!.kind !== BALLOON && p!.kind !== RIVAL ? [[p!.id, c] as const] : [])));
       const start = walls();
       const where = new Map(board.grid.map((p, c) => [p!.id, c]));
       while (run.movesLeft > 0) {
@@ -159,9 +159,13 @@ describe('levels with obstacles', () => {
         for (const [i, id] of ids.entries()) where.set(id, i ? path[i - 1] : path.at(-1)!);
         for (const step of turn.steps) {
           for (const c of [...step.clears, ...step.delivered]) where.delete(c.id);
-          for (const b of step.breaks) if (['wall', 'ivy', 'door', 'balloon', 'diary'].includes(b.type) && !b.left) where.delete(b.id!);
+          for (const b of step.breaks) if (['wall', 'ivy', 'door', 'balloon', 'diary', 'rival'].includes(b.type) && !b.left) where.delete(b.id!);
           for (const b of step.breaks) for (const id of b.ids ?? []) where.delete(id);
           for (const c of step.created) where.set(c.piece.id, c.cell);
+          for (const w of step.walks) {
+            where.delete(w.taken);
+            where.set(w.id, w.to);
+          }
           for (const f of [...step.slides, ...step.falls]) where.set(f.id, f.to);
           for (const g of step.grown) {
             where.delete(g.id);
@@ -189,6 +193,7 @@ describe('levels with obstacles', () => {
         gift: board.grid.filter((p) => p!.gift).length,
         diary: board.grid.filter((p) => isDiary(p!.kind)).length,
         partner: board.grid.filter((p) => p!.partner).length,
+        rival: board.grid.filter((p) => p!.kind === RIVAL).length,
         potion: board.grid.filter((p) => p!.potion !== undefined).length,
         clock: board.grid.filter((p) => p!.clock !== undefined).length,
       };
