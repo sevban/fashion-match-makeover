@@ -1,5 +1,5 @@
 import { LEVELS } from './core/levels';
-import type { SavedRun } from './core/level';
+import { LOVE_FULL, LOVE_START, type SavedRun } from './core/level';
 import { ITEM_IDS, newWallet, type Wallet } from './core/shop';
 import { CAKE_SLICES, gapsIn, setsOf } from './core/board';
 import { GOLD_EVERY, JUMP_EVERY, goldenIn } from './core/portals';
@@ -52,7 +52,9 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   // Items fall round the gaps in the level, so the saved board has to have the same ones.
   const gaps = gapsIn(level.layout);
   if (!cells.every(([kind], cell) => (kind === GAP) === gaps.has(cell))) return false;
-  // A level whose alarm has rung is over.
+  // A level whose love meter ran empty is over, and so is one whose alarm has rung.
+  const { love = LOVE_START } = run;
+  if (level.drain && (!count(love) || love > LOVE_FULL || (!love && run.unlimited !== true))) return false;
   if (run.unlimited !== true && cells.some(([, , , , , clock]) => clock === 0)) return false;
   const { golden = [] } = run.board;
   if (!Array.isArray(golden) || golden.length !== goldenIn(level.portals).length || !golden.every((n) => count(n) && n <= GOLD_EVERY)) return false;

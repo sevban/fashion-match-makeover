@@ -1,10 +1,10 @@
-import type { Goal, Level } from './core/level';
+import { LOVE_FULL, type Goal, type Level } from './core/level';
 import { CHAPTERS } from './core/levels';
 import { BOOSTS, CHAPTER, POWERUPS, SHOP, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
 import { girlFor } from './story/story';
-import { beltSvg, bouquetSvg, goldenSvg, iceSvg, movingSvg, obstacleSvg, pieceSvg, portalSvg, wheelSvg } from './view/art';
+import { beltSvg, bouquetSvg, goldenSvg, iceSvg, loveSvg, movingSvg, obstacleSvg, pieceSvg, portalSvg, wheelSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -15,16 +15,17 @@ const ONE: Record<string, string> = {
   'love letters': 'love letter', chocolates: 'box of chocolates', 'squares of ivy': 'square of ivy',
 };
 const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes', ivy: 'squares of ivy', dark: 'dark squares', door: 'doors', cake: 'party cakes', balloon: 'balloons', clock: 'alarm clocks', diary: 'secret diaries', partner: 'dance partners', potion: 'love potions', rival: 'rivals' };
-export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', clear: 'Clear', send: 'Send', deliver: 'Deliver' };
+export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', clear: 'Clear', send: 'Send', deliver: 'Deliver', love: 'Fill' };
 
 export function goalText(g: Goal, count: number): string {
   if (g.type === 'send') return `${count} ${count === 1 ? 'item' : 'items'} through portals`;
   if (g.type === 'deliver') return `${count} ${count === 1 ? 'bouquet' : 'bouquets'}`;
+  if (g.type === 'love') return 'the love meter';
   const name = g.type === 'collect' ? ITEM_NAMES[KINDS[g.kind]] : OBSTACLE_NAMES[g.obstacle];
   return `${count} ${count === 1 ? ONE[name] ?? name.replace(/(?<=x)es$|s$/, '') : name}`;
 }
 const goalIcon = (g: Goal) =>
-  g.type === 'send' ? portalSvg(120) : g.type === 'deliver' ? bouquetSvg(120) : g.type === 'clear' ? obstacleSvg(g.obstacle, 120) : pieceSvg(g.kind, 'none', 120);
+  g.type === 'love' ? loveSvg(120) : g.type === 'send' ? portalSvg(120) : g.type === 'deliver' ? bouquetSvg(120) : g.type === 'clear' ? obstacleSvg(g.obstacle, 120) : pieceSvg(g.kind, 'none', 120);
 
 /** The goals with what is left of each. A finished goal shows a tick. */
 export function goalsHtml(level: Level, done: number[]): string {
@@ -34,6 +35,12 @@ export function goalsHtml(level: Level, done: number[]): string {
       return `<li class="${left ? '' : 'done'}" aria-label="${VERBS[g.type]}: ${goalText(g, left)} left">${goalIcon(g)}<b>${left || '✓'}</b></li>`;
     })
     .join('');
+}
+
+/** The love meter of a level, with `love` in it. */
+export function meterHtml(love: number, drain: number): string {
+  const low = love <= drain * 2;
+  return `${loveSvg(60)}<i role="meter" aria-label="Love meter" aria-valuemin="0" aria-valuemax="${LOVE_FULL}" aria-valuenow="${love}" class="${low ? 'low' : ''}"><i style="width: ${(love / LOVE_FULL) * 100}%"></i></i><b>−${drain} a move</b>`;
 }
 
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 6.7 7.3 1-5.3 5.1 1.3 7.3L12 18l-6.5 3.6 1.3-7.3L1.5 9.2l7.3-1z"/></svg>';
@@ -107,6 +114,7 @@ const HELP = [
   { icon: obstacleSvg('potion', 120), name: 'Love potions', about: 'From level 241. After every move, the item turns into the one shown in its bottle. Clear the item to clear the potion.' },
   { icon: obstacleSvg('rival', 120), name: 'The rival', about: 'From level 256. After every move, the rival steps onto an item and takes it. Three hits send them home, and a hit stops them for that move.' },
   { icon: movingSvg(120), name: 'Moving portals', about: 'From level 271. Every three moves, the portals jump to new squares. The number counts down, and faint portals show where they go next.' },
+  { icon: loveSvg(120), name: 'Love meter', about: 'From level 286. It drains with every move and fills as items are cleared. The level is lost if it runs empty.' },
 ];
 
 const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';
