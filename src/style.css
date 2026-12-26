@@ -133,38 +133,39 @@ body:not([data-screen=loading]) #loading { display: none; }
 /* The map is a city that scrolls behind the glass. It reaches up behind the bar. */
 #map { position: relative; flex: 1; min-height: 0; margin-top: calc(-1 * var(--bar)); }
 #path { height: 100%; overflow: hidden auto; }
-/* The city is drawn 400 units wide, as wide as a phone. A wider screen shows more streets beside it. The first district is at the bottom. */
+/* The city is drawn 400 units wide, as wide as a phone. A wider screen shows more homes beside it. The first district is at the bottom. */
 #streets { --u: calc(min(100vw, 460px) / 400); position: relative; isolation: isolate; display: flex; flex-direction: column-reverse; padding-top: calc(var(--bar) + 90px); overflow: hidden; }
-#streets section { position: relative; flex: none; height: calc(var(--rows) * 108 * var(--u)); background: var(--route) 50% 100% / calc(360 * var(--u)) calc(216 * var(--u)) repeat-y, var(--lawn) 50% 100% / calc(360 * var(--u)) calc(216 * var(--u)); }
+#streets section { position: relative; flex: none; height: calc(var(--high) * var(--u)); background: var(--lawn) 50% 100% / calc(360 * var(--u)) calc(216 * var(--u)); }
+#streets .ground { position: absolute; left: calc(50% - 200 * var(--u)); top: 0; width: calc(400 * var(--u)); height: 100%; overflow: visible; }
 /* Homes on the blocks at both sides, for a screen wide enough to show them. */
 #streets section::before { content: ''; position: absolute; inset: 0; background: var(--homes) calc(50% - 360 * var(--u)) 100% / calc(360 * var(--u)) calc(432 * var(--u)) repeat; clip-path: polygon(0 0, calc(50% - 181 * var(--u)) 0, calc(50% - 181 * var(--u)) 100%, calc(50% + 181 * var(--u)) 100%, calc(50% + 181 * var(--u)) 0, 100% 0, 100% 100%, 0 100%); }
 /* Clouds hang where a district ends, and over the end of the city. */
+/* z-index 1 keeps the clouds behind every building. */
 #streets::after, #streets section::after { content: ''; position: absolute; z-index: 1; inset: auto 0 calc(-45 * var(--u)); height: calc(90 * var(--u)); background: var(--clouds) 50% 0 / calc(360 * var(--u)) 100%; }
 #streets section:first-child::after { display: none; }
 #streets::after { inset: calc(var(--bar) + 90px - 45 * var(--u)) 0 auto; }
-#streets h2 { position: absolute; z-index: 402; left: 50%; bottom: calc((var(--row) * 108 + 54) * var(--u)); transform: translate(-50%, 50%); padding: 10px 26px 11px; border-radius: 26px; background: #fff5fa; box-shadow: var(--rim), var(--lift); font: 400 25px/1.1 Shrikhand, Georgia, serif; text-align: center; white-space: nowrap; }
+#streets h2 { position: absolute; z-index: 5002; left: 50%; bottom: calc(var(--y) * var(--u)); transform: translate(-50%, 50%); padding: 10px 26px 11px; border-radius: 26px; background: #fff5fa; box-shadow: var(--rim), var(--lift); font: 400 25px/1.1 Shrikhand, Georgia, serif; text-align: center; white-space: nowrap; }
 #streets small { display: block; margin-top: 4px; font: 700 14px/1.2 'Outfit Variable', system-ui, sans-serif; }
 #streets ol { padding: 0; list-style: none; }
-/* Each level stands at a corner of the route, with its place on the block above. */
-#streets :is(li, section > i) { position: absolute; left: calc(50% - 90 * var(--u)); bottom: calc((var(--row) * 108 + 54) * var(--u)); width: 0; height: 0; }
-#streets .right { left: calc(50% + 90 * var(--u)); }
-#streets section > i::before { content: ''; position: absolute; z-index: 1; left: calc(-140 * var(--u)); top: calc(-212 * var(--u)); width: calc(280 * var(--u)); height: calc(216 * var(--u)); background: var(--park) 0 0 / 100% 100%; }
+/* Each level stands on the road, with its place beside it. */
+#streets li { position: absolute; left: calc(50% + (var(--x) - 200) * var(--u)); bottom: calc(var(--y) * var(--u)); width: 0; height: 0; }
 /* As large as the next level's number, so it can be found by touch. The rest is placed from its corner. */
 #streets button { position: absolute; left: -33px; top: -33px; width: 66px; height: 66px; min-height: 0; padding: 0; border-radius: 0; background: none; opacity: 1; }
 #streets button:active { transform: none; }
 #streets button:disabled { cursor: default; }
-#streets img { position: absolute; left: calc(33px - 140 * var(--u)); top: calc(33px - 212 * var(--u)); width: calc(280 * var(--u)); height: calc(216 * var(--u)); max-width: none; clip-path: polygon(50% 100%, 100% 60%, 82% 0, 18% 0, 0 60%); }
+#streets img { position: absolute; left: calc(33px + var(--dx) * var(--u)); top: calc(33px + var(--dy) * var(--u)); width: calc(280 * var(--scale) * var(--u)); height: calc(216 * var(--scale) * var(--u)); max-width: none; pointer-events: none; }
+/* A tap on a place is a tap on its level. One that is locked must not catch taps meant for another. */
+#streets :is(.next, .beaten) img { pointer-events: auto; }
 #streets img:not([src]) { visibility: hidden; }
-#streets b { position: absolute; z-index: 401; left: 8px; top: 8px; display: grid; place-items: center; width: 50px; height: 50px; border: 4px solid #fff; border-radius: 50%; background: linear-gradient(#ff5a8a, var(--red)); box-shadow: var(--lift); font: 400 20px/1 Shrikhand, Georgia, serif; }
+#streets b { position: absolute; z-index: 5001; left: 8px; top: 8px; display: grid; place-items: center; width: 50px; height: 50px; border: 4px solid #fff; border-radius: 50%; background: linear-gradient(#ff5a8a, var(--red)); box-shadow: var(--lift); font: 400 20px/1 Shrikhand, Georgia, serif; }
 #streets .locked b { border-width: 3px; background: #ffe3f0; color: #8d2560; }
 #streets .next b { left: 0; top: 0; width: 66px; height: 66px; background: linear-gradient(#ffe68a, #ffc72e); color: var(--wine); font-size: 26px; }
 #streets .last b { border-color: var(--gold); }
-/* The name of the place, on the free side of the corner. */
-#streets span:not(.stars) { position: absolute; z-index: 400; left: 51px; top: 20px; height: 26px; padding: 0 12px 0 16px; border-radius: 0 13px 13px 0; background: #fff; color: var(--wine); font: 700 13px/26px 'Outfit Variable', system-ui, sans-serif; box-shadow: var(--lift); }
-#streets .right span:not(.stars) { left: auto; right: 51px; padding: 0 16px 0 12px; border-radius: 13px 0 0 13px; }
-#streets .next span:not(.stars) { left: 59px; }
-#streets .next.right span:not(.stars) { left: auto; right: 59px; }
-#streets .stars { position: absolute; z-index: 402; left: -32px; top: 17px; width: 64px; }
+/* The name of the place hangs under the number, and under the stars once there are any. */
+#streets span:not(.stars) { position: absolute; z-index: 5000; left: 50%; top: 56px; translate: -50%; height: 22px; padding: 0 10px; border-radius: 11px; background: #fff; color: var(--wine); font: 700 12.5px/22px 'Outfit Variable', system-ui, sans-serif; box-shadow: var(--lift); }
+#streets .next span:not(.stars) { top: 62px; }
+#streets .beaten span:not(.stars) { top: 70px; }
+#streets .stars { position: absolute; z-index: 5002; left: -32px; top: 16px; width: 64px; }
 #streets button:focus-visible { outline: none; }
 #streets button:focus-visible b { outline: 3px solid var(--wine); outline-offset: 3px; }
 /* A ring that calls the player to the next place. */

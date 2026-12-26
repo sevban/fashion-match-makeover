@@ -234,42 +234,43 @@ const pale = (svg: string) => svg.replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/g, (c) =
 const svg = (width: number, height: number, box: string, body: string) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${box}">${body}</svg>`)}`;
 
-/** The address of the drawing of a place. `seed` picks its colours, and the trees at its sides. */
+/** Whether a place is open ground, which is wider and lower than a building. */
+export const isPlot = (kind: Kind) => !['shop', 'house', 'tall', 'roof', 'hall', 'stage', 'glass', 'dome', 'tower', 'stall', 'cart'].includes(kind);
+/** How far the front of a place is above the bottom corner of its drawing. */
+export const FRONT = 40;
+
+/** The address of the drawing of a place. `seed` picks its colours. */
 export function placeUrl(kind: Kind, name: SignName | undefined, seed: number, visited: boolean): string {
   const [wall, trim] = PAINTS[(seed * 3 + Math.floor(seed / 7)) % PAINTS.length];
   const draw: (paint: Paint) => string = BUILDINGS[kind];
-  const alone = ['shop', 'house', 'tall', 'roof', 'hall', 'stage', 'glass', 'dome', 'tower', 'stall'].includes(kind);
-  const green = seed % 2 ? '#8fdc7a' : '#5fcf8f';
-  const behind = alone ? tree(134, 66, 1.2, green) + tree(66, 134, 1.1, green) : '';
-  const before = alone ? tree(112, 36, 0.8, green) + (seed % 3 ? lamp(34, 108) : tree(36, 114, 0.8, green)) : '';
-  const art = behind + draw({ wall, trim, sign: name }) + before;
+  const art = draw({ wall, trim, sign: name });
   return svg(SHEET.width * 2, SHEET.height * 2, `${-SHEET.x} ${-SHEET.y} ${SHEET.width} ${SHEET.height}`, visited ? art : pale(art));
 }
 
-/** A park for the blocks by the sign of a district, where there is no level. */
-export const parkUrl = () => svg(SHEET.width * 2, SHEET.height * 2, `${-SHEET.x} ${-SHEET.y} ${SHEET.width} ${SHEET.height}`, BUILDINGS.park({ wall: PAINTS[0][0], trim: PAINTS[0][1] }));
-
-/** The streets repeat every two levels, so one small picture covers a district of any size. */
-export const TILE = { width: 360, height: 216 };
-/** The streets cross at the corners where the levels stand: 90 across and 54 up in the tile, and 270 across and 162 up. */
-export function streetsUrl(lawn: string): string {
+/** The ground: a lawn with footpaths, in a small picture that repeats. */
+const TILE = { width: 360, height: 216 };
+export function groundUrl(lawn: string): string {
   const { width: w, height: h } = TILE;
-  const all = times(7, (k) => `M-60 ${162 - 150 * SLOPE + (k - 3) * h}l480 ${480 * SLOPE}M-60 ${162 + 150 * SLOPE + (k - 3) * h}l480-${480 * SLOPE}`);
-  const wide = (color: string, width: number, more = '') => `<path d="${all}" stroke="${color}" stroke-width="${width}" fill="none" ${more}/>`;
-  return svg(w, h, `0 0 ${w} ${h}`, `<path d="M0 0h${w}v${h}H0z" fill="${lawn}"/>${wide(dark(lawn, 0.12), 50)}${wide('#fff3f8', 46)}${wide('#dcc3e6', 30)}`);
+  const paths = times(7, (k) => `M-60 ${162 - 150 * SLOPE + (k - 3) * h}l480 ${480 * SLOPE}M-60 ${162 + 150 * SLOPE + (k - 3) * h}l480-${480 * SLOPE}`);
+  return svg(w, h, `0 0 ${w} ${h}`, `<path d="M0 0h${w}v${h}H0z" fill="${lawn}"/><path d="${paths}" stroke="${light(lawn, 0.4)}" stroke-width="11" fill="none"/>`);
 }
-/** The way from level to level, drawn over the streets. */
-export const ROUTE_URL = svg(TILE.width, TILE.height, `0 0 ${TILE.width} ${TILE.height}`, `<path d="M90 162L270 54 90-54M90 162L270 270" stroke="#ff5fa2" stroke-width="22" fill="none" stroke-linejoin="round"/><path d="M90 162L270 54 90-54M90 162L270 270" stroke="#fff" stroke-width="4" stroke-dasharray="9 9" fill="none" stroke-linecap="round"/>`);
-/** Homes for the blocks beside the route, which show on a wide screen. This picture is two tiles high. */
+/** Quiet colours for the homes nobody visits, so the places in the story stand out. */
+const faint = (i: number): Paint => ({ wall: light(PAINTS[i][0], 0.4), trim: light(PAINTS[i][1], 0.5) });
+/** Homes and trees to fill the city with, drawn once and used many times. Each has its front at 0,0. */
+export const extrasHtml = (): string => {
+  const home = (i: number) => BUILDINGS.house(faint(i));
+  const homes = [2, 6, 3].map((i, k) => `<g id="home${k}" transform="scale(.52) translate(0 ${FRONT})">${home(i)}</g>`).join('');
+  return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${homes}<g id="tree0">${tree(0, 0, 0.8)}</g><g id="tree1">${tree(0, 0, 0.72, '#8fdc7a')}</g><g id="pine">${pine(0, 0, 0.72)}</g></defs></svg>`;
+};
+/** Homes for both sides of the city, which show on a wide screen. This picture is two tiles high. */
 export const homesUrl = (): string => {
   const [w, h] = [TILE.width, TILE.height * 2];
-  const paint = (i: number): Paint => ({ wall: PAINTS[i][0], trim: PAINTS[i][1] });
   const sides = tree(134, 66, 1.2) + tree(66, 134, 1.1, '#8fdc7a');
   const blocks: [x: number, y: number, art: string][] = [
-    [270, 54, sides + BUILDINGS.tall(paint(4)) + lamp(34, 108)],
-    [90, 162, sides + BUILDINGS.house(paint(2)) + tree(112, 36, 0.8)],
-    [270, 270, sides + BUILDINGS.shop(paint(1))],
-    [90, 378, sides + BUILDINGS.house(paint(6)) + lamp(108, 34)],
+    [270, 54, sides + BUILDINGS.tall(faint(4)) + lamp(34, 108)],
+    [90, 162, sides + BUILDINGS.house(faint(2)) + tree(112, 36, 0.8)],
+    [270, 270, sides + BUILDINGS.shop(faint(1))],
+    [90, 378, sides + BUILDINGS.house(faint(6)) + lamp(108, 34)],
   ];
   // What sticks out at one edge comes back in at the other. From the back to the front.
   const all = blocks.flatMap(([x, y, art]) => [-w, 0, w].flatMap((dx) => [0, h].map((dy) => ({ x: x + dx, y: y + dy, art })))).sort((a, b) => a.y - b.y);
