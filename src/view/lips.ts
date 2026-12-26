@@ -14,6 +14,12 @@ const UPPER_GLOSS = shade([0, 'rgba(255,255,255,.55)'], [1, 'rgba(255,122,122,.1
 
 /** Each part puckered and relaxed, back to front: a start point, then curves as control, control, end. */
 const PARTS: [fill: FillGradient | number, puckered: number[], relaxed: number[]][] = [
+  // Where the lips press together. Without it the board shows through beside the mouth.
+  [
+    0x6e0000,
+    [92, 112, 112, 100, 130, 96, 150, 96, 170, 96, 188, 100, 208, 112, 188, 124, 170, 130, 150, 130, 130, 130, 112, 124, 92, 112],
+    [40, 115, 72, 104, 112, 102, 150, 102, 188, 102, 228, 104, 260, 115, 228, 122, 188, 126, 150, 126, 112, 126, 72, 122, 40, 115],
+  ],
   // The open mouth.
   [
     0x140000,
