@@ -13,15 +13,16 @@ export const finished = (animation: Animation, ms: number): Promise<unknown> =>
  */
 export async function shut(dialog: HTMLDialogElement, { moving = dialog as HTMLElement, leadsOn = false } = {}): Promise<boolean> {
   if (!dialog.open || closing.has(dialog)) return false;
-  // One that fills the screen just goes, as it came.
-  if (dialog.classList.contains('full') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  // A story screen fades. Any other that fills the screen just goes, as it came.
+  const fades = dialog.classList.contains('story');
+  if ((dialog.classList.contains('full') && !fades) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     dialog.close();
     return true;
   }
   closing.add(dialog);
   dialog.dataset.closing = leadsOn ? 'on' : 'away';
   // It starts from wherever the pop-up is, which can be part of the way through opening.
-  const drop = moving.animate({ opacity: 0, transform: 'translateY(70px) scale(.8)' }, { duration: CLOSE_MS, easing: 'ease-in', fill: 'forwards' });
+  const drop = moving.animate(fades ? { opacity: 0 } : { opacity: 0, transform: 'translateY(70px) scale(.8)' }, { duration: CLOSE_MS, easing: 'ease-in', fill: 'forwards' });
   await finished(drop, CLOSE_MS);
   dialog.close();
   drop.cancel();

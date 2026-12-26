@@ -12,7 +12,7 @@ import { itemSvg } from './itemArt';
 import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
-import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, photoHtml, swipeHtml } from './story/album';
+import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
 import { $, BACK_ICON, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
@@ -180,10 +180,13 @@ function ask(html: string, action: string, then: () => void, no: Button = { labe
   $('dialog-body').innerHTML = html;
   $('dialog-yes').textContent = action;
   $('dialog-yes').onclick = async () => {
+    // The curtains wait behind a story screen, so what follows starts from them.
+    if (dialog.classList.contains('story')) await drop(() => {}, true);
     if (await shut(dialog, { leadsOn })) then();
   };
   $('dialog-no').hidden = action === no.label;
   $('dialog-no').textContent = no.label;
+  $('dialog-no').removeAttribute('aria-label');
   $('dialog-no').onclick = async () => {
     if (await shut(dialog, { leadsOn: no.leadsOn })) no.then();
   };
@@ -217,21 +220,56 @@ function fitPhoto() {
 // The size changes when the picture has loaded, and when the phone is turned.
 new ResizeObserver(fitPhoto).observe($('dialog-body'));
 
-/** On to a level from the one that just ended. The curtains stay shut behind the offer, and open on the new board. */
-async function offerNext(number: number) {
-  await dropCurtain();
-  offer(number);
+/** Turns the open dialog into a story screen: a picture that fills the top, and the rest below or beside it. */
+function fillScreen() {
+  dialog.className = 'full story';
+  fitStory();
 }
 
-function offer(number: number) {
+/** Makes the words of a story screen smaller until they fit, for phones set to larger text. The picture has already given way by then. */
+function fitStory() {
+  if (!dialog.classList.contains('story')) return;
+  const fits = (e: Element) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1;
+  for (const part of dialog.querySelectorAll<HTMLElement>('.scene p, .sheet')) {
+    // The caption that stands in for a picture is cut off by the box around it.
+    const boosts = [...part.querySelectorAll('.boosts button')];
+    const boxes = part.matches('p') ? [part.parentElement!] : [part, ...boosts];
+    part.style.zoom = '';
+    part.classList.remove('plain');
+    // The names of the boosts matter more than their icons.
+    part.classList.toggle('plain', !boosts.every(fits));
+    for (let size = 100; size >= 50; size -= 5) {
+      part.style.zoom = `${size}%`;
+      if (boxes.every(fits)) break;
+    }
+  }
+}
+window.addEventListener('resize', fitStory);
+
+/** On to a level from the one that just ended. The curtains stay shut behind the offer, and open on the new board. */
+async function offerNext(number: number, story = true) {
+  await dropCurtain();
+  offer(number, story);
+}
+
+/** What a level asks for, and the boosts to start it with. It opens on the story's picture, or as a small pop-up without it. */
+function offer(number: number, story = true) {
   const picked: Boost[] = [];
   const level = LEVELS[number - 1];
+  const goals = `<ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>`;
+  const tip = (level.layout || level.portals || level.belts) && level.tip ? `<p class="tip">${level.tip}</p>` : '';
   const hardest = number % CHAPTER === 0 ? '<p>The hardest level of the chapter.</p>' : '';
-  ask(
-    `<h2>Level ${number}</h2>${hardest}<ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>
-    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${(level.layout || level.portals || level.belts) && level.tip ? `<p>${level.tip}</p>` : ''}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
+  const start = () => play(number, picked);
+  if (story) {
+    ask(sceneHtml(number, `<div class="task"><h2>Level ${number}<small>${level.moves} moves</small></h2>${goals}</div>${hardest}${tip}<div id="boosts"></div>`), 'Play', start);
+    fillScreen();
+    $('dialog-no').innerHTML = BACK_ICON;
+    $('dialog-no').setAttribute('aria-label', 'Back to the map');
+  } else ask(
+    `<h2>Level ${number}</h2>${hardest}${goals}
+    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${tip}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
     'Play',
-    () => play(number, picked),
+    start,
   );
   const show = () => {
     $('boosts').innerHTML = boostsHtml(wallet, picked);
@@ -239,6 +277,7 @@ function offer(number: number) {
     $('dialog-yes').textContent = cost ? `Play for ${cost} gold` : 'Play';
   };
   show();
+  fitStory();
   $('boosts').onclick = (e) => {
     const id = clicked(e, 'boost') as Boost | undefined;
     if (!id) return;
@@ -471,13 +510,14 @@ async function settled() {
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
     const rang = run!.board.rang && run!.movesLeft > 0;
     await view.finale({ lines: rang ? ['An alarm', 'rang!'] : ['Out of', 'moves!'], stars: null });
-    ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void offerNext(number));
+    ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void offerNext(number, false));
     $('rescue').onclick = async (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
       if (id && (await shut(dialog))) giveMoves(id);
     };
     return;
   }
+  const isNew = !save.stars[number - 1];
   const earned = reward(number, run!.stars, save.stars[number - 1] ?? 0);
   wallet.gold += earned;
   save.stars[number - 1] = Math.max(save.stars[number - 1] ?? 0, run!.stars);
@@ -485,20 +525,23 @@ async function settled() {
   await view.finale({ lines: [number % CHAPTER === 0 ? 'Chapter' : 'Level', 'complete!'], stars: run!.stars });
   const last = number === LEVELS.length;
   const text = last ? 'That was the last level for now. More are on the way.' : run!.unlimited ? 'Beaten with unlimited moves.' : `${run!.movesLeft} ${run!.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
-  const photo = photoHtml(number);
+  const kept = isNew && pictureFor(number) ? '<p>The photo is in your album now.</p>' : '';
   const onward = () => void (last ? leave() : offerNext(number + 1));
   const next = unlockedBy(number);
   const meet = () => ask(meetHtml(next!, number + 1, last), last ? 'Back to the map' : `Meet ${next!.name}`, onward);
   const ending = endingHtml(number);
   const who: Button = { label: 'Who’s next?', then: meet, leadsOn: true };
-  const after: Button = ending ? { label: 'Continue', then: () => ask(ending, who.label, who.then, who, true), leadsOn: true } : who;
+  const after: Button = ending ? { label: 'Continue', then: () => {
+    ask(ending, who.label, who.then, who, true);
+    fillScreen();
+  } } : who;
   ask(
-    `<h2>Level ${number} complete</h2>${photo}<div class="${photo ? 'won' : ''}">${starsHtml(run!.stars)}<p class="earned">${goldHtml(`+${earned}`)}</p></div>${photo ? '' : `<p>${text}</p>`}`,
+    `<h2>Level ${number} complete</h2><div>${starsHtml(run!.stars)}<p class="earned">${goldHtml(`+${earned}`)}</p></div><p>${text}</p>${kept}`,
     next ? after.label : last ? 'Back to the map' : 'Next level',
     next ? after.then : onward,
     // The only way on from the end of a chapter is to meet the next girl.
     next && after,
-    !!next,
+    !!next && !ending,
   );
 }
 

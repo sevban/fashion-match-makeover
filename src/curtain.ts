@@ -22,13 +22,13 @@ function move(run: () => Promise<unknown>): Promise<void> {
   return moving;
 }
 
-/** Drops the curtains over the page. Whatever is slow to load belongs behind them. */
-export function drop(onMove = () => {}): Promise<void> {
+/** Drops the curtains over the page. Whatever is slow to load belongs behind them. If something `covers` the page, they are just there when it goes. */
+export function drop(onMove = () => {}, covers = false): Promise<void> {
   return move(async () => {
     if (shut) return;
     shut = true;
     curtain.hidden = false;
-    if (calm.matches) return;
+    if (calm.matches || covers) return;
     onMove();
     // They land, lift a little and settle.
     const fall = [
