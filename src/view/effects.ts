@@ -1,15 +1,14 @@
 import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
 import { FLY_MS } from '../core/board';
-import { COLS, ROWS, colOf, rowOf, type Blast } from '../core/types';
-import { colorOf, kissTexture, starTexture, textureFor, wingTexture } from './art';
+import { COLS, ROWS, type Blast } from '../core/types';
+import { colorOf, glowTexture, heartTexture, kissTexture, starTexture, textureFor, wingTexture } from './art';
+import { CELL, centerX, centerY } from './grid';
 import { drawLips } from './lips';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
 
-export const CELL = 100;
-export const centerX = (cell: number) => (colOf(cell) + 0.5) * CELL;
-export const centerY = (cell: number) => (rowOf(cell) + 0.5) * CELL;
-
 const GOLD = 0xffd34d;
+const ORANGE = 0xff9a2e;
+const PINK = 0xff5fae;
 /** The big kiss: puckered lips grow until the smack, relax, wait a little and fade. Then the message shows. */
 export const KISS_SMACK_MS = 750;
 const KISS_RELAX_MS = 260;
@@ -17,7 +16,7 @@ const KISS_FADE_MS = 1350;
 export const KISS_MS = 1700;
 const MIDDLE_X = (COLS * CELL) / 2;
 const MIDDLE_Y = (ROWS * CELL) / 2;
-const MAX_STARS = 260;
+const MAX_STARS = 360;
 /** Wings are drawn larger in flight than on the board, so the flapping shows. */
 const WING = 0.72;
 
@@ -47,10 +46,11 @@ export class Effects {
     this.sparkle(centerX(cell), centerY(cell), color, count);
   }
 
-  private sparkle(x: number, y: number, color: number, count: number, force = 1) {
+  private sparkle(x: number, y: number, color: number, count: number, force = 1, texture = starTexture()) {
     if (this.calm()) return;
     for (let i = 0; i < count && this.stars.length < MAX_STARS; i++) {
-      const sprite = this.spare.pop() ?? new Sprite({ texture: starTexture(), anchor: 0.5 });
+      const sprite = this.spare.pop() ?? new Sprite({ anchor: 0.5 });
+      sprite.texture = texture;
       const angle = Math.random() * Math.PI * 2;
       const speed = (120 + Math.random() * 280) * force;
       sprite.position.set(x, y);
@@ -71,30 +71,21 @@ export class Effects {
   blast(b: Blast) {
     const x = centerX(b.cell);
     const y = centerY(b.cell);
-    if (b.type === 'row' || b.type === 'col') {
-      const across = b.type === 'row';
-      const size = across ? COLS * CELL : ROWS * CELL;
-      const thick = (b.reach * 2 + 1) * CELL * 0.62;
-      this.flash(b.delay, 420, (g, t) => {
-        const reach = size * Math.min(1, t * 1.7);
-        const start = Math.max(0, (across ? x : y) - reach);
-        const end = Math.min(size, (across ? x : y) + reach);
-        const half = (thick / 2) * (1 - t);
-        const bar = (h: number, color: number, alpha: number) =>
-          (across ? g.rect(start, y - h, end - start, h * 2) : g.rect(x - h, start, h * 2, end - start)).fill({ color, alpha });
-        bar(half, GOLD, 0.75);
-        bar(half * 0.45, 0xffffff, 1);
-      });
-    } else if (b.type === 'wings') {
+    if (b.type === 'row' || b.type === 'col') this.beam(b, x, y);
+    else if (b.type === 'wings') {
       this.flash(b.delay, 300, (g, t) => {
         // The plus shape that clears before take-off.
         const [half, thick] = [CELL * 1.5 * easeOut(t), CELL * 0.3 * (1 - t)];
         g.rect(x - half, y - thick, half * 2, thick * 2).rect(x - thick, y - half, thick * 2, half * 2).fill({ color: 0xffffff, alpha: 0.9 });
       });
+      this.glow(b.delay, 320, x, y, 130, GOLD);
       this.fly(b);
+      for (const target of b.targets) this.glow(b.delay + FLY_MS, 300, centerX(target), centerY(target), 130, GOLD);
     } else if (b.type === 'ball') {
+      this.glow(b.delay, 520, x, y, 260, PINK);
       for (const [i, target] of b.targets.entries()) {
-        this.flash(b.delay + i * 22, 380, (g, t) => {
+        const wait = b.delay + i * 22;
+        this.flash(wait, 380, (g, t) => {
           const head = Math.min(1, t * 2);
           const tail = Math.max(0, t * 2 - 1);
           const dx = centerX(target) - x;
@@ -105,14 +96,85 @@ export class Effects {
             .circle(x + dx * head, y + dy * head, 26 * (1 - tail))
             .fill(GOLD);
         });
+        this.glow(wait + 180, 280, centerX(target), centerY(target), 110, GOLD);
       }
-    } else {
-      const size = b.type === 'all' ? COLS * CELL * 1.3 : (b.reach + 0.5) * CELL * 1.15;
-      this.flash(b.delay, 380, (g, t) => {
-        g.circle(x, y, size * easeOut(t)).fill({ color: 0xffffff, alpha: 0.55 * (1 - t) });
-        g.circle(x, y, size * easeOut(t)).stroke({ width: 26 * (1 - t), color: GOLD });
-      });
-    }
+    } else this.explode(b, x, y);
+  }
+
+  /** A bright core, a ring that races outward, rays, and a shower of stars and hearts. */
+  private explode(b: Blast, x: number, y: number) {
+    const all = b.type === 'all';
+    const size = all ? COLS * CELL * 1.2 : (b.reach + 0.5) * CELL * 1.3;
+    this.glow(b.delay, 460, x, y, Math.min(size * 1.25, 650), ORANGE);
+    // Kept small, so clearing the whole board doesn't flash the screen white.
+    this.glow(b.delay, 260, x, y, Math.min(size * 0.75, 280), 0xffffff);
+    const rays = all ? 20 : 12;
+    const lean = Math.random() * Math.PI;
+    this.flash(b.delay, 420, (g, t) => {
+      const out = easeOut(t);
+      const fade = (1 - t) ** 1.4;
+      g.circle(x, y, size * out).stroke({ width: 34 * fade, color: GOLD, alpha: Math.min(0.9, fade * 1.6) });
+      g.circle(x, y, size * out * 0.93).stroke({ width: 12 * fade, color: 0xffffff, alpha: Math.min(1, fade * 1.6) });
+      if (this.calm()) return;
+      g.circle(x, y, size * 0.72 * easeOut(Math.max(0, t * 1.25 - 0.25))).stroke({ width: 16 * fade, color: PINK, alpha: 0.9 });
+      for (let i = 0; i < rays; i++) {
+        const angle = lean + (i / rays) * Math.PI * 2;
+        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+        const tip = size * (i % 2 ? 1.05 : 0.8) * out;
+        const root = tip * Math.min(0.9, 0.25 + t);
+        const half = 11 * fade;
+        // A sliver, widest near its outer end.
+        const wide = root + (tip - root) * 0.7;
+        g.poly([x + cos * root, y + sin * root, x + cos * wide - sin * half, y + sin * wide + cos * half, x + cos * tip, y + sin * tip, x + cos * wide + sin * half, y + sin * wide - cos * half])
+          .fill({ color: i % 2 ? 0xffffff : GOLD, alpha: 0.95 });
+      }
+    });
+    void this.tweens.after(b.delay).then(() => {
+      this.sparkle(x, y, GOLD, all ? 40 : 14 + b.reach * 6, 1.5 + b.reach * 0.35);
+      this.sparkle(x, y, PINK, all ? 30 : 8 + b.reach * 4, 1.2 + b.reach * 0.3, heartTexture());
+    });
+  }
+
+  /** An arrow's beam. A light runs ahead of it both ways, dropping sparks. */
+  private beam(b: Blast, x: number, y: number) {
+    const across = b.type === 'row';
+    const size = across ? COLS * CELL : ROWS * CELL;
+    const from = across ? x : y;
+    const thick = (b.reach * 2 + 1) * CELL * 0.62;
+    let dropped = 0;
+    this.glow(b.delay, 340, x, y, 150 + b.reach * 90, 0xffffff);
+    this.flash(b.delay, 440, (g, t) => {
+      const reach = size * Math.min(1, t * 1.9);
+      const [start, end] = [Math.max(0, from - reach), Math.min(size, from + reach)];
+      const half = (thick / 2) * (1 - t) ** 1.4;
+      // Pointed at both ends.
+      const bar = (h: number, color: number, alpha: number) => {
+        const tip = Math.min(h * 1.6, (end - start) / 2);
+        const corners = [[start, 0], [start + tip, -h], [end - tip, -h], [end, 0], [end - tip, h], [start + tip, h]];
+        g.poly(corners.flatMap(([along, off]) => (across ? [along, y + off] : [x + off, along]))).fill({ color, alpha });
+      };
+      bar(half * 1.5, ORANGE, 0.35);
+      bar(half, GOLD, 0.8);
+      bar(half * 0.45, 0xffffff, 1);
+      for (; dropped * CELL < reach; dropped++) {
+        for (const at of [from - dropped * CELL, from + dropped * CELL]) {
+          if (at > 0 && at < size) this.sparkle(across ? at : x, across ? y : at, GOLD, 3, 0.9);
+        }
+      }
+    });
+  }
+
+  /** A soft light that swells and fades. */
+  private glow(wait: number, ms: number, x: number, y: number, radius: number, color: number) {
+    const sprite = new Sprite({ texture: glowTexture(), anchor: 0.5, x, y, tint: color, blendMode: 'add', visible: false });
+    this.layer.addChildAt(sprite, 0);
+    void this.tweens
+      .to(ms, (t) => {
+        sprite.visible = true;
+        sprite.setSize(radius * 2 * (0.45 + 0.55 * easeOut(t)));
+        sprite.alpha = (this.calm() ? 0.5 : 1) * (1 - t) ** 1.5;
+      }, { wait, ease: (t) => t })
+      .then(() => sprite.destroy());
   }
 
   /** The winged piece lifts off, flaps over in an arc and dives onto the item it is going to clear. */

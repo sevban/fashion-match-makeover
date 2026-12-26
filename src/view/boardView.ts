@@ -4,7 +4,9 @@ import type { Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isFixed, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
 import { TEXTURE_UNITS, colorOf, puddleTexture, textureFor } from './art';
-import { CELL, Effects, KISS_MS, KISS_SMACK_MS, centerX, centerY } from './effects';
+import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
+import { CELL, centerX, centerY } from './grid';
+import { isOver, shove, wavesOf, type Wave } from './shockwave';
 import { SMACK_MS, Sounds, blastCues, makesSpecial } from './sound';
 import { Tweens, backOut, easeInOut, fall } from './tween';
 
@@ -13,6 +15,8 @@ const SPAN = COLS * CELL + PAD * 2;
 /** Pieces are drawn inside the cell with a small gap round them. */
 const PIECE_SCALE = ((CELL * 0.9) / 100) * (TEXTURE_UNITS / 240);
 const PUDDLE_SCALE = ((CELL - 4) / 100) * (TEXTURE_UNITS / 240);
+/** Squares move less than the pieces on them. */
+const TILE_GIVE = 0.4;
 const HINT_AFTER_MS = 7000;
 const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae };
 const HELD = {
@@ -51,6 +55,11 @@ export class BoardView {
   private fixed = new Container();
   private cursor = new Graphics();
   private nodes = new Map<number, Node>();
+  /** Cleared pieces that are still shrinking away. */
+  private leaving = new Set<Node>();
+  private tiles: Graphics[] = [];
+  /** Blasts still pushing on the pieces around them. */
+  private waves: Wave[] = [];
   private wet = new Map<number, Sprite>();
   private tweens!: Tweens;
   private effects!: Effects;
@@ -84,14 +93,16 @@ export class BoardView {
     this.tweens = new Tweens(this.app.ticker);
     this.effects = new Effects(this.app.ticker, this.tweens, () => this.motion.matches);
 
-    const tiles = new Graphics().roundRect(-PAD, -PAD, SPAN, SPAN, 34).fill(0x4a1030);
+    const tray = new Graphics().roundRect(-PAD, -PAD, SPAN, SPAN, 34).fill(0x4a1030);
     for (let cell = 0; cell < COLS * ROWS; cell++) {
       const dark = (rowOf(cell) + colOf(cell)) % 2;
-      tiles.roundRect(colOf(cell) * CELL + 2, rowOf(cell) * CELL + 2, CELL - 4, CELL - 4, 18).fill(dark ? 0x87396f : 0x96457d);
+      const tile = new Graphics().roundRect(2 - CELL / 2, 2 - CELL / 2, CELL - 4, CELL - 4, 18).fill(dark ? 0x87396f : 0x96457d);
+      tile.position.set(centerX(cell), centerY(cell));
+      this.tiles.push(tile);
     }
     const mask = new Graphics().roundRect(-PAD / 2, -PAD / 2, COLS * CELL + PAD, ROWS * CELL + PAD, 24).fill(0xffffff);
     this.pieces.mask = mask;
-    this.world.addChild(tiles, this.puddles, mask, this.cursor, this.pieces, this.fixed, this.effects.layer);
+    this.world.addChild(tray, ...this.tiles, this.puddles, mask, this.cursor, this.pieces, this.fixed, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -389,6 +400,7 @@ export class BoardView {
     }
 
     for (const blast of step.blasts) this.effects.blast(blast);
+    if (!this.motion.matches) this.waves.push(...step.blasts.flatMap((b) => wavesOf(b, this.clock)));
     this.sounds.play(blastCues(step.blasts));
     if (step.matches) this.sounds.match(step.chain);
     if (step.blasts.some((b) => b.reach > 0 || b.type === 'all')) this.shake(step.blasts.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8);
@@ -410,6 +422,7 @@ export class BoardView {
         this.nodes.delete(c.id);
         const { sprite } = node;
         if (flown.has(c.cell)) return this.tweens.after(c.delay).then(() => sprite.destroy());
+        this.leaving.add(node);
         const [x, y] = [centerX(c.cell), centerY(c.cell)];
         let popped = false;
         return this.tweens
@@ -425,7 +438,10 @@ export class BoardView {
               node.scale = t < 0.3 ? 1 + 0.6 * t : 1.18 * (1 - (t - 0.3) / 0.7);
             }
           }, { wait: c.delay, ease: (t) => t })
-          .then(() => sprite.destroy());
+          .then(() => {
+            this.leaving.delete(node);
+            sprite.destroy();
+          });
       }),
     ]);
 
@@ -522,6 +538,28 @@ export class BoardView {
     return node;
   }
 
+  /** Size a piece, and shift it by whatever blasts are pushing on it. The pivot leaves its position to the falls and swaps. */
+  private place({ sprite }: Node, size: number) {
+    const { dx, dy, swell } = shove(this.waves, sprite.x, sprite.y, this.clock);
+    const scale = Math.max(0.001, PIECE_SCALE * size * swell);
+    sprite.scale.set(scale);
+    // The pivot is measured in the sprite's own turned and scaled units.
+    const [cos, sin] = [Math.cos(sprite.rotation), Math.sin(sprite.rotation)];
+    sprite.pivot.set(-(dx * cos + dy * sin) / scale, (dx * sin - dy * cos) / scale);
+  }
+
+  /** The squares, and the puddles on them, give a little too. */
+  private ripple() {
+    if (!this.waves.length) return;
+    this.waves = this.waves.filter((w) => !isOver(w, this.clock));
+    for (const [cell, tile] of this.tiles.entries()) {
+      const [x, y] = [centerX(cell), centerY(cell)];
+      const { dx, dy } = shove(this.waves, x, y, this.clock);
+      tile.position.set(x + dx * TILE_GIVE, y + dy * TILE_GIVE);
+      this.wet.get(cell)?.position.copyFrom(tile.position);
+    }
+  }
+
   private dress(node: Node, piece: Piece) {
     node.piece = piece;
     node.sprite.texture = textureFor(piece);
@@ -556,9 +594,11 @@ export class BoardView {
       } else if (id === picked) size *= 1.1 + 0.03 * beat;
       else if (hinted.includes(id)) turn = this.motion.matches ? 0.12 : 0.13 * beat;
       else if (node.piece.special !== 'none' && !this.motion.matches) size *= 1 + 0.025 * Math.sin(this.clock / 260 + id);
-      node.sprite.scale.set(PIECE_SCALE * size);
       node.sprite.rotation = turn;
+      this.place(node, size);
     }
+    for (const node of this.leaving) this.place(node, node.scale);
+    this.ripple();
     this.cursor.clear();
     const ring = (cell: number, color: number, width: number) =>
       this.cursor.roundRect(colOf(cell) * CELL + 4, rowOf(cell) * CELL + 4, CELL - 8, CELL - 8, 16).stroke({ color, width });
