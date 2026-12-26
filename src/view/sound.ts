@@ -177,16 +177,17 @@ export class Synth {
     for (let i = 0; i < level * 4; i++) this.bell(t, end + 0.08 + i * 0.05, note(1047, (i * 3) % 8), 0.07, 0.2);
   }
 
-  /** A puff of air. */
+  /** Air rushing past, up to the first landing. */
   private fall(t: number, ms: number) {
     const length = ms / 1000;
-    this.noise(t, 'bandpass', 1.5, { length, gain: 0.6, from: 1500, to: 600, attack: length * 0.4 });
+    this.noise(t, 'bandpass', 1.2, { length, gain: 0.5, from: 1700, to: 380, attack: length * 0.6 });
   }
 
-  /** A round, low tap. */
+  /** A wooden tap with a little weight under it. */
   private land(t: number, up: number) {
-    this.tone(t, 'triangle', { length: 0.14, gain: 0.5, from: note(262, up), attack: 0.002 });
-    this.tone(t, 'sine', { length: 0.09, gain: 0.6, from: 170, to: 75, attack: 0.002 });
+    this.tone(t, 'triangle', { length: 0.17, gain: 0.36, from: note(330, up), attack: 0.002 });
+    this.tone(t, 'sine', { length: 0.07, gain: 0.5, from: 190, to: 85, attack: 0.002 });
+    this.noise(t, 'bandpass', 2, { length: 0.025, gain: 0.5, from: 2200, attack: 0.001 });
   }
 
   /** A soft swirl that dips and comes back up. */

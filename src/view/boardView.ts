@@ -232,7 +232,7 @@ export class BoardView {
     });
     // Timed with the pieces' own clock, so the sounds stay with them even when a frame is slow.
     if (landings.length) void this.tweens.after(Math.min(...landings) - DROP_MS * LANDED).then(() => this.sounds.fall(DROP_MS * LANDED));
-    for (const [i, at] of patter(landings).entries()) void this.tweens.after(at).then(() => this.sounds.land(Math.floor(i / 2)));
+    for (const [i, at] of patter(landings).entries()) void this.tweens.after(at).then(() => this.sounds.land(i));
     await Promise.all(drops);
     this.free();
   }
