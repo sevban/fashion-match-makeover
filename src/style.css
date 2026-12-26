@@ -7,8 +7,6 @@
   --cream: #fff4ec;
   --gold: #ffd34d;
   --stripe: clamp(28px, 6vw, 56px);
-  /* Under every pop-up. */
-  --lift: 0 10px 32px rgb(40 6 24 / .5);
 }
 * { box-sizing: border-box; min-width: 0; margin: 0; }
 html, body { height: 100%; }
@@ -91,9 +89,9 @@ body:not([data-screen=loading]) #loading { display: none; }
 .stars .on svg { fill: var(--gold); }
 
 dialog[open] { display: flex; flex-direction: column; }
-dialog { width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 30px 26px 26px; border: 0; border-radius: 26px; box-shadow: var(--lift); background: var(--cream); color: var(--wine); text-align: center; }
+dialog { width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 30px 26px 26px; border: 0; border-radius: 26px; box-shadow: 0 10px 32px rgb(40 6 24 / .5); background: var(--cream); color: var(--wine); text-align: center; }
 dialog::backdrop { background: rgb(74 16 48 / .6); }
-/* Pop-ups spring up from below. The ones that fill the screen just appear. */
+/* The shadow is the same as an open photo's (#swipe article). Pop-ups spring up from below. The ones that fill the screen just appear. */
 @media (prefers-reduced-motion: no-preference) {
   dialog[open]:not(.full, .video, #viewer) { animation: pop .5s cubic-bezier(.2, 1.5, .4, 1) backwards; }
   dialog[open]:not(.full, .video, #viewer)::backdrop { animation: dim .3s ease-out backwards; }
@@ -294,7 +292,7 @@ dialog.full {
 #swipe { position: relative; height: 100%; margin: 0; padding: 0; overflow: hidden auto; list-style: none; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: none; }
 #swipe li { display: grid; grid-template-rows: minmax(44px, 1fr) auto minmax(44px, 1fr); justify-items: center; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 /* The white starts behind the picture. Any higher, and a line of it could show above the picture. */
-#swipe article { position: relative; grid-row: 2; display: flex; flex-direction: column; width: var(--wide); border-radius: 16px; background: linear-gradient(#0000 40%, #fff 40%); box-shadow: var(--lift); overflow: hidden; container-type: inline-size; }
+#swipe article { position: relative; grid-row: 2; display: flex; flex-direction: column; width: var(--wide); border-radius: 16px; background: linear-gradient(#0000 40%, #fff 40%); box-shadow: 0 10px 32px rgb(40 6 24 / .5); overflow: hidden; container-type: inline-size; }
 #swipe .words { min-height: var(--wide); background: #fff; }
 #swipe:focus-visible article { outline: 3px solid var(--gold); }
 #swipe img { display: block; width: 100%; height: auto; pointer-events: none; }
