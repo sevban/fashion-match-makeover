@@ -49,7 +49,7 @@ Curtains (`src/curtain.ts`) then close over the board from both sides. They part
 
 ## The city
 
-The level map is a city that runs upwards, with a district for each girl. `src/city/places.ts` gives each level the place its story visits, `src/city/buildings.ts` draws the places, `src/city/layout.ts` bends the road and finds each place a free spot beside it, and `src/city/signs.ts` holds the big signs on the roofs. Places the player hasn't reached have no colour. They are drawn as they come near the screen, so a phone never has to draw all 300 at once.
+The level map is a city that runs upwards, with a district for each girl. `src/city/places.ts` gives each level the place its story visits, `src/city/buildings.ts` draws the places, `src/city/layout.ts` bends the road and finds each place a free spot beside it, `src/city/glass.ts` and `src/city/metal.ts` paint what the level numbers stand on, and `src/city/signs.ts` holds the big signs on the roofs. Places the player hasn't reached have no colour. They are drawn as they come near the screen, so a phone never has to draw all 300 at once.
 
 ## Obstacles
 
@@ -203,6 +203,11 @@ Every level opens on a picture that fills the screen, with the goals, the boosts
 - `src/download.ts`: saves a photo to the device as a JPEG.
 
 The story knows levels only by number, so levels can change without touching it.
+
+## Looks
+
+The settings offer three looks for the level numbers and the top bar: Glass, Metal and Plain. They are listed in `src/city/looks.ts`,
+and the pick is kept with the saved game.
 
 ## Settings for testing
 

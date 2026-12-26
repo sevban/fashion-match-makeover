@@ -5,6 +5,7 @@ import { LOVE_EACH, LOVE_FULL, Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, CHAPTER, SHOP, VIDEO_GOLD, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
+import { layButtons, type Look } from './city/looks';
 import { drawPlaces, mapHtml, layGround } from './city/map';
 import { shut } from './closing';
 import { close, drawn, hangIn, part } from './curtain';
@@ -50,6 +51,7 @@ const view = new BoardView($('board'), {
 });
 
 view.sounds.muted = save.muted;
+document.body.dataset.look = save.look;
 
 let messageTimer = 0;
 function say(text: string) {
@@ -557,6 +559,12 @@ function redrawSettings(changed: string) {
   $(changed).focus({ preventScroll: true });
 }
 
+function setLook(look: Look) {
+  document.body.dataset.look = save.look = look;
+  store(save);
+  redrawSettings(`look-${look}`);
+}
+
 function toggleAlbums() {
   save.allAlbums = !save.allAlbums;
   store(save);
@@ -719,6 +727,8 @@ $('gear').addEventListener('click', () => void openSettings());
 $('dialog-body').addEventListener('click', (e) => {
   const setting = (e.target as HTMLElement).closest('#sound, #all-albums, #set-gold')?.id;
   if (setting) return setting === 'sound' ? toggleSound() : setting === 'all-albums' ? toggleAlbums() : setGold();
+  const look = clicked(e, 'look') as Look | undefined;
+  if (look) return setLook(look);
   const id = clicked(e, 'buy') as keyof typeof SHOP | undefined;
   if (!id || !buy(wallet, id)) return;
   store(save);
@@ -734,6 +744,7 @@ $('dialog-body').addEventListener('keydown', (e) => {
 
 async function boot() {
   layGround($('streets'));
+  layButtons();
   await Promise.all([
     loadTextures(),
     document.fonts.load('40px Shrikhand').catch(() => []),

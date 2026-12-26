@@ -62,11 +62,12 @@ header, .bar {
   z-index: -1;
   border-radius: inherit;
   /* Without anything moving behind it, glass needs no blur, which is slow on a phone. */
-  background: linear-gradient(rgb(255 255 255 / .8), rgb(255 235 245 / .68));
+  --fill: rgb(255 255 255 / .8), rgb(255 235 245 / .68);
+  background: linear-gradient(var(--fill));
   box-shadow: var(--rim);
 }
 /* The levels and the photos scroll behind it, and only then does it blur them. Never while pop-ups or curtains move, which would blur it again for every frame. */
-body[data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::after, body:not(:has(#viewer[open])) .bar::after { background: linear-gradient(rgb(255 255 255 / .52), rgb(255 235 245 / .34)); }
+body[data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::after, body:not(:has(#viewer[open])) .bar::after { --fill: rgb(255 255 255 / .52), rgb(255 235 245 / .34); }
 /* The blur reaches past the glass and is cut to its shape, because Chrome leaves what is near the edge of a blur sharp. */
 body[data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::before, body:not(:has(#viewer[open])) .bar::before {
   content: '';
@@ -77,6 +78,19 @@ body[data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::be
   -webkit-backdrop-filter: blur(12px) saturate(1.7);
   backdrop-filter: blur(12px) saturate(1.7);
   pointer-events: none;
+}
+/* The glass look is shinier. A window is mirrored along the upper edge, and the lower edge splits light into colours. */
+[data-look=glass] :is(header, .bar)::after {
+  background:
+    radial-gradient(78% 170% at 56% 190%, #0000 99.4%, rgb(255 255 255 / .5) 100%, rgb(255 255 255 / .95) 125%),
+    radial-gradient(30% 60% at 82% 100%, rgb(255 226 150 / .75), #0000),
+    radial-gradient(34% 55% at 56% 104%, rgb(150 205 255 / .7), #0000),
+    radial-gradient(30% 60% at 22% 104%, rgb(255 150 215 / .6), #0000),
+    linear-gradient(var(--fill));
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / .95), inset 0 0 0 2.5px rgb(190 60 130 / .16),
+    inset 0 -5px 4px -3px rgb(255 255 255 / .95), inset 7px 0 6px -5px rgb(255 255 255 / .9), inset -7px 0 6px -5px rgb(255 255 255 / .9),
+    0 0 0 .5px rgb(150 20 90 / .3);
 }
 header { height: var(--island); text-align: center; }
 h1 {
@@ -157,13 +171,23 @@ body:not([data-screen=loading]) #loading { display: none; }
 /* A tap on a place is a tap on its level. One that is locked must not catch taps meant for another. */
 #streets :is(.next, .beaten) img { pointer-events: auto; }
 #streets img:not([src]) { visibility: hidden; }
+/* The numbers. This is the plain look, and the other looks are pictures painted in src/city/glass.ts and src/city/metal.ts. */
 #streets b { position: absolute; z-index: 5001; left: 8px; top: 8px; display: grid; place-items: center; width: 50px; height: 50px; border: 4px solid #fff; border-radius: 50%; background: linear-gradient(#ff5a8a, var(--red)); box-shadow: var(--lift); font: 400 20px/1 Shrikhand, Georgia, serif; }
 #streets .locked b { border-width: 3px; background: #ffe3f0; color: #8d2560; }
 #streets .next b { left: 0; top: 0; width: 66px; height: 66px; background: linear-gradient(#ffe68a, #ffc72e); color: var(--wine); font-size: 26px; }
 #streets .last b { border-color: var(--gold); }
+[data-look=glass] { --beaten: var(--glass-beaten); --beaten-last: var(--glass-beaten-last); --locked: var(--glass-locked); --locked-last: var(--glass-locked-last); --next: var(--glass-next); }
+[data-look=metal] { --beaten: var(--metal-beaten); --beaten-last: var(--metal-beaten-last); --locked: var(--metal-locked); --locked-last: var(--metal-locked-last); --next: var(--metal-next); }
+body:not([data-look=plain]) #streets {
+  b { left: 5px; top: 5px; width: 56px; height: 56px; border: 0; background: var(--beaten) 0 0 / 100% 100%; box-shadow: 0 5px 9px rgb(200 10 90 / .45); text-shadow: 0 1.5px rgb(110 0 60 / .8); }
+  .last b { background-image: var(--beaten-last); }
+  .locked b { background-image: var(--locked); box-shadow: 0 5px 9px rgb(90 60 150 / .3); color: #5d2560; text-shadow: none; }
+  .locked.last b { background-image: var(--locked-last); }
+  .next b { left: -2px; top: -2px; width: 70px; height: 70px; background-image: var(--next); box-shadow: 0 6px 12px rgb(230 130 0 / .5); text-shadow: none; }
+}
 /* The name of the place hangs under the number, and under the stars once there are any. */
 #streets span:not(.stars) { position: absolute; z-index: 5000; left: 50%; top: 56px; translate: -50%; height: 22px; padding: 0 10px; border-radius: 11px; background: #fff; color: var(--wine); font: 700 12.5px/22px 'Outfit Variable', system-ui, sans-serif; box-shadow: var(--lift); }
-#streets .next span:not(.stars) { top: 62px; }
+#streets .next span:not(.stars) { top: 67px; }
 #streets .beaten span:not(.stars) { top: 70px; }
 #streets .stars { position: absolute; z-index: 5002; left: -32px; top: 16px; width: 64px; }
 #streets button:focus-visible { outline: none; }
@@ -270,6 +294,11 @@ dialog > button { flex: none; width: 100%; white-space: normal; }
 .switch .line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .switch b { margin-left: auto; padding: 7px 12px; border-radius: 10px; background: #f3c3a5; }
 .switch[aria-checked=true] b { background: #0b6b3a; color: #fff; }
+.looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.looks button { display: grid; justify-items: center; gap: 7px; padding: 10px 4px; border: 3px solid #f3c3a5; background: #fff; color: var(--wine); }
+.looks [aria-pressed=true] { border-color: var(--red); background: #ffe3ec; }
+.looks i { width: 46px; height: 46px; border-radius: 50%; background: var(--beaten) 0 0 / 100% 100%; box-shadow: 0 4px 7px rgb(200 10 90 / .35); }
+.looks [data-look=plain] i { border: 4px solid #fff; background: linear-gradient(#ff5a8a, var(--red)); }
 .set-gold { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .set-gold input { min-height: 48px; padding: 0 14px; border: 3px solid #f3c3a5; border-radius: 12px; background: #fff; color: var(--wine); font: 700 18px/1 'Outfit Variable', system-ui, sans-serif; -webkit-user-select: text; user-select: text; }
 /* The edge of the pop-up would cut off a ring around the button. */

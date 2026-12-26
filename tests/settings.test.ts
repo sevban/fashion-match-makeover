@@ -27,13 +27,31 @@ describe('the settings for testing', () => {
   it('show the albums switch and the gold as they are now', () => {
     const { wallet } = load();
     wallet.gold = 1234;
-    expect(settingsHtml({ muted: false, allAlbums: true, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="true"/);
-    expect(settingsHtml({ muted: false, allAlbums: false, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="false"/);
-    expect(settingsHtml({ muted: false, allAlbums: false, wallet })).toContain('value="1234"');
+    expect(settingsHtml({ muted: false, look: 'glass', allAlbums: true, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="true"/);
+    expect(settingsHtml({ muted: false, look: 'glass', allAlbums: false, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="false"/);
+    expect(settingsHtml({ muted: false, look: 'glass', allAlbums: false, wallet })).toContain('value="1234"');
   });
   it('open every photo of every girl', () => {
     expect(girlsHtml(LEVELS.length).match(/data-girl=/g)).toHaveLength(GIRLS.length);
     expect(girlsHtml(LEVELS.length)).not.toContain('secret');
     for (let chapter = 1; chapter <= GIRLS.length; chapter++) expect(albumHtml(chapter, LEVELS.length)).not.toContain('empty');
+  });
+});
+
+describe('the look', () => {
+  const saved = (look?: string) => {
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ look }) });
+    const save = load();
+    vi.unstubAllGlobals();
+    return save;
+  };
+
+  it('is glass until the player picks another', () => {
+    expect(saved().look).toBe('glass');
+    expect(saved('velvet').look).toBe('glass');
+    expect(saved('metal').look).toBe('metal');
+  });
+  it('that is picked is marked in the settings', () => {
+    expect(settingsHtml(saved('metal')).match(/data-look="\w+" aria-pressed="true"/g)).toEqual(['data-look="metal" aria-pressed="true"']);
   });
 });
