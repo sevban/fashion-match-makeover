@@ -89,8 +89,15 @@ body:not([data-screen=loading]) #loading { display: none; }
 .stars .on svg { fill: var(--gold); }
 
 dialog[open] { display: flex; flex-direction: column; }
-dialog { width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 26px 22px 22px; border: 6px solid var(--gold); border-radius: 26px; background: var(--cream); color: var(--wine); text-align: center; }
+dialog { width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 30px 26px 26px; border: 0; border-radius: 26px; box-shadow: 0 10px 32px rgb(40 6 24 / .5); background: var(--cream); color: var(--wine); text-align: center; }
 dialog::backdrop { background: rgb(74 16 48 / .6); }
+/* The shadow is the same as an open photo's (#swipe article). Pop-ups spring up from below. The ones that fill the screen just appear. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]:not(.full, .video, #viewer) { animation: pop .5s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+  dialog[open]:not(.full, .video, #viewer)::backdrop { animation: dim .3s ease-out backwards; }
+  @keyframes pop { from { opacity: 0; transform: translateY(90px) scale(.7); } 45% { opacity: 1; } }
+  @keyframes dim { from { opacity: 0; } }
+}
 #dialog-body { display: grid; min-height: 0; overflow-y: auto; gap: 12px; margin-bottom: 20px; font-size: 17px; }
 #dialog-body h2 { font: 400 32px/1.1 Shrikhand, Georgia, serif; }
 dialog .goals svg { width: 64px; height: 64px; }

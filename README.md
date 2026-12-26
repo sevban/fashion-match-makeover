@@ -39,6 +39,11 @@ an arrow or a firework carry its power to where they land.
 `src/core/combo.ts` decides how big a combo was and holds the messages. A move counts from three cascades or 15 items cleared.
 From five cascades, 28 items, or any two special pieces swapped together, huge lips kiss the board before the message.
 
+## The end of a level
+
+`src/view/finale.ts` plays "Level complete!" with the stars earned, or "Out of moves!", before the dialog opens. A last combo finishes
+first, and a tap or Enter skips ahead. Level 15 of each chapter says "Chapter complete!".
+
 ## Obstacles
 
 | Obstacle | What it does | Cleared by |
