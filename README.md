@@ -142,6 +142,12 @@ even number of squares a side. After every third move, once the board has settle
 clockwise with everything on them, and any matches that makes are cleared. The number on the hub is the moves left. Puddles and dark
 squares belong to the board, so they stay. Power-ups are not moves, so they don't count. The rules are in `src/core/wheels.ts`.
 
+## Dance partners
+
+From level 226, `u`, `v` and `w` in a `layout` are dance partners, two of each letter. They are items like any other, but when one is
+cleared, in any way, its partner is cleared a moment later wherever it is. That counts as clearing the item, so it can open a diary or
+set off whatever else the item carries, and both count towards the goal.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.

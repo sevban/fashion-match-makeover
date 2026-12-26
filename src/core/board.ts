@@ -3,7 +3,7 @@ import { findMatches, findMoves, iceIn, isCombo, slide, swapValue, type IceMap, 
 import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
 import { WHEEL_EVERY, readWheels, type Wheel, type WheelMap } from './wheels';
 import {
-  BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, colOf, coverOf, heldBy, isBouquet, isDiary, isFixed, isGap, rowOf,
+  BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, carries, colOf, coverOf, heldBy, isBouquet, isDiary, isFixed, isGap, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
@@ -13,6 +13,8 @@ const BURST_MS = 45;
 export const CAKE_SLICES = 8;
 /** From a key being picked up to its doors opening. */
 const KEY_MS = 220;
+/** From a dancer being cleared to its partner going too. */
+const DANCE_MS = 260;
 const BALL_WAIT_MS = 180;
 const BALL_EACH_MS = 22;
 /** From take-off to landing. */
@@ -36,13 +38,16 @@ export interface SavedBoard {
   dark?: number[];
   /** Moves left on each golden portal, in the order of their squares. */
   golden?: number[];
+  /** Cells with a dancer, and its pair. Missing when there are none. */
+  partners?: [cell: number, pair: number][];
   /** Moves left until the wheels turn. Missing when there are none. */
   wheel?: number;
 }
 
-/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, b balloon, 1 to 9 item with an alarm clock that rings after twice that many moves, m n p q r s diary with each of the KINDS on its cover, # gap, @ bouquet. */
+/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, b balloon, 1 to 9 item with an alarm clock that rings after twice that many moves, m n p q r s diary with each of the KINDS on its cover, u v w dance partners, two of each letter, # gap, @ bouquet. */
 export type Layout = string[];
 const DIARIES = 'mnpqrs';
+const PARTNERS = 'uvw';
 
 /** The parts that gaps split the board into, as lists of squares. An item can only be swapped within its own. */
 export function sectionsAround(gaps: ReadonlySet<number>): number[][] {
@@ -124,6 +129,7 @@ export class Board {
     this.beyond = new Set(this.routes.flatMap((route) => route.slice(1 + (this.ways(route)[0] ?? route.length))));
     if (saved) {
       this.grid = saved.cells.map(([kind, special, layers, gift, key, clock]) => ({ ...this.make(kind, special), ...(layers ? { layers } : {}), ...(gift ? { gift } : {}), ...(key ? { key } : {}), ...(clock === undefined ? {} : { clock }) }));
+      for (const [cell, pair] of saved.partners ?? []) this.grid[cell]!.partner = pair;
       this.puddles = new Set(saved.puddles);
       this.dark = new Set(saved.dark);
       this.score = saved.score;
@@ -146,6 +152,7 @@ export class Board {
       puddles: [...this.puddles],
       ...(this.dark.size ? { dark: [...this.dark] } : {}),
       ...(this.golden.length ? { golden: this.golden.map((g) => g.left) } : {}),
+      ...(this.grid.some((p) => p!.partner) ? { partners: this.grid.flatMap((p, cell): [number, number][] => (p!.partner ? [[cell, p!.partner]] : [])) } : {}),
       ...(this.wheels.length ? { wheel: this.wheelIn } : {}),
     };
   }
@@ -195,6 +202,7 @@ export class Board {
     // The item in a lock or gift box stays when it opens, so only the obstacle counts.
     if (held) return held !== 'door' && held !== 'diary' && this.wantedObstacles.includes(held);
     if (piece.key && this.wantedObstacles.includes('door')) return true;
+    if (piece.partner && this.wantedObstacles.includes('partner')) return true;
     if (piece.clock !== undefined && this.wantedObstacles.includes('clock')) return true;
     return this.sends(cell) || this.lowers(cell) || this.wanted.includes(piece.kind) || (this.puddles.has(cell) && this.wantedObstacles.includes('puddle'));
   }
@@ -264,7 +272,7 @@ export class Board {
   /** Turn plain items into special pieces, at random spots. */
   plant(specials: Special[]) {
     for (const special of specials) {
-      const plain = this.grid.filter((p) => p?.special === 'none' && !p.layers && !p.key && p.clock === undefined && !isBouquet(p));
+      const plain = this.grid.filter((p) => p?.special === 'none' && !p.layers && !carries(p) && !isBouquet(p));
       const piece = plain[Math.floor(this.rng() * plain.length)];
       if (!piece) return;
       piece.special = special;
@@ -333,6 +341,7 @@ export class Board {
         if (mark === '~') this.puddles.add(cell);
         else if (mark === 'd') this.dark.add(cell);
         else if (mark === 'k') piece.key = true;
+        else if (PARTNERS.includes(mark)) piece.partner = PARTNERS.indexOf(mark) + 1;
         else if (mark >= '1' && mark <= '9') piece.clock = 2 * Number(mark);
         else if (mark !== '.') piece.layers = mark === 'g' ? 3 : mark === 'O' ? 2 : 1;
         if (mark === 'g') piece.gift = true;
@@ -438,7 +447,7 @@ export class Board {
     const full = new Set(this.sections.filter((s) => s.filter((c) => ivy.includes(c)).length >= s.length * MAX_IVY).flat());
     const belted = new Set([...this.belts.flat(), ...this.wheels.flatMap((w) => w.turn.map(([from]) => from))]);
     const ways = ivy.flatMap((from) =>
-      this.grid.flatMap((p, cell) => (adjacent(from, cell) && p!.kind >= 0 && p!.special === 'none' && !p!.layers && !p!.key && p!.clock === undefined && !belted.has(cell) && !this.dark.has(cell) && !full.has(cell) ? [{ from, cell }] : [])),
+      this.grid.flatMap((p, cell) => (adjacent(from, cell) && p!.kind >= 0 && p!.special === 'none' && !p!.layers && !carries(p!) && !belted.has(cell) && !this.dark.has(cell) && !full.has(cell) ? [{ from, cell }] : [])),
     );
     const stuck = this.stuck().length;
     while (ways.length) {
@@ -524,7 +533,7 @@ export class Board {
       const ballCell = p.special === 'ball' ? b : a;
       if (other.special !== 'none') {
         for (const piece of this.grid) {
-          if (piece!.kind !== other.kind || piece!.special !== 'none' || piece!.layers || piece!.key || piece!.clock !== undefined) continue;
+          if (piece!.kind !== other.kind || piece!.special !== 'none' || piece!.layers || carries(piece!)) continue;
           piece!.special = other.special === 'row' || other.special === 'col' ? (this.rng() < 0.5 ? 'row' : 'col') : other.special;
           step.transforms.push({ id: piece!.id, piece: { ...piece! } });
         }
@@ -567,7 +576,7 @@ export class Board {
     const spared = new Set<number>();
     while (queue.length) {
       const next = queue.reduce((best, h, i) => (h.delay < queue[best].delay ? i : best), 0);
-      const { cell, delay, opens } = queue.splice(next, 1)[0];
+      const { cell, delay, opens, from } = queue.splice(next, 1)[0];
       const piece = this.grid[cell];
       if (!piece || done.has(cell) || spared.has(cell)) continue;
       this.taken.add(cell);
@@ -600,6 +609,11 @@ export class Board {
       step.clears.push({ id: piece.id, kind: piece.kind, cell, delay });
       for (const [near, p] of this.grid.entries()) if (p?.kind === coverOf(piece.kind) && isDiary(p.kind) && adjacent(near, cell)) queue.push({ cell: near, delay, opens: true });
       if (piece.clock !== undefined) step.breaks.push({ type: 'clock', id: piece.id, cell, delay, left: 0 });
+      if (piece.partner) {
+        step.breaks.push({ type: 'partner', id: piece.id, cell, delay, left: 0, ...(from === undefined ? {} : { from }) });
+        const other = this.grid.findIndex((p, c) => c !== cell && p?.partner === piece.partner);
+        if (other >= 0 && !done.has(other)) queue.push({ cell: other, delay: delay + DANCE_MS, from: cell });
+      }
       if (piece.key) this.unlock(step, cell, delay + KEY_MS, done);
       if (piece.special === 'none' || used.has(piece.id)) continue;
       this.fire(step, queue, piece.special, cell, delay, 0);
@@ -737,4 +751,6 @@ interface Hit {
   delay: number;
   /** This hit can open a diary: its item was cleared beside it, or a power-up picked it. */
   opens?: boolean;
+  /** Where the dance partner was that this hit comes from. */
+  from?: number;
 }

@@ -21,9 +21,10 @@ export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
  * balloon: floats up a square after every move, changing places with what is above it, until a match beside it or a blast pops it.
  * One that gets away at the top comes back in at the bottom.
  * diary: fills a square, and shows an item on its cover. It opens when one of those items is cleared beside it, and hitting the diary itself does nothing.
+ * partner: one of two items that dance together, wherever they are. Clearing one clears the other.
  * clock: an alarm clock on an item. It counts down with every move, and the level is lost if it rings. Clearing the item turns it off.
  */
-export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon' | 'clock' | 'diary';
+export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon' | 'clock' | 'diary' | 'partner';
 /** The kind of a stone wall. It never matches or falls, and items drop past behind it. */
 export const WALL = -2;
 /** The kind of a gap: a square that isn't part of the board. It holds nothing, and items drop past it. */
@@ -57,12 +58,17 @@ export interface Piece {
   key?: boolean;
   /** Set on an item with an alarm clock: the moves left until it rings. */
   clock?: number;
+  /** Set on a dance partner: which pair it belongs to, from 1. */
+  partner?: number;
   /** Set while the item is in a gift box. It matches nothing and stays put until the box is open. */
   gift?: boolean;
 }
 
+/** An item with something on it that would be lost if the item turned into something else. */
+export const carries = (p: Piece) => !!p.key || p.clock !== undefined || !!p.partner;
+
 /** What is stopping a piece from being swapped. */
-export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle' | 'dark' | 'clock'> | null =>
+export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle' | 'dark' | 'clock' | 'partner'> | null =>
   p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.kind === DOOR ? 'door' : p.kind === CAKE ? 'cake' : p.kind === BALLOON ? 'balloon' : isDiary(p.kind) ? 'diary' : p.gift ? 'gift' : p.layers ? 'lock' : null;
 export const isBouquet = (p: Piece) => p.kind === BOUQUET;
 export const isGap = (p: Piece) => p.kind === GAP;
@@ -84,12 +90,14 @@ export interface Clear {
 
 export interface Break {
   type: Obstacle;
-  /** The wall, ivy, door, balloon, diary or quarter of a cake, or the item in the lock or gift box or with the clock. Puddles and dark squares are known by their cell. */
+  /** The wall, ivy, door, balloon, diary or quarter of a cake, or the item in the lock or gift box or with the clock, or the dancer. Puddles and dark squares are known by their cell. */
   id?: number;
   cell: number;
   delay: number;
   /** All four quarters of a cake, when it is finished. */
   ids?: number[];
+  /** For a dancer that left because its partner did: where the partner was. */
+  from?: number;
   /** Hits still needed. 0 when it is gone. */
   left: number;
 }

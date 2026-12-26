@@ -157,6 +157,15 @@ const clockArt = (left: number | string) => {
 /** The highest number a clock can show. Bought moves can take it further. */
 const CLOCK_MAX = 40;
 
+/** The badge on each pair of dance partners. They differ in shape as well as colour. */
+const PARTNER_FACES = [
+  ['#ff3d6e', heart(50, 53, 27, 'fill="#fff"')],
+  ['#1f7ae0', '<path d="M50 21l8.500 18 19.500 2.700-14.200 13.700 3.500 19.600L50 65.600 32.700 75l3.500-19.600L22 41.700 41.500 39z" fill="#fff"/>'],
+  ['#259a52', '<path d="M42 68V30l28-6v36" stroke="#fff" stroke-width="7" fill="none" stroke-linejoin="round"/><circle cx="35" cy="68" r="10" fill="#fff"/><circle cx="63" cy="61" r="10" fill="#fff"/>'],
+];
+export const PARTNER_COLORS = [0xff3d6e, 0x1f7ae0, 0x259a52];
+const partnerArt = (pair: number) => `<circle cx="50" cy="50" r="42" fill="${PARTNER_FACES[pair - 1][0]}" stroke="#fff" stroke-width="6"/><circle cx="50" cy="50" r="46" fill="none" stroke="#4a1030" stroke-width="4"/>${PARTNER_FACES[pair - 1][1]}`;
+
 /** A shut diary with a strap, and an item on its cover. */
 const diaryArt = (item: string) => `<path d="M14 6h70a10 10 0 0 1 10 10v72a8 8 0 0 1-8 8H14z" fill="#fff6e6" stroke="#3a1a5e" stroke-width="4"/><path d="M24 90h66" stroke="#d9c3a5" stroke-width="4"/>
   <path d="M14 2h70a10 10 0 0 1 10 10v66a8 8 0 0 1-8 8H16q-4 0-4 5 0 4 4 5-10 0-10-10V12A10 10 0 0 1 14 2z" fill="#7a3fc0" stroke="#3a1a5e" stroke-width="4"/><path d="M8 12a8 8 0 0 1 8-8h4v82h-5q-5 0-7 3z" fill="#5a2a96"/>
@@ -273,6 +282,7 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
     cake: cakeArt(CAKE_SLICES),
     balloon: BALLOON_ART,
     clock: clockArt(''),
+    partner: `<g transform="translate(-2 -2) scale(.62)">${partnerArt(1)}</g><g transform="translate(40 40) scale(.62)">${partnerArt(1)}</g>`,
     diary: diaryArt(heart(50, 52, 42, 'fill="#ff3d6e"')),
   };
   return wrap(shadowed(alone[type]), px);
@@ -369,6 +379,7 @@ export const clockTexture = (left: number) => textures.get(`clock-${Math.min(lef
 export const wheelTexture = () => textures.get('wheel')!;
 export const hubTexture = (left: number) => textures.get(`hub-${left}`)!;
 export const iceTexture = () => textures.get('ice')!;
+export const partnerTexture = (pair: number) => textures.get(`partner-${pair}`)!;
 export const beltTexture = () => textures.get('belt')!;
 export const doorstepTexture = () => textures.get('doorstep')!;
 export const cakeTexture = (slices: number) => textures.get(`cake-${slices}`)!;
@@ -430,6 +441,7 @@ export async function loadTextures() {
     ...KINDS.map((name, kind): [string, string] => [`diary-${kind}`, wrap(shadowed(diaryArt(ITEMS[name].art)), TEXTURE_PX)]),
     ['balloon', wrap(shadowed(BALLOON_ART), TEXTURE_PX)],
     // Drawn at half the size of a piece.
+    ...PARTNER_FACES.map((_, i): [string, string] => [`partner-${i + 1}`, wrap(partnerArt(i + 1), TEXTURE_PX / 2)]),
     ...Array.from({ length: CLOCK_MAX + 1 }, (_, left): [string, string] => [`clock-${left}`, wrap(clockArt(left), TEXTURE_PX / 2)]),
     ['door', wrap(shadowed(DOOR_ART), TEXTURE_PX)],
     ...KINDS.map((name, kind): [string, string] => [`${kind}-key`, wrap(shadowed(`${ITEMS[name].art}<g transform="translate(14 14)">${KEY_ART}</g>`), TEXTURE_PX)]),
