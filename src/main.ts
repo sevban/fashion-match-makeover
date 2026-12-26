@@ -3,17 +3,17 @@ import '@fontsource-variable/outfit/wght.css';
 import './style.css';
 import { LOVE_EACH, LOVE_FULL, Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
-import { EXTRA_MOVES, CHAPTER, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
+import { EXTRA_MOVES, CHAPTER, SHOP, VIDEO_GOLD, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
 import { shut } from './closing';
-import { drop, part } from './curtain';
+import { close, drawn, hangIn, part } from './curtain';
 import { download, prepare } from './download';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
-import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, photoHtml, swipeHtml } from './story/album';
-import { $, BACK_ICON, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
+import { $, AD_ICON, BACK_ICON, VERBS, boostsHtml, buyHtml, goalText, goalsHtml, goldHtml, helpHtml, howManyHtml, mapHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -149,10 +149,10 @@ function showMap() {
 
 const swish = (ms: number) => view.sounds.curtain(ms);
 /** The board holds still while the curtains move, which leaves a phone more room to move them smoothly. */
-const dropCurtain = () => drop(() => {
+const closeCurtain = (inFront = false) => close(() => {
   view.sleep();
-  swish(450);
-});
+  swish(550);
+}, inFront);
 const partCurtain = () => part(() => {
   view.sleep();
   swish(650);
@@ -160,13 +160,14 @@ const partCurtain = () => part(() => {
 
 /** To the map. From a level, that is behind the curtains. */
 async function leave() {
-  if (document.body.dataset.screen !== 'map') await dropCurtain();
+  if (document.body.dataset.screen !== 'map') await closeCurtain();
   showMap();
   await partCurtain();
 }
 
-async function showGame() {
-  await dropCurtain();
+/** The level comes out from behind the curtains, unless `reveal` takes something else off it. */
+async function showGame(reveal?: () => Promise<unknown>) {
+  if (!reveal) await closeCurtain();
   document.body.dataset.screen = 'game';
   view.wakeUp();
   $('level').textContent = `Level ${run!.number}`;
@@ -177,17 +178,17 @@ async function showGame() {
   catchUp();
   arrange();
   await view.show(run!.board, async () => {
-    await partCurtain();
+    await (reveal ?? partCurtain)();
     view.wakeUp();
   });
 }
 
-function play(number: number, boosts: Boost[]) {
+function play(number: number, boosts: Boost[], reveal?: () => Promise<unknown>) {
   run = new Run(number, LEVELS[number - 1]);
   startWith(run, wallet, boosts);
   save.run = run.save();
   store(save);
-  void showGame();
+  void showGame(reveal);
 }
 
 interface Button {
@@ -206,6 +207,7 @@ function ask(html: string, action: string, then: () => void, no: Button = { labe
   };
   $('dialog-no').hidden = action === no.label;
   $('dialog-no').textContent = no.label;
+  $('dialog-no').removeAttribute('aria-label');
   $('dialog-no').onclick = async () => {
     if (await shut(dialog, { leadsOn: no.leadsOn })) no.then();
   };
@@ -239,36 +241,155 @@ function fitPhoto() {
 // The size changes when the picture has loaded, and when the phone is turned.
 new ResizeObserver(fitPhoto).observe($('dialog-body'));
 
-/** On to a level from the one that just ended. The curtains stay shut behind the offer, and open on the new board. */
-async function offerNext(number: number) {
-  await dropCurtain();
-  offer(number);
+/** Turns the open dialog into a story screen: a picture that fills the top, and the rest below or beside it. */
+function fillScreen() {
+  dialog.className = 'full story';
+  fitStory();
 }
 
-function offer(number: number) {
+/** Makes the words of a story screen smaller until they fit, for phones set to larger text. The picture has already given way by then. */
+function fitStory() {
+  if (!dialog.classList.contains('story')) return;
+  const fits = (e: Element) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1;
+  for (const part of dialog.querySelectorAll<HTMLElement>('.scene p, .sheet')) {
+    // The caption that stands in for a picture is cut off by the box around it.
+    const box = part.matches('p') ? part.parentElement! : part;
+    for (let size = 100; size >= 50; size -= 5) {
+      part.style.zoom = `${size}%`;
+      if (fits(box)) break;
+    }
+  }
+}
+window.addEventListener('resize', fitStory);
+
+/** On to a level, from the map or from the one that just ended. The curtains close on that and open on the level's picture. */
+async function offerNext(number: number) {
+  await closeCurtain(true);
+  offer(number);
+  dialog.classList.add('curtained');
+  hangIn(dialog);
+  await partCurtain();
+}
+
+/** The same level once more, without its picture. The curtains stay shut behind the offer, and open on the new board. */
+async function offerAgain(number: number) {
+  await closeCurtain();
+  offer(number, false);
+}
+
+/** What a level asks for, and the boosts to start it with. It opens on the story's picture, or as a small pop-up without it. */
+function offer(number: number, story = true) {
   const picked: Boost[] = [];
   const level = LEVELS[number - 1];
+  const goals = `<ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>`;
+  const tip = (level.layout || level.portals || level.belts || level.drain) && level.tip ? `<p class="tip">${level.tip}</p>` : '';
   const hardest = number % CHAPTER === 0 ? '<p>The hardest level of the chapter.</p>' : '';
-  ask(
-    `<h2>Level ${number}</h2>${hardest}<ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>
-    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${(level.layout || level.portals || level.belts || level.drain) && level.tip ? `<p>${level.tip}</p>` : ''}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
+  const start = () => play(number, picked.slice());
+  if (story) {
+    ask(sceneHtml(number, `<div class="task"><h2>Level ${number}<small>${level.moves} moves</small></h2>${goals}</div>${hardest}${tip}<div id="boosts"></div>`), 'Play', start);
+    fillScreen();
+    $('dialog-no').innerHTML = BACK_ICON;
+    $('dialog-no').setAttribute('aria-label', 'Back to the map');
+    // What comes next is put behind the picture, which then fades from it.
+    let leaving = false;
+    const fadeTo = (next: (fade: () => Promise<unknown>) => void) => () => {
+      if (leaving) return;
+      leaving = true;
+      next(async () => {
+        await drawn();
+        view.sleep();
+        await shut(dialog);
+      });
+    };
+    $('dialog-yes').onclick = fadeTo((fade) => play(number, picked.slice(), fade));
+    $('dialog-no').onclick = fadeTo((fade) => {
+      showMap();
+      void fade();
+    });
+  } else ask(
+    `<h2>Level ${number}</h2>${hardest}${goals}
+    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${tip}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
     'Play',
-    () => play(number, picked),
+    start,
   );
   const show = () => {
     $('boosts').innerHTML = boostsHtml(wallet, picked);
-    const cost = boostCost(wallet, picked);
-    $('dialog-yes').textContent = cost ? `Play for ${cost} gold` : 'Play';
   };
   show();
-  $('boosts').onclick = (e) => {
+  fitStory();
+  $('boosts').onclick = async (e) => {
     const id = clicked(e, 'boost') as Boost | undefined;
     if (!id) return;
     if (picked.includes(id)) picked.splice(picked.indexOf(id), 1);
-    else picked.push(id);
+    // One bought here is for this level.
+    else if (wallet.items[id] || (await offerToBuy(id))) picked.push(id);
     show();
     $('boosts').querySelector<HTMLElement>(`[data-boost=${id}]`)!.focus();
   };
+}
+
+const till = $<HTMLDialogElement>('buy');
+till.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  $('buy-no').click();
+});
+
+/**
+ * A pop-up over the open dialog that sells an item, as many as the gold is enough for. Without enough for one,
+ * it pays for watching a video, once for each level played. True if the player bought any.
+ */
+function offerToBuy(id: ItemId): Promise<boolean> {
+  const { price } = SHOP[id];
+  const [yes, no] = [$('buy-yes'), $('buy-no')];
+  return new Promise((done) => {
+    const close = async (count: number) => {
+      if (!(await shut(till))) return;
+      for (let i = 0; i < count; i++) buy(wallet, id);
+      if (count) store(save);
+      // The map is behind the dialog.
+      showGold();
+      done(count > 0);
+    };
+    const show = () => {
+      const most = Math.floor(wallet.gold / price);
+      $('buy-body').innerHTML = buyHtml(wallet, id, save.paid ? undefined : 'Watch a video to get more.') + (most ? '<div id="how-many"></div>' : '');
+      no.hidden = !most && save.paid;
+      if (most) pick(1, most);
+      else if (save.paid) {
+        yes.textContent = 'OK';
+        yes.onclick = () => void close(0);
+      } else {
+        yes.innerHTML = `${AD_ICON}Get ${VIDEO_GOLD} gold`;
+        yes.onclick = watch;
+      }
+      yes.focus({ preventScroll: true });
+    };
+    const pick = (count: number, most: number) => {
+      $('how-many').innerHTML = howManyHtml(count, most);
+      yes.textContent = `Buy ${count} for ${count * price} gold`;
+      yes.onclick = () => void close(count);
+      $('how-many').onclick = (e) => {
+        const wanted = clicked(e, 'count');
+        if (!wanted) return;
+        const pressed = (e.target as HTMLElement).ariaLabel;
+        pick(Number(wanted), most);
+        // The button that was pressed has been drawn anew.
+        const again = $('how-many').querySelector<HTMLElement>(`[aria-label="${pressed}"]:enabled`);
+        (again ?? yes).focus({ preventScroll: true });
+      };
+    };
+    const watch = async () => {
+      if (!(await watchVideo('gold')) || save.paid) return;
+      wallet.gold += VIDEO_GOLD;
+      save.paid = true;
+      store(save);
+      show();
+    };
+    no.onclick = () => void close(0);
+    show();
+    till.showModal();
+    yes.focus({ preventScroll: true });
+  });
 }
 
 /** The value of data-`name` on the button that was clicked. */
@@ -349,7 +470,7 @@ function openPhoto(level: number) {
     if (saving) return;
     saving = true;
     note.textContent = '';
-    if (!save.downloads.includes(wanted) && (await watchVideo())) {
+    if (!save.downloads.includes(wanted) && (await watchVideo('photo'))) {
       save.downloads.push(wanted);
       store(save);
       button.innerHTML = downloadHtml(true);
@@ -466,13 +587,12 @@ async function choosePower(id: PowerUp) {
   const owned = wallet.items[id] > 0;
   if (owned && (id === 'kiss' || id === 'switch')) return use();
   const { name, about, price } = SHOP[id];
-  const short = price - wallet.gold;
   const html = `<i class="big">${itemSvg(id)}</i><h2>${name}</h2><p>${about}</p>`;
   const stay = { label: 'Not now', then: () => {} };
   if (owned) ask(`${html}<p>You have ${wallet.items[id]}.</p>`, 'Use it', use, stay);
-  else if (short > 0) ask(`${html}<p>It costs ${goldHtml(price)} and you have ${goldHtml(wallet.gold)}. Beat levels to earn more.</p>`, 'Keep playing', stay.then, { ...stay, label: 'Keep playing' });
+  else if (wallet.gold < price) ask(buyHtml(wallet, id), 'Keep playing', stay.then, { ...stay, label: 'Keep playing' });
   else {
-    ask(`${html}<p>You have ${goldHtml(wallet.gold)}</p>`, `Buy for ${price} gold`, () => {
+    ask(buyHtml(wallet, id), `Buy for ${price} gold`, () => {
       buy(wallet, id);
       store(save);
       showTray();
@@ -491,19 +611,21 @@ async function settled() {
   }
   view.lock();
   save.run = null;
+  save.paid = false;
   if (status === 'lost') {
     store(save);
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
     const rang = run!.board.rang && run!.movesLeft > 0;
     const cold = !rang && run!.heartbroken && run!.movesLeft > 0;
     await view.finale({ lines: rang ? ['An alarm', 'rang!'] : cold ? ['Out of', 'love!'] : ['Out of', 'moves!'], stars: null });
-    ask(`<h2>${rang ? 'An alarm rang' : cold ? 'Out of love' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}${run!.heartbroken ? ' Extra moves fill the love meter half way too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void offerNext(number));
+    ask(`<h2>${rang ? 'An alarm rang' : cold ? 'Out of love' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}${run!.heartbroken ? ' Extra moves fill the love meter half way too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void offerAgain(number));
     $('rescue').onclick = async (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
       if (id && (await shut(dialog))) giveMoves(id);
     };
     return;
   }
+  const isNew = !save.stars[number - 1];
   const earned = reward(number, run!.stars, save.stars[number - 1] ?? 0);
   wallet.gold += earned;
   save.stars[number - 1] = Math.max(save.stars[number - 1] ?? 0, run!.stars);
@@ -511,20 +633,23 @@ async function settled() {
   await view.finale({ lines: [number % CHAPTER === 0 ? 'Chapter' : 'Level', 'complete!'], stars: run!.stars });
   const last = number === LEVELS.length;
   const text = last ? 'That was the last level. You have beaten them all!' : run!.unlimited ? 'Beaten with unlimited moves.' : `${run!.movesLeft} ${run!.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
-  const photo = photoHtml(number);
+  const kept = isNew && pictureFor(number) ? '<p>The photo is in your album now.</p>' : '';
   const onward = () => void (last ? leave() : offerNext(number + 1));
   const next = unlockedBy(number);
   const meet = () => ask(meetHtml(next!, number + 1, last), last ? 'Back to the map' : `Meet ${next!.name}`, onward);
   const ending = endingHtml(number);
   const who: Button = { label: 'Who’s next?', then: meet, leadsOn: true };
-  const after: Button = ending ? { label: 'Continue', then: () => ask(ending, who.label, who.then, who, true), leadsOn: true } : who;
+  const after: Button = ending ? { label: 'Continue', then: () => {
+    ask(ending, who.label, who.then, who, true);
+    fillScreen();
+  } } : who;
   ask(
-    `<h2>Level ${number} complete</h2>${photo}<div class="${photo ? 'won' : ''}">${starsHtml(run!.stars)}<p class="earned">${goldHtml(`+${earned}`)}</p></div>${photo ? '' : `<p>${text}</p>`}`,
+    `<h2>Level ${number} complete</h2><div>${starsHtml(run!.stars)}<p class="earned">${goldHtml(`+${earned}`)}</p></div><p>${text}</p>${kept}`,
     next ? after.label : last ? 'Back to the map' : 'Next level',
     next ? after.then : onward,
     // The only way on from the end of a chapter is to meet the next girl.
     next && after,
-    !!next,
+    !!next && !ending,
   );
 }
 
@@ -533,7 +658,7 @@ $('path').addEventListener('click', (e) => {
   if (!button) return;
   const number = Number(button.dataset.level);
   if (save.run?.level === number) resume();
-  else offer(number);
+  else void offerNext(number);
 });
 
 function resume() {

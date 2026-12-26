@@ -16,7 +16,7 @@ export const sceneFor = (level: number): Scene | undefined => SCENES[chapterOf(l
 /** The girl whose story opens by beating this level: the next one, after the last level of a chapter. */
 export const unlockedBy = (level: number): Girl | undefined => (level % CHAPTER === 0 ? girlFor(level + 1) : undefined);
 
-/** Finished art: `pictures/7.webp` takes the place of the drawing after level 7. */
+/** Finished art: `pictures/7.webp` takes the place of the drawing for level 7. */
 const FINAL = import.meta.glob<string>('./pictures/*.{webp,jpg,png,svg}', { eager: true, query: '?url', import: 'default' });
 
 /** The animation that ends a girl's story, named by chapter: `endings/1.webp` plays after level 15. */
@@ -36,7 +36,7 @@ function drawn(key: string, body: () => string): string {
   return url;
 }
 
-/** The address of the picture after a level, or null if there is none yet. */
+/** The address of the picture for a level, or null if there is none yet. */
 export function pictureFor(level: number): string | null {
   const final = ['webp', 'jpg', 'png', 'svg'].map((type) => FINAL[`./pictures/${level}.${type}`]).find(Boolean);
   if (final) return final;

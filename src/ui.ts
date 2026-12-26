@@ -1,6 +1,6 @@
 import { LOVE_FULL, type Goal, type Level } from './core/level';
 import { CHAPTERS } from './core/levels';
-import { BOOSTS, CHAPTER, POWERUPS, SHOP, boostCost, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
+import { BOOSTS, CHAPTER, POWERUPS, SHOP, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
 import { girlFor } from './story/story';
@@ -129,15 +129,26 @@ export const helpHtml = () =>
   `<h2>Help</h2><p>Swap neighbours to match three. Bigger matches make special pieces. Tap one to set it off.</p>
     <ul class="help">${HELP.map((s) => `<li><i>${s.icon}</i><p><b>${s.name}</b>${s.about}</p></li>`).join('')}</ul>`;
 
-/** The boosts on offer before a level. One the player can't pay for on top of the others is turned off. */
+/** The boosts to start a level with, each with how many the player has. A plus means there are none, and a tap offers to buy one. */
 export function boostsHtml(wallet: Wallet, picked: Boost[]): string {
   const buttons = BOOSTS.map((id) => {
-    const on = picked.includes(id);
-    const tooMuch = !on && boostCost(wallet, [...picked, id]) > wallet.gold;
-    return `<button type="button" data-boost="${id}" aria-pressed="${on}" ${tooMuch ? 'disabled' : ''}><i>${itemSvg(id)}</i>${SHOP[id].name}${costHtml(wallet, id)}</button>`;
+    const own = wallet.items[id];
+    return `<button type="button" data-boost="${id}" ${own ? `aria-pressed="${picked.includes(id)}"` : 'aria-haspopup="dialog"'} aria-label="${SHOP[id].name}, ${own ? `you have ${own}` : 'buy one'}" title="${SHOP[id].name}"><i>${itemSvg(id)}</i><span class="${own ? 'count' : 'count none'}">${own || '+'}</span></button>`;
   });
-  return `<h3>Start with a boost? You have ${goldHtml(wallet.gold)}</h3><div class="boosts">${buttons.join('')}</div>`;
+  return `<h3>Start with a boost?</h3><div class="starters">${buttons.join('')}</div>`;
 }
+
+/** What an item does and costs, for a player who has none. `poor` says how to get the gold that is missing. */
+export function buyHtml(wallet: Wallet, id: ItemId, poor = 'Beat levels to earn more.'): string {
+  const { name, about, price } = SHOP[id];
+  const gold = wallet.gold < price ? `<p>It costs ${goldHtml(price)} and you have ${goldHtml(wallet.gold)}. ${poor}</p>` : `<p>You have ${goldHtml(wallet.gold)}</p>`;
+  return `<i class="big">${itemSvg(id)}</i><h2>${name}</h2><p>${about}</p>${gold}`;
+}
+
+/** Picks how many to buy, up to all that the gold is enough for. */
+export const howManyHtml = (count: number, most: number) =>
+  `<div class="many" role="group" aria-label="How many"><button type="button" data-count="${count - 1}" aria-label="One less" ${count > 1 ? '' : 'disabled'}>−</button><b role="status">${count}</b>
+    <button type="button" data-count="${count + 1}" aria-label="One more" ${count < most ? '' : 'disabled'}>+</button><button type="button" data-count="${most}" aria-label="As many as possible" ${count < most ? '' : 'disabled'}>Max</button></div>`;
 
 /** Ways to carry on after running out of moves. */
 export function rescueHtml(wallet: Wallet): string {

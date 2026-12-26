@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTER } from '../src/core/shop';
-import { albumHtml, endingHtml, girlsHtml, photoHtml, swipeHtml } from '../src/story/album';
+import { albumHtml, endingHtml, girlsHtml, sceneHtml, swipeHtml } from '../src/story/album';
 import { GIRLS } from '../src/story/girls';
 import { SCENES } from '../src/story/scenes';
 import { girlFor, pictureFor, sceneFor, unlockedBy } from '../src/story/story';
@@ -24,12 +24,11 @@ describe('the story', () => {
     expect(pictures).not.toContain(null);
     expect(new Set(pictures).size).toBe(30);
   });
-  it('shows the words alone while a scene has no picture, and nothing past the end', () => {
+  it('shows the words alone while a scene has no picture', () => {
     expect(pictureFor(31)).toBeNull();
-    expect(photoHtml(31)).toContain(sceneFor(31)!.text);
-    expect(photoHtml(31)).not.toContain('<img');
+    expect(sceneHtml(31, '').split(sceneFor(31)!.text)).toHaveLength(2);
+    expect(sceneHtml(31, '')).not.toContain('<img');
     expect(albumHtml(3, 31) + girlsHtml(31)).not.toContain('null');
-    expect(photoHtml(301)).toBe('');
   });
   it("ends Mia's story with an animation after level 15, and no other level", () => {
     expect(endingHtml(15)).toContain('You and Mia');
