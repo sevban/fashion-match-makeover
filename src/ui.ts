@@ -75,6 +75,17 @@ export function shopHtml(wallet: Wallet): string {
     <h3>Boosts, to start a level with</h3><ul class="shop">${BOOSTS.map(row).join('')}</ul>`;
 }
 
+const SPECIALS = [
+  { icon: pieceSvg(0, 'wings', 120), name: 'Wings', about: 'Match a 2x2 square. Clears a plus, then flies to one more.' },
+  { icon: pieceSvg(1, 'row', 120), name: 'Arrow', about: 'Match 4 in a line. Clears a row or column.' },
+  { icon: pieceSvg(4, 'firework', 120), name: 'Firework', about: 'Match an L or T. Explodes twice.' },
+  { icon: pieceSvg(-1, 'ball', 120), name: 'Disco ball', about: 'Match 5 in a line. Clears one item everywhere.' },
+];
+
+export const helpHtml = () =>
+  `<h2>Help</h2><p>Swap neighbours to match three. Bigger matches make special pieces. Tap one to set it off.</p>
+    <ul class="help">${SPECIALS.map((s) => `<li><i>${s.icon}</i><p><b>${s.name}</b>${s.about}</p></li>`).join('')}</ul>`;
+
 /** The boosts on offer before a level. One the player can't pay for on top of the others is turned off. */
 export function boostsHtml(wallet: Wallet, picked: Boost[]): string {
   const buttons = BOOSTS.map((id) => {
