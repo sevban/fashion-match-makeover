@@ -1,6 +1,5 @@
 /**
- * The three pictures of the big kiss, in flat reds with glossy patches: puckered lips, relaxed lips and the mark
- * they leave. Each is drawn on a 300x220 sheet with the mouth in the middle.
+ * The two pictures of the big kiss, in flat reds with glossy patches: puckered lips and relaxed lips. Each is drawn on a 300x220 sheet with the mouth in the middle.
  */
 const EDGE = '#7a0410';
 const DEEP = '#a80712';
@@ -41,19 +40,3 @@ export const RELAXED = sheet(`
   <path fill="#dcd6de" d="M91 103c18-8 38-11 59-11s41 3 59 11c-18-4-38-5-59-5s-41 1-59 5z"/>
   <path fill="none" stroke="#dcd6de" stroke-width="1.6" stroke-linecap="round" d="M150 101v15M125 102l-1 12M175 102l1 12M105 104l-1 6M195 104l1 6"/>
   <path fill="${MOUTH}" d="M33 94c-6-6-14 1-9 7 18 9 40 13 62 8 3-2 2-6-1-7-20 3-38 1-52-8zM267 94c6-6 14 1 9 7-18 9-40 13-62 8-3-2-2-6 1-7 20 3 38 1 52-8z"/>`);
-
-/** Lines fanning out from the mouth, where the lipstick didn't touch. */
-const creases = Array.from({ length: 21 }, (_, i) => {
-  const x = 50 + i * 10;
-  const lean = (x - 150) * 0.2;
-  // Uneven lengths and widths, so it looks pressed rather than printed.
-  const [long, width] = [[20, 2.2], [34, 3], [25, 1.8], [38, 2.6], [22, 3.2]][i % 5];
-  return `<path stroke-width="${width}" d="M${x} 99q${lean * 0.2} ${-long * 0.5} ${lean * 0.6} ${-long}M${x} 113q${lean * 0.2} ${long * 0.6} ${lean * 0.8} ${long * 1.25}"/>`;
-}).join('');
-const PRINT = `<path d="M30 102c32-12 58-60 90-64 16-2 23 11 30 12 7-1 14-14 30-12 32 4 58 52 90 64-36 3-70-6-94-5-11 0-18 4-26 5-8-1-15-5-26-5-24-1-58 8-94 5z"/>
-  <path d="M40 111c34 2 62-6 86-5 10 0 17 5 24 6 7-1 14-6 24-6 24-1 52 7 86 5-18 44-62 76-110 76S58 155 40 111z"/>`;
-
-export const LIPSTICK = sheet(`
-  <mask id="creases" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="220"><rect width="300" height="220" fill="#fff"/><g stroke="#000" stroke-linecap="round" fill="none">${creases}</g></mask>
-  <g fill="#ffe9ea" stroke="#ffe9ea" stroke-width="9" stroke-linejoin="round">${PRINT}</g>
-  <g mask="url(#creases)"><g fill="${DEEP}">${PRINT}</g><g fill="${RED}" transform="translate(150 108) scale(.9 .84) translate(-150 -108)">${PRINT}</g></g>`);

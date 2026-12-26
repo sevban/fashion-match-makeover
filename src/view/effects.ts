@@ -10,13 +10,12 @@ const GOLD = 0xffd34d;
 const ORANGE = 0xff9a2e;
 const PINK = 0xff5fae;
 /**
- * The big kiss, in three pictures: puckered lips grow until the smack, relax, then pull away and leave a lipstick mark.
- * The message shows once the mark has faded.
+ * The big kiss, in two pictures: puckered lips grow until the smack, then relaxed lips take over and fade away.
+ * The message shows after that.
  */
 export const KISS_SMACK_MS = 750;
-const KISS_LEAVE_MS = 1350;
-const KISS_FADE_MS = 1750;
-export const KISS_MS = 2150;
+const KISS_FADE_MS = 1350;
+export const KISS_MS = 1750;
 const MIDDLE_X = (COLS * CELL) / 2;
 const MIDDLE_Y = (ROWS * CELL) / 2;
 const MAX_STARS = 360;
@@ -271,12 +270,12 @@ export class Effects {
     });
   }
 
-  /** For big combos: lips fill the board, kiss it and leave their mark. The message comes after. */
+  /** For big combos: lips fill the board, kiss it and fade away. The message comes after. */
   bigKiss(word: string, onShow = () => {}): Promise<void> {
     void this.inTurn(async () => {
       onShow();
-      const [puckered, relaxed, mark] = bigKissTextures().map((texture) => new Sprite({ texture, anchor: 0.5, alpha: 0 }));
-      const kiss = new Container({ children: [mark, relaxed, puckered], rotation: -0.05 });
+      const [puckered, relaxed] = bigKissTextures().map((texture) => new Sprite({ texture, anchor: 0.5, alpha: 0 }));
+      const kiss = new Container({ children: [relaxed, puckered], rotation: -0.05 });
       kiss.position.set(MIDDLE_X, MIDDLE_Y);
       this.layer.addChild(kiss);
       const full = (COLS * CELL * 1.05) / LIPS_PX;
@@ -288,16 +287,13 @@ export class Effects {
         const during = (from: number, length: number) => Math.min(1, Math.max(0, (ms - from) / length));
         const grow = during(0, KISS_SMACK_MS);
         const relax = during(KISS_SMACK_MS, 220);
-        const leave = during(KISS_LEAVE_MS, 200);
         const fade = during(KISS_FADE_MS, KISS_MS - KISS_FADE_MS);
         // A last squeeze just before the smack.
         const squeeze = 0.08 * Math.sin(Math.PI * Math.max(0, (grow - 0.8) / 0.2));
         puckered.scale.set(full * (calm ? 1 : 0.08 + 0.92 * easeInOut(grow) - squeeze));
         puckered.alpha = during(0, 120) * (1 - during(KISS_SMACK_MS + 50, 50));
-        relaxed.scale.set(full * (calm ? 1 : 0.85 + 0.15 * backOut(relax) + 0.2 * leave));
-        relaxed.alpha = during(KISS_SMACK_MS, 50) * (1 - leave);
-        mark.scale.set(full * (calm ? 1 : 1 + 0.1 * fade));
-        mark.alpha = during(KISS_LEAVE_MS, 60) * (1 - fade);
+        relaxed.scale.set(full * (calm ? 1 : 0.85 + 0.15 * backOut(relax) + 0.12 * fade));
+        relaxed.alpha = during(KISS_SMACK_MS, 50) * (1 - fade);
         if (relax > 0 && !smacked) {
           smacked = true;
           this.sparkle(MIDDLE_X, MIDDLE_Y, 0xff5b8d, 36, 2.2);
