@@ -6,6 +6,8 @@ import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
+import { unlockedBy } from './story/story';
+import { albumHtml, meetHtml, photoHtml } from './story/album';
 import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
@@ -147,6 +149,15 @@ function openShop() {
   ask(shopHtml(wallet), 'Done', showGold, { label: 'Done', then: showGold });
 }
 
+/** Every picture so far. Tapping one shows it large, and closing that goes back to the album. */
+function openPhotos() {
+  ask(albumHtml(save.stars.length), 'Done', () => {}, { label: 'Done', then: () => {} });
+  $('album').onclick = (e) => {
+    const level = clicked(e, 'photo');
+    if (level) ask(photoHtml(Number(level)), 'Back to photos', openPhotos, { label: 'Back to photos', then: openPhotos });
+  };
+}
+
 const CLOSE = { label: 'Close', then: () => {} };
 
 /** Opened by the gear. It waits for the board, because a level that just ended has its own dialog. */
@@ -250,8 +261,18 @@ async function settled() {
   void view.praise('Perfect match!');
   const last = number === LEVELS.length;
   const text = last ? 'That was the last level for now. More are on the way.' : run!.unlimited ? 'Beaten with unlimited moves.' : `${run!.movesLeft} ${run!.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
+  const photo = photoHtml(number);
+  const onward = () => (last ? showMap() : offer(number + 1));
+  const next = unlockedBy(number);
+  const meet = () => ask(meetHtml(next!, number + 1, last), last ? 'Back to the map' : `Meet ${next!.name}`, onward);
   window.setTimeout(
-    () => ask(`<h2>Level ${number} complete</h2>${starsHtml(run!.stars)}<p class="earned">${goldHtml(`+${earned}`)}</p><p>${text}</p>`, last ? 'Back to the map' : 'Next level', () => (last ? showMap() : offer(number + 1))),
+    () => ask(
+      `<h2>Level ${number} complete</h2>${photo}<div class="${photo ? 'won' : ''}">${starsHtml(run!.stars)}<p class="earned">${goldHtml(`+${earned}`)}</p></div>${photo ? '' : `<p>${text}</p>`}`,
+      next ? 'Who’s next?' : last ? 'Back to the map' : 'Next level',
+      next ? meet : onward,
+      // The only way on from the end of a chapter is to meet the next girl.
+      next && { label: 'Who’s next?', then: meet },
+    ),
     900,
   );
 }
@@ -288,6 +309,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && aiming && !dialog.open) takeAim(null);
 });
 $('shop').addEventListener('click', openShop);
+$('photos').addEventListener('click', openPhotos);
 $('gear').addEventListener('click', () => void openSettings());
 $('dialog-body').addEventListener('click', (e) => {
   if ((e.target as HTMLElement).closest('#sound')) return toggleSound();
