@@ -70,6 +70,11 @@ export class Effects {
         bar(half * 0.45, 0xffffff, 1);
       });
     } else if (b.type === 'wings') {
+      this.flash(b.delay, 300, (g, t) => {
+        // The plus shape that clears before take-off.
+        const [half, thick] = [CELL * 1.5 * easeOut(t), CELL * 0.3 * (1 - t)];
+        g.rect(x - half, y - thick, half * 2, thick * 2).rect(x - thick, y - half, thick * 2, half * 2).fill({ color: 0xffffff, alpha: 0.9 });
+      });
       this.fly(b.cell, b.targets[0], b.delay);
     } else if (b.type === 'ball') {
       for (const [i, target] of b.targets.entries()) {

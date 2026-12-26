@@ -1,16 +1,16 @@
-import { canPlay, findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
+import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
 import {
-  COLS, KINDS, ROWS, cellAt, colOf, rowOf,
+  COLS, KINDS, ROWS, adjacent, cellAt, colOf, rowOf,
   type Grid, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
 const SWEEP_MS = 32;
-const BOX_MS = 45;
+const BURST_MS = 45;
 const BALL_WAIT_MS = 180;
 const BALL_EACH_MS = 22;
 export const FLY_MS = 460;
 const POINTS_PER_PIECE = 20;
-const CREATE_BONUS: Record<Special, number> = { none: 0, wings: 40, row: 60, col: 60, box: 100, ball: 200 };
+const CREATE_BONUS: Record<Special, number> = { none: 0, wings: 40, row: 60, col: 60, firework: 100, ball: 200 };
 
 export interface SavedBoard {
   cells: [kind: number, special: Special][];
@@ -35,7 +35,7 @@ export class Board {
     if (saved) {
       this.grid = saved.cells.map(([kind, special]) => this.make(kind, special));
       this.score = saved.score;
-      if (findMatches(this.grid).length || !canPlay(this.grid)) this.rearrange();
+      if (findMatches(this.grid).length || !findMoves(this.grid).length) this.rearrange();
     } else {
       this.fill();
     }
@@ -45,11 +45,8 @@ export class Board {
     return { cells: this.grid.map((p) => [p!.kind, p!.special]), score: this.score };
   }
 
-  /** The best swap, or a special piece to tap (a and b are the same cell) when nothing can be swapped. */
   hint(): Move | null {
-    const swap = findMoves(this.grid).reduce<Move | null>((best, m) => (!best || m.value > best.value ? m : best), null);
-    const special = this.grid.findIndex((p) => p!.special !== 'none');
-    return swap ?? (special < 0 ? null : { a: special, b: special, value: 1 });
+    return findMoves(this.grid).reduce<Move | null>((best, m) => (!best || m.value > best.value ? m : best), null);
   }
 
   swap(a: number, b: number): Turn {
@@ -57,7 +54,7 @@ export class Board {
 
     const combo = isCombo(this.grid, a, b);
     [this.grid[a], this.grid[b]] = [this.grid[b], this.grid[a]];
-    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a])!);
+    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a], [a, b].filter((c) => this.grid[c]!.special !== 'none'))!);
   }
 
   /** Set off a special piece where it is. A disco ball used this way clears the commonest item. */
@@ -72,10 +69,10 @@ export class Board {
   /** Play out every cascade after the first step. */
   private settle(first: Step): Turn {
     const steps = [first];
-    for (let step; (step = this.matchStep(steps.length + 1, [])); ) steps.push(step);
+    for (let step; (step = this.echoStep(steps.length + 1) ?? this.matchStep(steps.length + 1)); ) steps.push(step);
     this.score += steps.reduce((sum, s) => sum + s.points, 0);
 
-    return { valid: true, steps, shuffle: canPlay(this.grid) ? null : this.rearrange() };
+    return { valid: true, steps, shuffle: findMoves(this.grid).length ? null : this.rearrange() };
   }
 
   private make(kind = this.kinds[Math.floor(this.rng() * this.kinds.length)], special: Special = 'none'): Piece {
@@ -116,19 +113,34 @@ export class Board {
 
   private emptyStep(chain: number): Step {
     this.taken.clear();
-    return { chain, points: 0, transforms: [], clears: [], blasts: [], created: [], falls: [], spawns: [] };
+    return { chain, points: 0, transforms: [], clears: [], blasts: [], primed: [], created: [], falls: [], spawns: [] };
   }
 
-  private matchStep(chain: number, swapped: number[]): Step | null {
+  /** The second explosion of any firework that went off in the step before. */
+  private echoStep(chain: number): Step | null {
+    const cells = this.grid.flatMap((p, c) => (p!.primed ? [c] : []));
+    if (!cells.length) return null;
+    const step = this.emptyStep(chain);
+    const seeds: Hit[] = cells.map((cell) => ({ cell, delay: 0 }));
+    for (const cell of cells) this.fire(step, seeds, 'firework', cell, 0, this.grid[cell]!.primed!);
+    this.blow(step, seeds, new Set(cells.map((c) => this.grid[c]!.id)));
+    return this.finish(step);
+  }
+
+  /** `setOff` are special pieces the player swapped. They go off only when the swap makes no match. */
+  private matchStep(chain: number, swapped: number[] = [], setOff: number[] = []): Step | null {
     const matches = findMatches(this.grid);
-    if (!matches.length) return null;
+    if (!matches.length && !setOff.length) return null;
     const step = this.emptyStep(chain);
     const into = new Map<number, number>();
-    const seeds: Hit[] = [];
+    const seeds: Hit[] = (matches.length ? [] : setOff).map((cell) => ({ cell, delay: 0 }));
     for (const m of matches) {
       for (const cell of m.cells) seeds.push({ cell, delay: 0 });
       if (m.earns === 'none') continue;
-      const cell = swapped.find((c) => m.cells.includes(c)) ?? m.center;
+      // A firework stays where it is for its second explosion, so the new piece needs another cell.
+      const open = m.cells.filter((c) => this.grid[c]!.special !== 'firework');
+      const cell = [...swapped, m.center, ...open].find((c) => open.includes(c));
+      if (cell === undefined) continue;
       step.created.push({ cell, piece: this.make(m.earns === 'ball' ? -1 : m.kind, m.earns) });
       for (const c of m.cells) into.set(c, cell);
     }
@@ -164,16 +176,23 @@ export class Board {
       seeds.splice(0, 2, { cell: ballCell, delay: 0 });
       this.fire(step, seeds, 'ball', ballCell, 0, 0, other.kind);
     } else if (pair.every((s) => s === 'wings')) {
-      for (let i = 0; i < 3; i++) this.fly(step, seeds, b, i * 90);
+      this.fire(step, seeds, 'wings', b, 0, 0);
+      for (let i = 1; i < 3; i++) this.fly(step, seeds, b, i * 90);
     } else if (pair.includes('wings')) {
       // The wings carry the other piece's power to where they land.
       const carried = p.special === 'wings' ? q.special : p.special;
-      const landing = this.fly(step, seeds, b, 0);
-      if (landing !== null) this.fire(step, seeds, carried, landing, FLY_MS, carried === 'box' ? 1 : 0);
-    } else if (pair.every((s) => s === 'box')) {
-      this.fire(step, seeds, 'box', b, 0, 2);
+      this.fire(step, seeds, 'wings', b, 0, 0);
+      const landing = step.blasts[0].targets[0];
+      if (landing !== undefined) {
+        this.fire(step, seeds, carried, landing, FLY_MS, carried === 'firework' ? 1 : 0);
+        // A delivered firework replaces the item it lands on, ready for its second explosion.
+        if (carried === 'firework') step.created.push({ cell: landing, piece: { ...this.make(this.grid[landing]!.kind, 'firework'), primed: 1 } });
+      }
+    } else if (pair.every((s) => s === 'firework')) {
+      this.fire(step, seeds, 'firework', b, 0, 2);
+      this.prime(step, p, 0, 2);
     } else {
-      const reach = pair.includes('box') ? 1 : 0;
+      const reach = pair.includes('firework') ? 1 : 0;
       this.fire(step, seeds, 'row', b, 0, reach);
       this.fire(step, seeds, 'col', b, 0, reach);
     }
@@ -185,18 +204,32 @@ export class Board {
   private blow(step: Step, queue: Hit[], used: Set<number>) {
     for (const hit of queue) this.taken.add(hit.cell);
     const done = new Set<number>();
+    const spared = new Set<number>();
     while (queue.length) {
       const next = queue.reduce((best, h, i) => (h.delay < queue[best].delay ? i : best), 0);
       const { cell, delay } = queue.splice(next, 1)[0];
       const piece = this.grid[cell];
-      if (!piece || done.has(cell)) continue;
-      done.add(cell);
+      if (!piece || done.has(cell) || spared.has(cell)) continue;
       this.taken.add(cell);
+      if (piece.special === 'firework' && !used.has(piece.id)) {
+        this.fire(step, queue, 'firework', cell, delay, 1);
+        this.prime(step, piece, delay, 1);
+      }
+      if (step.primed.some((s) => s.id === piece.id)) {
+        spared.add(cell);
+        continue;
+      }
+      done.add(cell);
       step.clears.push({ id: piece.id, kind: piece.kind, cell, delay });
       if (piece.special === 'none' || used.has(piece.id)) continue;
-      this.fire(step, queue, piece.special, cell, delay, piece.special === 'box' ? 1 : 0);
+      this.fire(step, queue, piece.special, cell, delay, 0);
     }
     for (const cell of done) this.grid[cell] = null;
+  }
+
+  private prime(step: Step, piece: Piece, delay: number, reach: number) {
+    piece.primed = reach;
+    step.primed.push({ id: piece.id, delay });
   }
 
   /** Send wings to a plain item elsewhere on the board, and say where they will land. */
@@ -216,6 +249,12 @@ export class Board {
   private fire(step: Step, queue: Hit[], type: Special | 'all', cell: number, delay: number, reach: number, kind = -1) {
     if (type === 'none') return;
     if (type === 'wings') {
+      // The plus shape goes first, so the flight never aims at something already on its way out.
+      const beside = this.grid.map((_, c) => c).filter((c) => this.grid[c] && adjacent(c, cell));
+      for (const c of beside) {
+        this.taken.add(c);
+        queue.push({ cell: c, delay: delay + BURST_MS });
+      }
       this.fly(step, queue, cell, delay);
       return;
     }
@@ -227,10 +266,10 @@ export class Board {
       for (const c of every) if (Math.abs(rowOf(c) - row) <= reach) hits.push({ cell: c, delay: delay + Math.abs(colOf(c) - col) * SWEEP_MS });
     } else if (type === 'col') {
       for (const c of every) if (Math.abs(colOf(c) - col) <= reach) hits.push({ cell: c, delay: delay + Math.abs(rowOf(c) - row) * SWEEP_MS });
-    } else if (type === 'box' || type === 'all') {
+    } else if (type === 'firework' || type === 'all') {
       for (const c of every) {
         const far = Math.max(Math.abs(rowOf(c) - row), Math.abs(colOf(c) - col));
-        if (type === 'all' || far <= reach) hits.push({ cell: c, delay: delay + far * BOX_MS });
+        if (type === 'all' || far <= reach) hits.push({ cell: c, delay: delay + far * BURST_MS });
       }
     } else {
       const target = kind >= 0 ? kind : this.commonestKind();

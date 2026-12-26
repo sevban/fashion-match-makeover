@@ -9,9 +9,9 @@ const ITEM_NAMES: Record<KindName, string> = {
   rose: 'roses', coffee: 'coffees', letter: 'love letters', chocolates: 'chocolates', teddy: 'teddy bears', ticket: 'tickets',
 };
 const ONE: Record<string, string> = {
-  'love letters': 'love letter', chocolates: 'box of chocolates', 'gift boxes': 'gift box', wings: 'pair of wings',
+  'love letters': 'love letter', chocolates: 'box of chocolates', wings: 'pair of wings',
 };
-const PIECE_NAMES = { wings: 'wings', arrow: 'arrows', box: 'gift boxes', ball: 'disco balls' };
+const PIECE_NAMES = { wings: 'wings', arrow: 'arrows', firework: 'fireworks', ball: 'disco balls' };
 
 export function goalText(g: Goal, count: number): string {
   const name = g.type === 'collect' ? ITEM_NAMES[KINDS[g.kind]] : PIECE_NAMES[g.piece];

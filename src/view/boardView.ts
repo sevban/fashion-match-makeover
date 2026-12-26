@@ -16,6 +16,8 @@ interface Node {
   piece: Piece;
   /** Multiplies the resting size. */
   scale: number;
+  /** A firework about to explode again. It trembles until then. */
+  primed: boolean;
 }
 
 interface Callbacks {
@@ -279,8 +281,16 @@ export class BoardView {
     for (const blast of step.blasts) this.effects.blast(blast);
     if (step.blasts.some((b) => b.reach > 0 || b.type === 'all')) this.shake(step.blasts.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8);
 
-    await Promise.all(
-      step.clears.map((c) => {
+    const swell = step.primed.map(({ id, delay }) => {
+      const node = this.nodes.get(id)!;
+      return this.tweens.to(260, (t) => {
+        node.primed = true;
+        node.scale = 1 + 0.35 * Math.sin(t * Math.PI);
+      }, { wait: delay });
+    });
+    await Promise.all([
+      ...swell,
+      ...step.clears.map((c) => {
         const node = this.nodes.get(c.id)!;
         this.nodes.delete(c.id);
         const { sprite } = node;
@@ -301,10 +311,10 @@ export class BoardView {
           }, { wait: c.delay, ease: (t) => t })
           .then(() => sprite.destroy());
       }),
-    );
+    ]);
 
     const middle = step.clears.find((c) => c.cell === swapCell) ?? step.clears[Math.floor(step.clears.length / 2)];
-    this.effects.points(middle.cell, step.points);
+    if (middle) this.effects.points(middle.cell, step.points);
     this.on.onStep(step);
 
     if (step.created.length) {
@@ -356,7 +366,7 @@ export class BoardView {
   private add(piece: Piece, cell: number): Node {
     const sprite = new Sprite({ anchor: 0.5 });
     sprite.position.set(centerX(cell), centerY(cell));
-    const node: Node = { sprite, piece, scale: 1 };
+    const node: Node = { sprite, piece, scale: 1, primed: !!piece.primed };
     this.dress(node, piece);
     this.pieces.addChild(sprite);
     this.nodes.set(piece.id, node);
@@ -393,7 +403,10 @@ export class BoardView {
     for (const [id, node] of this.nodes) {
       let size = node.scale;
       let turn = 0;
-      if (id === picked) size *= 1.1 + 0.03 * beat;
+      if (node.primed && !this.motion.matches) {
+        turn = 0.12 * Math.sin(this.clock / 28);
+        size *= 1.08;
+      } else if (id === picked) size *= 1.1 + 0.03 * beat;
       else if (hinted.includes(id)) turn = this.motion.matches ? 0.12 : 0.13 * beat;
       else if (node.piece.special !== 'none' && !this.motion.matches) size *= 1 + 0.025 * Math.sin(this.clock / 260 + id);
       node.sprite.scale.set(base * size);

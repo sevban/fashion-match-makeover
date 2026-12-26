@@ -8,7 +8,7 @@ import { $, goalText, goalsHtml, mapHtml, starsHtml } from './ui';
 import { loadTextures, pieceSvg } from './view/art';
 import { BoardView } from './view/boardView';
 
-const TIP = 'Swap to match three. Tap a special piece to use it.';
+const TIP = 'Swap to match three. Tap special pieces.';
 const save = load();
 const dialog = $<HTMLDialogElement>('dialog');
 let run: Run | null = null;
@@ -152,7 +152,7 @@ $('hint').addEventListener('click', () => view.showHint());
 
 for (const el of document.querySelectorAll<HTMLElement>('[data-piece]')) {
   const [kind, special] = el.dataset.piece!.split(' ');
-  el.innerHTML = pieceSvg(Number(kind), special as 'row' | 'box' | 'ball' | 'wings', 120);
+  el.innerHTML = pieceSvg(Number(kind), special as 'row' | 'firework' | 'ball' | 'wings', 120);
 }
 
 async function boot() {

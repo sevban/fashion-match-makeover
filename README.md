@@ -26,13 +26,13 @@ npm run difficulty  # how often a casual player beats each level
 
 | Match | Earns | Clears |
 | --- | --- | --- |
-| 2x2 square | Wings | One item elsewhere, by flying to it |
+| 2x2 square | Wings | The four items beside it, then one elsewhere by flying to it |
 | 4 in a line | Arrow | A whole row or column |
-| L or T | Gift box | The 3x3 around it |
+| L or T | Firework | The 3x3 around it, then again after everything falls |
 | 5 in a line | Disco ball | Every item of the kind it is swapped with, or the commonest when tapped |
 
-Tap a special piece to set it off where it is, or swap two together for a bigger blast. Wings swapped with
-an arrow or a gift box carry its power to where they land.
+Tap a special piece to set it off, swap it with a neighbour that makes no match, or swap two together for a bigger blast. Wings swapped with
+an arrow or a firework carry its power to where they land.
 
 ## Branches
 

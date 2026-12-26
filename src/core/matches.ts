@@ -55,7 +55,7 @@ export function findMatches(grid: Grid): Match[] {
     const cross = across.flatMap((h) => h.cells).find((c) => down.some((v) => v.cells.includes(c)));
     let earns: Special = 'none';
     if (longest.cells.length >= 5) earns = 'ball';
-    else if (cross !== undefined) earns = 'box';
+    else if (cross !== undefined) earns = 'firework';
     // Four across earns an arrow that runs down the column, and the other way round.
     else if (longest !== square && longest.cells.length === 4) earns = longest.shape === 'across' ? 'col' : 'row';
     else if (square) earns = 'wings';
@@ -100,12 +100,14 @@ function matchesAt(grid: Grid, cell: number): boolean {
 export function swapValue(grid: Grid, a: number, b: number): number {
   if (!adjacent(a, b) || !grid[a] || !grid[b]) return 0;
   if (isCombo(grid, a, b)) return 20;
-  if (grid[a].kind === grid[b].kind) return 0;
+  // A special piece goes off when it is swapped and nothing matches.
+  const special = grid[a].special !== 'none' || grid[b].special !== 'none' ? 2 : 0;
+  if (grid[a].kind === grid[b].kind) return special;
   const next = grid.slice();
   [next[a], next[b]] = [next[b], next[a]];
-  if (!matchesAt(next, a) && !matchesAt(next, b)) return 0;
-  const bonus = { none: 0, wings: 2, row: 3, col: 3, box: 5, ball: 10 };
-  return findMatches(next).reduce((sum, m) => sum + m.cells.length + bonus[m.earns], 0);
+  if (!matchesAt(next, a) && !matchesAt(next, b)) return special;
+  const bonus = { none: 0, wings: 2, row: 3, col: 3, firework: 5, ball: 10 };
+  return findMatches(next).reduce((sum, m) => sum + m.cells.length + bonus[m.earns], special);
 }
 
 export function findMoves(grid: Grid): Move[] {
@@ -121,8 +123,5 @@ export function findMoves(grid: Grid): Move[] {
   }
   return moves;
 }
-
-/** False when there is no swap to make and no special piece to tap. */
-export const canPlay = (grid: Grid) => grid.some((p) => p && p.special !== 'none') || findMoves(grid).length > 0;
 
 export { isCombo };

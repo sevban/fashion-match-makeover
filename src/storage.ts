@@ -15,7 +15,7 @@ const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) 
 
 function validRun(run: SavedRun | null | undefined, unlocked: number): run is SavedRun {
   const level = run && LEVELS[run.level - 1];
-  if (!level || run.level > unlocked || !count(run.movesLeft) || run.movesLeft < 1 || run.movesLeft > level.moves) return false;
+  if (!level || run.level > unlocked || !count(run.movesLeft) || run.movesLeft < 1) return false;
   if (!Array.isArray(run.done) || run.done.length !== level.goals.length || !run.done.every(count)) return false;
   const cells = run.board?.cells;
   return (
@@ -23,7 +23,7 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
     Array.isArray(cells) &&
     cells.length === COLS * ROWS &&
     cells.every(([kind, special]) =>
-      special === 'ball' ? kind === -1 : ['none', 'row', 'col', 'box', 'wings'].includes(special) && count(kind) && kind < KINDS.length,
+      special === 'ball' ? kind === -1 : ['none', 'row', 'col', 'firework', 'wings'].includes(special) && count(kind) && kind < KINDS.length,
     )
   );
 }
@@ -33,6 +33,8 @@ export function load(): Save {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     const stars = Array.isArray(raw.stars) ? raw.stars.filter((s: unknown) => count(s) && s >= 1 && s <= 3).slice(0, LEVELS.length) : [];
+    // The firework used to be a gift box.
+    for (const cell of raw.run?.board?.cells ?? []) if (cell[1] === 'box') cell[1] = 'firework';
     return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null };
   } catch {
     return { stars: [], run: null };

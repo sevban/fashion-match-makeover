@@ -4,16 +4,19 @@ export const KINDS = ['rose', 'coffee', 'letter', 'chocolates', 'teddy', 'ticket
 export type KindName = (typeof KINDS)[number];
 
 /**
- * row / col: Cupid's arrow, clears its row or column. box: gift box, clears the 3x3 around it.
- * ball: disco ball, clears every item of one kind. wings: flies off and clears one item elsewhere.
+ * row / col: Cupid's arrow, clears its row or column. firework: explodes over the 3x3 around it, twice.
+ * ball: disco ball, clears every item of one kind. wings: clears the four items beside it, then flies off
+ * and clears one more elsewhere.
  */
-export type Special = 'none' | 'row' | 'col' | 'box' | 'ball' | 'wings';
+export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
 
 export interface Piece {
   id: number;
   /** Index into KINDS, or -1 for a disco ball, which matches nothing by itself. */
   kind: number;
   special: Special;
+  /** Set on a firework that has exploded once: how far its second explosion reaches. */
+  primed?: number;
 }
 
 export type Grid = (Piece | null)[];
@@ -30,10 +33,10 @@ export interface Clear {
 }
 
 export interface Blast {
-  type: 'row' | 'col' | 'box' | 'ball' | 'wings' | 'all';
+  type: 'row' | 'col' | 'firework' | 'ball' | 'wings' | 'all';
   cell: number;
   delay: number;
-  /** Extra rows or columns either side, or the box radius. */
+  /** Extra rows or columns either side, or the firework radius. */
   reach: number;
   targets: number[];
 }
@@ -45,6 +48,8 @@ export interface Step {
   transforms: { id: number; piece: Piece }[];
   clears: Clear[];
   blasts: Blast[];
+  /** Fireworks that explode in this step but stay for a second explosion in the next. */
+  primed: { id: number; delay: number }[];
   created: { piece: Piece; cell: number }[];
   falls: { id: number; from: number; to: number }[];
   spawns: { piece: Piece; to: number; drop: number }[];
