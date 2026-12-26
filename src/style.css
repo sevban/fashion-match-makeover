@@ -100,7 +100,7 @@ dialog::backdrop { background: rgb(74 16 48 / .6); }
 /* The main pop-up dims the page with this instead of its backdrop, so the page stays dim from one pop-up to the next. */
 #dialog::backdrop { background: none; }
 body::after { content: ''; position: fixed; inset: 0; z-index: 10; background: rgb(74 16 48 / .6); opacity: 0; pointer-events: none; }
-body:has(#dialog[open]:not(.full))::after { opacity: 1; }
+body:has(#dialog[open]:not(.full, [data-closing=away]))::after { opacity: 1; }
 [data-closing] { pointer-events: none; }
 /* Pressing Escape would otherwise flash the ring that shows where the keyboard is. */
 #viewer[data-closing] #swipe article { outline: none; }
@@ -110,7 +110,7 @@ body:has(#dialog[open]:not(.full))::after { opacity: 1; }
   #viewer[open] > #photo { animation: pop .5s cubic-bezier(.2, 1.5, .4, 1) backwards; }
   #viewer[open]::backdrop { animation: dim .3s ease-out backwards; transition: opacity .18s; }
   #viewer[data-closing]::backdrop { opacity: 0; }
-  body::after { transition: opacity .22s; }
+  body::after { transition: opacity .18s; }
   @keyframes pop { from { opacity: 0; transform: translateY(90px) scale(.7); } 45% { opacity: 1; } }
   @keyframes dim { from { opacity: 0; } }
 }
