@@ -3,7 +3,7 @@ import '@fontsource-variable/outfit/wght.css';
 import './style.css';
 import { Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
-import { EXTRA_MOVES, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
+import { EXTRA_MOVES, CHAPTER, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
 import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
@@ -69,7 +69,7 @@ function showMap() {
   showGold();
   $('path').innerHTML = mapHtml(save.stars);
   // On a small screen the next level can be below the fold.
-  $('path').querySelector('.next')?.scrollIntoView({ block: 'nearest' });
+  $('path').querySelector('.next')?.scrollIntoView({ block: 'center' });
   const beaten = save.stars.length;
   $('progress').textContent =
     beaten === LEVELS.length ? 'Every level beaten. Replay any of them for more stars.' : `${beaten} of ${LEVELS.length} levels beaten`;
@@ -117,10 +117,10 @@ function ask(html: string, action: string, then: () => void, no: { label: string
 function offer(number: number) {
   const picked: Boost[] = [];
   const level = LEVELS[number - 1];
-  const hardest = number === LEVELS.length ? '<p>The hardest level of the chapter.</p>' : '';
+  const hardest = number % CHAPTER === 0 ? '<p>The hardest level of the chapter.</p>' : '';
   ask(
     `<h2>Level ${number}</h2>${hardest}<ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>
-    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${level.layout && level.tip ? `<p>${level.tip}</p>` : ''}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
+    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${(level.layout || level.portals) && level.tip ? `<p>${level.tip}</p>` : ''}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
     'Play',
     () => play(number, picked),
   );

@@ -1,9 +1,9 @@
 import type { Goal, Level } from './core/level';
-import { LEVELS } from './core/levels';
-import { BOOSTS, POWERUPS, SHOP, boostCost, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
+import { CHAPTERS } from './core/levels';
+import { BOOSTS, CHAPTER, POWERUPS, SHOP, boostCost, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
-import { obstacleSvg, pieceSvg } from './view/art';
+import { obstacleSvg, pieceSvg, portalSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -14,14 +14,15 @@ const ONE: Record<string, string> = {
   'love letters': 'love letter', chocolates: 'box of chocolates',
 };
 const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes' };
-export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', clear: 'Clear' };
+export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', clear: 'Clear', send: 'Send' };
 
 export function goalText(g: Goal, count: number): string {
+  if (g.type === 'send') return `${count} ${count === 1 ? 'item' : 'items'} through portals`;
   const name = g.type === 'collect' ? ITEM_NAMES[KINDS[g.kind]] : OBSTACLE_NAMES[g.obstacle];
   return `${count} ${count === 1 ? ONE[name] ?? name.replace(/(?<=x)es$|s$/, '') : name}`;
 }
 const goalIcon = (g: Goal) =>
-  g.type === 'clear' ? obstacleSvg(g.obstacle, 120) : pieceSvg(g.kind, 'none', 120);
+  g.type === 'send' ? portalSvg(120) : g.type === 'clear' ? obstacleSvg(g.obstacle, 120) : pieceSvg(g.kind, 'none', 120);
 
 /** The goals with what is left of each. A finished goal shows a tick. */
 export function goalsHtml(level: Level, done: number[]): string {
@@ -45,11 +46,19 @@ function snake(i: number, columns: number) {
   return { row: row + 1, col: right ? step + 1 : columns - step, turn: step === columns - 1 ? 90 : right ? 0 : 180 };
 }
 
+/** The levels, with a heading and a path for each chapter. */
 export function mapHtml(stars: number[]): string {
-  return LEVELS.map((_, i) => {
-    const [narrow, wide] = [snake(i, 3), snake(i, 5)];
+  return CHAPTERS.map(
+    ({ brings }, c) => `<h2 id="chapter${c + 1}">Chapter ${c + 1}<small>New: ${brings.toLowerCase()}</small></h2><ol aria-labelledby="chapter${c + 1}">${pathHtml(stars, c * CHAPTER)}</ol>`,
+  ).join('');
+}
+
+function pathHtml(stars: number[], first: number): string {
+  return Array.from({ length: CHAPTER }, (_, step) => {
+    const i = first + step;
+    const [narrow, wide] = [snake(step, 3), snake(step, 5)];
     const state = i < stars.length ? 'beaten' : i === stars.length ? 'next' : 'locked';
-    const last = i === LEVELS.length - 1;
+    const last = step === CHAPTER - 1;
     const spot = `--r3:${narrow.row};--c3:${narrow.col};--t3:${narrow.turn}deg;--r5:${wide.row};--c5:${wide.col};--t5:${wide.turn}deg`;
     const label = `Level ${i + 1}${last ? ', the hardest' : ''}, ${state === 'beaten' ? `${stars[i]} of 3 stars` : state === 'next' ? 'play now' : 'locked'}`;
     return `<li class="${state}${last ? ' last' : ''}" style="${spot}"><button type="button" data-level="${i + 1}" aria-label="${label}" ${state === 'locked' ? 'disabled' : ''}>${i + 1}</button>${state === 'beaten' ? starsHtml(stars[i]) : ''}</li>`;
@@ -73,11 +82,12 @@ export function shopHtml(wallet: Wallet): string {
     <h3>Boosts, to start a level with</h3><ul class="shop">${BOOSTS.map(row).join('')}</ul>`;
 }
 
-const SPECIALS = [
+const HELP = [
   { icon: pieceSvg(0, 'wings', 120), name: 'Wings', about: 'Match a 2x2 square. Clears a plus, then flies to one more.' },
   { icon: pieceSvg(1, 'row', 120), name: 'Arrow', about: 'Match 4 in a line. Clears a row or column.' },
   { icon: pieceSvg(4, 'firework', 120), name: 'Firework', about: 'Match an L or T. Explodes twice.' },
   { icon: pieceSvg(-1, 'ball', 120), name: 'Disco ball', about: 'Match 5 in a line. Clears one item everywhere.' },
+  { icon: portalSvg(120), name: 'Portals', about: 'From level 16. Items that fall in come out of the one in the same colour.' },
 ];
 
 const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';
@@ -90,7 +100,7 @@ export const settingsHtml = (muted: boolean) =>
 
 export const helpHtml = () =>
   `<h2>Help</h2><p>Swap neighbours to match three. Bigger matches make special pieces. Tap one to set it off.</p>
-    <ul class="help">${SPECIALS.map((s) => `<li><i>${s.icon}</i><p><b>${s.name}</b>${s.about}</p></li>`).join('')}</ul>`;
+    <ul class="help">${HELP.map((s) => `<li><i>${s.icon}</i><p><b>${s.name}</b>${s.about}</p></li>`).join('')}</ul>`;
 
 /** The boosts on offer before a level. One the player can't pay for on top of the others is turned off. */
 export function boostsHtml(wallet: Wallet, picked: Boost[]): string {

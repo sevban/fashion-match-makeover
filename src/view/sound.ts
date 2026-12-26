@@ -1,7 +1,7 @@
 import { FLY_MS } from '../core/board';
 import type { Blast, Step } from '../core/types';
 
-export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch';
+export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal';
 
 /** A sound to play `at` milliseconds from now. */
 export interface Cue {
@@ -78,6 +78,11 @@ export class Sounds {
     this.play([{ sound: 'combo', at: 0, size: Math.min(level, 3) }]);
   }
 
+  /** Items going through portals. */
+  portal() {
+    this.play([{ sound: 'portal', at: 0, size: 0 }]);
+  }
+
   /** A big kiss. */
   smooch() {
     this.play([{ sound: 'smooch', at: 0, size: 0 }]);
@@ -148,6 +153,13 @@ export class Synth {
     }
     this.tone(t, 'sine', { at: end, length: 0.3, gain: 0.35, from: 196, to: 98 });
     for (let i = 0; i < level * 4; i++) this.bell(t, end + 0.08 + i * 0.05, note(1047, (i * 3) % 8), 0.07, 0.2);
+  }
+
+  /** A soft swirl that dips and comes back up. */
+  private portal(t: number) {
+    this.tone(t, 'sine', { length: 0.16, gain: 0.2, from: 740, to: 330, attack: 0.02 });
+    this.tone(t, 'sine', { at: 0.14, length: 0.22, gain: 0.2, from: 330, to: 990, attack: 0.03 });
+    this.noise(t, 'bandpass', 2.5, { length: 0.34, gain: 0.35, from: 700, to: 2400, attack: 0.1 });
   }
 
   /** Lips press together with a squeak, then part with a smack. */

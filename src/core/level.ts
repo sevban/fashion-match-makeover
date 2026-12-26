@@ -1,9 +1,12 @@
 import { Board, type Layout, type SavedBoard } from './board';
+import type { PortalMap } from './portals';
 import type { Obstacle, Rng, Turn } from './types';
 
 export type Goal =
   | { type: 'collect'; kind: number; count: number }
-  | { type: 'clear'; obstacle: Obstacle; count: number };
+  | { type: 'clear'; obstacle: Obstacle; count: number }
+  /** Make items fall through portals. */
+  | { type: 'send'; count: number };
 
 export interface Level {
   moves: number;
@@ -12,6 +15,7 @@ export interface Level {
   kinds: number[];
   /** Where the obstacles are, if there are any. */
   layout?: Layout;
+  portals?: PortalMap;
   tip?: string;
 }
 
@@ -29,6 +33,7 @@ export type Status = 'playing' | 'won' | 'lost';
 
 /** How far one step gets towards a goal. */
 export function progress(goal: Goal, step: Turn['steps'][number]): number {
+  if (goal.type === 'send') return step.sent;
   if (goal.type === 'clear') return step.breaks.filter((b) => b.type === goal.obstacle && !b.left).length;
   return step.clears.filter((c) => c.kind === goal.kind).length;
 }
@@ -43,7 +48,7 @@ export class Run {
   done: number[];
 
   constructor(readonly number: number, readonly level: Level, rng: Rng = Math.random, saved?: SavedRun) {
-    this.board = new Board(rng, saved?.board, level.kinds, level.layout);
+    this.board = new Board(rng, saved?.board, level.kinds, level.layout, level.portals);
     this.movesLeft = saved?.movesLeft ?? level.moves;
     this.extra = saved?.extra ?? 0;
     this.unlimited = saved?.unlimited ?? false;
@@ -85,6 +90,7 @@ export class Run {
   }
 
   private aim() {
+    this.board.wantsSent = this.level.goals.some((goal, i) => goal.type === 'send' && this.done[i] < goal.count);
     this.board.wanted = this.level.goals.flatMap((goal, i) =>
       goal.type === 'collect' && this.done[i] < goal.count ? [goal.kind] : [],
     );

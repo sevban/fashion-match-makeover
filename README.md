@@ -18,7 +18,7 @@ npm run difficulty  # how often a casual player beats each level, or only some: 
 
 - `src/core/`: the rules, with no drawing. `Board.swap()` settles the whole board and returns the steps it took.
 - `src/view/`: PixiJS. `BoardView` plays those steps back, `effects.ts` draws blasts and sparkles, `shockwave.ts` works out how a blast pushes the pieces around it, `art.ts` holds the placeholder art, and `sound.ts` makes the sound effects in code, so there are no audio files.
-- `src/core/level.ts`: goals, move limits, winning and losing. `src/core/levels.ts` is the list of levels.
+- `src/core/level.ts`: goals, move limits, winning and losing. `src/core/levels.ts` lists the chapters, and `src/core/chapters/` has 15 levels in each.
 - `src/main.ts`, `src/ui.ts`, `src/storage.ts`: the level map, dialogs and saved game.
 - `tools/`: a simulated casual player, used to set the move limits.
 
@@ -48,7 +48,15 @@ From five cascades, 28 items, or any two special pieces swapped together, huge l
 | Stone wall | Fills a square, and items drop past behind it | A match beside it, or a blast. Walls with no cracks take two hits |
 | Gift box | Fills a square like a wall, with an item inside | Three matches beside it or blasts, a layer of paper each. The item stays |
 
-Levels place them with a small map, `layout` in `src/core/levels.ts`. Wings fly to whichever obstacles the level asks for.
+Levels place them with a small map, `layout` in `src/core/chapters/`. Wings fly to whichever obstacles the level asks for.
+
+## Portals
+
+Levels 16 to 30 have up to three pairs of portals. An item that falls into the dark end comes out of the bright end in the
+same colour. A level can ask for a number of items to be sent through, and each trip through a portal counts.
+
+Levels place them with a second map, `portals`, explained in `src/core/portals.ts`. `Board.routes` holds the squares items
+fall through in order, which are the columns when a level has no portals.
 
 ## Gold, power-ups and boosts
 

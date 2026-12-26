@@ -3,9 +3,10 @@ import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import type { Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isFixed, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
-import { TEXTURE_UNITS, colorOf, puddleTexture, textureFor } from './art';
+import { PORTAL_COLORS, TEXTURE_UNITS, colorOf, portalTexture, puddleTexture, textureFor } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { CELL, centerX, centerY } from './grid';
+import { along } from './route';
 import { isOver, shove, wavesOf, type Wave } from './shockwave';
 import { SMACK_MS, Sounds, blastCues, makesSpecial } from './sound';
 import { Tweens, backOut, easeInOut, fall } from './tween';
@@ -14,6 +15,7 @@ const PAD = 14;
 const SPAN = COLS * CELL + PAD * 2;
 /** Pieces are drawn inside the cell with a small gap round them. */
 const PIECE_SCALE = ((CELL * 0.9) / 100) * (TEXTURE_UNITS / 240);
+const PORTAL_SCALE = (CELL / 100) * (TEXTURE_UNITS / 240);
 const PUDDLE_SCALE = ((CELL - 4) / 100) * (TEXTURE_UNITS / 240);
 /** Squares move less than the pieces on them. */
 const TILE_GIVE = 0.4;
@@ -53,6 +55,9 @@ export class BoardView {
   private pieces = new Container();
   /** Above the pieces, which drop past behind them. */
   private fixed = new Container();
+  private glows = new Container();
+  /** Over the pieces, which sink into one end and drop out of the other. */
+  private portals = new Container();
   private cursor = new Graphics();
   private nodes = new Map<number, Node>();
   /** Cleared pieces that are still shrinking away. */
@@ -102,7 +107,7 @@ export class BoardView {
     }
     const mask = new Graphics().roundRect(-PAD / 2, -PAD / 2, COLS * CELL + PAD, ROWS * CELL + PAD, 24).fill(0xffffff);
     this.pieces.mask = mask;
-    this.world.addChild(tray, ...this.tiles, this.puddles, mask, this.cursor, this.pieces, this.fixed, this.effects.layer);
+    this.world.addChild(tray, ...this.tiles, this.puddles, this.glows, mask, this.cursor, this.pieces, this.portals, this.fixed, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -129,6 +134,16 @@ export class BoardView {
       sprite.position.set(centerX(cell), centerY(cell));
       this.puddles.addChild(sprite);
       this.wet.set(cell, sprite);
+    }
+    for (const layer of [this.glows, this.portals]) for (const sprite of layer.removeChildren()) sprite.destroy();
+    for (const [pair, portal] of board.portals.entries()) {
+      for (const [end, cell] of [['in', portal.from], ['out', portal.to]] as const) {
+        for (const [part, layer] of [['glow', this.glows], ['rim', this.portals]] as const) {
+          const sprite = new Sprite({ texture: portalTexture(pair, end, part), anchor: 0.5, scale: PORTAL_SCALE });
+          sprite.position.set(centerX(cell), centerY(cell));
+          layer.addChild(sprite);
+        }
+      }
     }
     await Promise.all(
       board.grid.map((piece, cell) => {
@@ -460,13 +475,26 @@ export class BoardView {
       );
     }
 
-    const drop = (node: Node, fromY: number, toY: number) => {
-      const cells = (toY - fromY) / CELL;
-      return this.tweens.to(150 + 95 * Math.sqrt(cells) + cells * 14, (t) => (node.sprite.y = fromY + (toY - fromY) * t), { ease: fall });
+    const drop = (node: Node, to: number, cells: number) => {
+      const route = this.board.routes.find((r) => r.includes(to))!;
+      const start = route.indexOf(to) - cells;
+      return this.tweens.to(150 + 95 * Math.sqrt(cells) + cells * 14, (t) => {
+        const { x, y, scale } = along(route, start + cells * t);
+        node.sprite.position.set(x, y);
+        node.scale = scale;
+      }, { ease: fall });
     };
+    const fallen = (from: number, to: number) => {
+      const route = this.board.routes.find((r) => r.includes(to))!;
+      return route.indexOf(to) - route.indexOf(from);
+    };
+    if (step.sent) {
+      this.sounds.portal();
+      for (const [pair, { to }] of this.board.portals.entries()) this.effects.burst(to, PORTAL_COLORS[pair], 5);
+    }
     await Promise.all([
-      ...step.falls.map((f) => drop(this.nodes.get(f.id)!, centerY(f.from), centerY(f.to))),
-      ...step.spawns.map((s) => drop(this.add(s.piece, s.to), centerY(s.to) - s.drop * CELL, centerY(s.to))),
+      ...step.falls.map((f) => drop(this.nodes.get(f.id)!, f.to, fallen(f.from, f.to))),
+      ...step.spawns.map((s) => drop(this.add(s.piece, s.to), s.to, s.drop)),
     ]);
   }
 

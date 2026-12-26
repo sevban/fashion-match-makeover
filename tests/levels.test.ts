@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Run } from '../src/core/level';
-import { LEVELS } from '../src/core/levels';
+import { CHAPTERS, LEVELS } from '../src/core/levels';
 import { findMoves } from '../src/core/matches';
+import { CHAPTER } from '../src/core/shop';
 import { seeded } from '../src/core/rng';
 import { winRate } from '../tools/player';
 
@@ -52,16 +53,21 @@ describe('a run', () => {
   });
 });
 
-describe('the first chapter', () => {
-  it('has 15 levels whose goals can be met with the items in play', () => {
-    expect(LEVELS).toHaveLength(15);
-    for (const l of LEVELS) for (const g of l.goals) if (g.type === 'collect') expect(l.kinds).toContain(g.kind);
+describe('every chapter', () => {
+  it('has 15 levels whose goals can be met', () => {
+    for (const { levels } of CHAPTERS) expect(levels).toHaveLength(CHAPTER);
+    for (const l of LEVELS) {
+      for (const g of l.goals) {
+        if (g.type === 'collect') expect(l.kinds).toContain(g.kind);
+        if (g.type === 'send') expect(l.portals).toBeDefined();
+      }
+    }
   });
-  it('starts easy and is hardest at level 15', () => {
-    const rates = LEVELS.map((l) => winRate(l, 40));
-    for (const early of rates.slice(0, 3)) expect(early).toBeGreaterThanOrEqual(0.95);
+  it.each(CHAPTERS.map((c, i) => [i + 1, c.levels] as const))('starts easy and is hardest at its last level: chapter %i', (_, levels) => {
+    const rates = levels.map((l) => winRate(l, 40));
+    for (const early of rates.slice(0, 3)) expect(early).toBeGreaterThanOrEqual(0.85);
     expect(rates[14]).toBeLessThan(0.55);
     expect(rates[14]).toBeGreaterThan(0.1);
     expect(Math.min(...rates.slice(0, 14))).toBeGreaterThan(rates[14]);
-  }, 30000);
+  }, 60000);
 });

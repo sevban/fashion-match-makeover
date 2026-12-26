@@ -1,8 +1,11 @@
 import { LEVELS } from '../src/core/levels';
 import { movesNeeded } from './player';
 
-/** The share of attempts a casual player should win. Level 15 is the hardest. */
-const TARGET = [0.99, 0.98, 0.96, 0.94, 0.9, 0.9, 0.85, 0.8, 0.78, 0.7, 0.72, 0.65, 0.6, 0.55, 0.35];
+/** The share of attempts a casual player should win, a row for each chapter. The last level of a chapter is its hardest. */
+const TARGET = [
+  [0.99, 0.98, 0.96, 0.94, 0.9, 0.9, 0.85, 0.8, 0.78, 0.7, 0.72, 0.65, 0.6, 0.55, 0.35],
+  [0.96, 0.94, 0.92, 0.88, 0.85, 0.82, 0.8, 0.76, 0.74, 0.7, 0.66, 0.62, 0.58, 0.52, 0.3],
+].flat();
 const GAMES = 400;
 
 declare const process: { argv: string[] };

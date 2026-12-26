@@ -1,6 +1,7 @@
 import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
+import { readPortals, routesThrough, type Portal, type PortalMap } from './portals';
 import {
-  WALL, COLS, KINDS, ROWS, adjacent, cellAt, colOf, heldBy, isFixed, rowOf,
+  WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isFixed, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
@@ -34,13 +35,23 @@ export class Board {
   wanted: number[] = [];
   /** Obstacles the level still needs cleared. Wings go for these too. */
   wantedObstacles: Obstacle[] = [];
+  /** The level still needs items sent through portals. */
+  wantsSent = false;
   puddles = new Set<number>();
+  readonly portals: Portal[];
+  /** The squares items fall through, from the top down. These are the columns unless there are portals. */
+  readonly routes: number[][];
+  /** Squares that are filled through a portal. */
+  private beyond: Set<number>;
   private nextId = 1;
   /** Cells already cleared, or being flown to, in the step being worked out. */
   private taken = new Set<number>();
 
   /** `kinds` are the items in play. Fewer kinds make an easier board. */
-  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = []) {
+  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = [], portals: PortalMap = []) {
+    this.portals = readPortals(portals);
+    this.routes = routesThrough(this.portals);
+    this.beyond = new Set(this.routes.flatMap((route) => route.slice(1 + (this.ways(route)[0] ?? route.length))));
     if (saved) {
       this.grid = saved.cells.map(([kind, special, layers, gift]) => ({ ...this.make(kind, special), ...(layers ? { layers } : {}), ...(gift ? { gift } : {}) }));
       this.puddles = new Set(saved.puddles);
@@ -49,6 +60,11 @@ export class Board {
     } else {
       this.fill(layout);
     }
+  }
+
+  /** How far along a route its ways in are. */
+  private ways(route: number[]): number[] {
+    return route.flatMap((cell, i) => (this.portals.some((p) => p.from === cell) ? [i] : []));
   }
 
   save(): SavedBoard {
@@ -63,13 +79,18 @@ export class Board {
     return findMoves(this.grid).reduce<Move | null>((best, m) => (!best || m.value > best.value ? m : best), null);
   }
 
+  /** Whether clearing this cell would pull something through a portal the level still counts. */
+  sends(cell: number): boolean {
+    return this.wantsSent && this.beyond.has(cell) && !heldBy(this.grid[cell]!);
+  }
+
   /** Whether clearing this cell would help the level's goals. */
   useful(cell: number): boolean {
     const piece = this.grid[cell]!;
     const held = heldBy(piece);
     // The item in a lock or gift box stays when it opens, so only the obstacle counts.
     if (held) return this.wantedObstacles.includes(held);
-    return this.wanted.includes(piece.kind) || (this.puddles.has(cell) && this.wantedObstacles.includes('puddle'));
+    return this.sends(cell) || this.wanted.includes(piece.kind) || (this.puddles.has(cell) && this.wantedObstacles.includes('puddle'));
   }
 
   swap(a: number, b: number): Turn {
@@ -181,7 +202,7 @@ export class Board {
 
   private emptyStep(chain: number): Step {
     this.taken.clear();
-    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [] };
+    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [], sent: 0 };
   }
 
   /** The second explosion of any firework that went off in the step before. */
@@ -372,12 +393,14 @@ export class Board {
     return count.indexOf(Math.max(...count));
   }
 
-  /** Place new special pieces, let everything fall, and top up the columns. */
+  /** Place new special pieces, let everything fall, and top up the board. */
   private finish(step: Step): Step {
     for (const { cell, piece } of step.created) this.grid[cell] = piece;
-    for (let col = 0; col < COLS; col++) {
+    for (const route of this.routes) {
+      const ways = this.ways(route);
+      const crossed = (from: number, to: number) => ways.filter((w) => from <= w && w < to).length;
       // Walls and gift boxes stay put, so everything else moves between the squares they leave open.
-      const open = Array.from({ length: ROWS }, (_, i) => cellAt(ROWS - 1 - i, col)).filter((c) => !this.grid[c] || !isFixed(this.grid[c]));
+      const open = route.filter((c) => !this.grid[c] || !isFixed(this.grid[c])).reverse();
       let filled = 0;
       for (const from of open) {
         const piece = this.grid[from];
@@ -387,12 +410,14 @@ export class Board {
         this.grid[to] = piece;
         this.grid[from] = null;
         step.falls.push({ id: piece.id, from, to });
+        step.sent += crossed(route.indexOf(from), route.indexOf(to));
       }
       open.slice(filled).forEach((to, i) => {
         const piece = this.make();
         this.grid[to] = piece;
         // New items queue up above the board.
-        step.spawns.push({ piece, to, drop: rowOf(to) + 1 + i });
+        step.spawns.push({ piece, to, drop: route.indexOf(to) + 1 + i });
+        step.sent += crossed(-1, route.indexOf(to));
       });
     }
     const bonus = step.created.reduce((sum, c) => sum + CREATE_BONUS[c.piece.special], 0);
