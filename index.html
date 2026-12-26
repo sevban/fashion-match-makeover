@@ -3,35 +3,46 @@
 <head>
 <meta charset="utf-8">
 <title>Match 3 Dating</title>
-<meta name="claude:search" content="A playable match-3 puzzle game with fashion items: hats, skirts, shoes, handbags, sunglasses and dresses. Swap neighbours to line up three; four, five and L shapes make zippers, gift boxes and disco balls that clear more. Styled as a pink boutique with a striped awning. Similar to Candy Crush or Bejeweled.">
+<meta name="claude:search" content="A playable match-3 puzzle game with dating items: roses, coffees, love letters, chocolates, teddy bears and tickets. Swap neighbours to line up three; squares, fours, fives and L shapes make wings, arrows, gift boxes and disco balls that clear more. Fifteen levels set goals such as collecting 10 roses within a move limit, and get harder. Styled as a pink café front with a striped awning. Similar to Candy Crush or Bejeweled.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 </head>
-<body>
+<body data-screen="loading">
 <header>
   <h1>Match 3 Dating</h1>
 </header>
+<p id="loading">Setting the table…</p>
+<section id="map" aria-label="Levels">
+  <p id="progress"></p>
+  <ol id="path"></ol>
+</section>
 <main>
-  <section id="till" aria-label="Score">
-    <p><span>Score</span><b id="score">0</b></p>
-    <p><span>Best</span><b id="best">0</b></p>
+  <section id="till" aria-label="This level">
+    <h2 id="level">Level 1</h2>
+    <p><b id="moves">0</b><span>moves left</span></p>
+    <ul id="goals" class="goals" aria-label="Still needed"></ul>
     <div>
-      <button id="hint" type="button" disabled>Hint</button>
-      <button id="restart" type="button" disabled>New game</button>
+      <button id="back" type="button">Levels</button>
+      <button id="hint" type="button">Hint</button>
     </div>
   </section>
   <div id="stage">
-    <div id="board" tabindex="0" role="application" aria-label="Game board. Move with the arrow keys, press Enter to pick up an item, then an arrow key to swap it."></div>
-    <p id="loading">Dressing the window…</p>
+    <div id="board" tabindex="0" role="application" aria-label="Game board. Move with the arrow keys, press Enter to pick up an item, then an arrow key to swap it. Press Enter twice on a special piece to set it off."></div>
   </div>
   <section id="guide" aria-label="Special pieces">
-    <p id="message" role="status">Swap neighbours to match three.</p>
+    <p id="message" role="status">Swap to match three. Tap a special piece to use it.</p>
     <ul>
-      <li><i data-piece="0 row"></i><p><b>Zipper</b>Match 4 in a line. Clears a row or column.</p></li>
-      <li><i data-piece="1 box"></i><p><b>Gift box</b>Match an L or T. Bursts everything around it.</p></li>
-      <li><i data-piece="-1 ball"></i><p><b>Disco ball</b>Match 5 in a line. Swap it to clear one item everywhere.</p></li>
+      <li><i data-piece="0 wings"></i><p><b>Wings</b>Match a 2x2 square. Flies off to clear an item.</p></li>
+      <li><i data-piece="1 row"></i><p><b>Arrow</b>Match 4 in a line. Clears a row or column.</p></li>
+      <li><i data-piece="4 box"></i><p><b>Gift box</b>Match an L or T. Bursts all around it.</p></li>
+      <li><i data-piece="-1 ball"></i><p><b>Disco ball</b>Match 5 in a line. Clears one item everywhere.</p></li>
     </ul>
   </section>
 </main>
+<dialog id="dialog" aria-labelledby="dialog-body">
+  <div id="dialog-body"></div>
+  <button id="dialog-yes" type="button">Play</button>
+  <button id="dialog-no" type="button">Back to the map</button>
+</dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

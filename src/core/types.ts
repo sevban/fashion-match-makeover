@@ -1,13 +1,13 @@
 export const COLS = 8;
 export const ROWS = 8;
-export const KINDS = ['hat', 'skirt', 'shoe', 'bag', 'glasses', 'dress'] as const;
+export const KINDS = ['rose', 'coffee', 'letter', 'chocolates', 'teddy', 'ticket'] as const;
 export type KindName = (typeof KINDS)[number];
 
 /**
- * row / col: zipper, clears its row or column. box: gift box, clears the 3x3 around it.
- * ball: disco ball, clears every item of one kind.
+ * row / col: Cupid's arrow, clears its row or column. box: gift box, clears the 3x3 around it.
+ * ball: disco ball, clears every item of one kind. wings: flies off and clears one item elsewhere.
  */
-export type Special = 'none' | 'row' | 'col' | 'box' | 'ball';
+export type Special = 'none' | 'row' | 'col' | 'box' | 'ball' | 'wings';
 
 export interface Piece {
   id: number;
@@ -22,6 +22,7 @@ export type Rng = () => number;
 /** Times are milliseconds from the start of the step. */
 export interface Clear {
   id: number;
+  kind: number;
   cell: number;
   delay: number;
   /** Set when the piece merges into a new special piece at this cell. */
@@ -29,7 +30,7 @@ export interface Clear {
 }
 
 export interface Blast {
-  type: 'row' | 'col' | 'box' | 'ball' | 'all';
+  type: 'row' | 'col' | 'box' | 'ball' | 'wings' | 'all';
   cell: number;
   delay: number;
   /** Extra rows or columns either side, or the box radius. */
