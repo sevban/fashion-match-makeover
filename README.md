@@ -164,6 +164,13 @@ After every move in which they weren't hit, once balloons have floated, a rival 
 and doesn't count towards a goal, and the square they left fills up from above. They never step on special pieces, items that carry
 something, belts or wheels, and stay put when a power-up is used.
 
+## Moving portals
+
+From level 271, a level can list more places for its portals in `jumps`, each a map like `portals`. After every three moves
+(`JUMP_EVERY`), once everything else has settled, the portals go to the next one, and after the last back to the first. Items don't move
+until something is cleared, and then they fall along the new routes. Every map has to follow the same rules as a level's `portals`. Golden
+portals stay where `portals` puts them, so `jumps` leaves them out.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.

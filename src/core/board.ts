@@ -1,6 +1,6 @@
 import { beltTurns, readBelts, type BeltMap } from './belts';
 import { findMatches, findMoves, iceIn, isCombo, slide, swapValue, type IceMap, type Move, type Slide } from './matches';
-import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
+import { GOLD_EVERY, GOLD_FIRST, JUMP_EVERY, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
 import { WHEEL_EVERY, readWheels, type Wheel, type WheelMap } from './wheels';
 import {
   BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, RIVAL, WALL, COLS, KINDS, ROWS, adjacent, cellAt, carries, colOf, coverOf, heldBy, isBouquet, isDiary, isFixed, isGap, rowOf,
@@ -49,6 +49,8 @@ export interface SavedBoard {
   potions?: [cell: number, next: number][];
   /** Moves left until the wheels turn. Missing when there are none. */
   wheel?: number;
+  /** Which of its places the portals are in, and the moves left until they change. Missing when they stay put. */
+  jump?: [stop: number, left: number];
 }
 
 /** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, b balloon, 1 to 9 item with an alarm clock that rings after twice that many moves, m n p q r s diary with each of the KINDS on its cover, u v w dance partners, two of each letter, t item with a love potion, R rival, # gap, @ bouquet. */
@@ -98,12 +100,18 @@ export class Board {
   wantsDelivered = false;
   puddles = new Set<number>();
   dark = new Set<number>();
-  readonly portals: Portal[];
+  portals: Portal[] = [];
+  /** All the places the portals go to, in turn, with the routes each one makes. Just one when they stay put. */
+  readonly stops: { portals: Portal[]; routes: number[][] }[];
+  /** Where in `stops` they are now. */
+  stop: number;
+  /** Moves left until the portals change places. */
+  jumpIn: number;
   readonly golden: GoldenPortal[];
   /** Golden portals used since the last move was counted. */
   private spent = new Set<number>();
   /** The squares items fall through, from the top down. These are the columns unless there are portals. */
-  readonly routes: number[][];
+  routes: number[][] = [];
   /** The squares of each belt, in the order it carries items. */
   readonly belts: number[][];
   readonly wheels: Wheel[];
@@ -116,24 +124,27 @@ export class Board {
   /** One, unless there are gaps. */
   readonly sections: number[][];
   /** Squares that are filled through a portal. */
-  private beyond: Set<number>;
+  private beyond = new Set<number>();
   private nextId = 1;
   /** Cells already cleared, or being flown to, in the step being worked out. */
   private taken = new Set<number>();
 
   /** `kinds` are the items in play. Fewer kinds make an easier board. */
-  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = [], portals: PortalMap = [], belts: BeltMap = [], ice: IceMap = [], wheels: WheelMap = []) {
+  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = [], portals: PortalMap = [], belts: BeltMap = [], ice: IceMap = [], wheels: WheelMap = [], jumps: PortalMap[] = []) {
     this.wheels = readWheels(wheels);
     this.wheelIn = saved?.wheel ?? WHEEL_EVERY;
     this.ice = iceIn(ice);
     this.belts = readBelts(belts);
     this.beltTurns = beltTurns(belts);
-    this.portals = readPortals(portals);
-    this.routes = routesThrough(this.portals, gapsIn(layout));
+    this.stops = [portals, ...jumps].map((map) => {
+      const pairs = readPortals(map);
+      return { portals: pairs, routes: routesThrough(pairs, gapsIn(layout)) };
+    });
+    [this.stop, this.jumpIn] = saved?.jump ?? [0, JUMP_EVERY];
+    this.open();
     this.golden = goldenIn(portals).map((cell, i) => ({ cell, left: saved?.golden?.[i] ?? GOLD_FIRST }));
-    for (const { cell } of this.golden) if (!this.routes.some((route) => route[0] === cell)) throw new Error(`No new items arrive at golden portal ${cell}`);
+    for (const { cell } of this.golden) if (!this.stops.every(({ routes }) => routes.some((route) => route[0] === cell))) throw new Error(`No new items arrive at golden portal ${cell}`);
     this.sections = sectionsAround(gapsIn(layout));
-    this.beyond = new Set(this.routes.flatMap((route) => route.slice(1 + (this.ways(route)[0] ?? route.length))));
     if (saved) {
       this.grid = saved.cells.map(([kind, special, layers, gift, key, clock]) => ({ ...this.make(kind, special), ...(layers ? { layers } : {}), ...(gift ? { gift } : {}), ...(key ? { key } : {}), ...(clock === undefined ? {} : { clock }) }));
       for (const [cell, pair] of saved.partners ?? []) this.grid[cell]!.partner = pair;
@@ -146,6 +157,17 @@ export class Board {
     } else {
       this.fill(layout);
     }
+  }
+
+  /** Open the portals of the current stop. */
+  private open() {
+    ({ portals: this.portals, routes: this.routes } = this.stops[this.stop]);
+    this.beyond = new Set(this.routes.flatMap((route) => route.slice(1 + (this.ways(route)[0] ?? route.length))));
+  }
+
+  /** The stop after this one. */
+  get nextStop(): number {
+    return (this.stop + 1) % this.stops.length;
   }
 
   /** How far along a route its ways in are. */
@@ -163,6 +185,7 @@ export class Board {
       ...(this.grid.some((p) => p!.partner) ? { partners: this.grid.flatMap((p, cell): [number, number][] => (p!.partner ? [[cell, p!.partner]] : [])) } : {}),
       ...(this.grid.some((p) => p!.potion !== undefined) ? { potions: this.grid.flatMap((p, cell): [number, number][] => (p!.potion !== undefined ? [[cell, p!.potion]] : [])) } : {}),
       ...(this.wheels.length ? { wheel: this.wheelIn } : {}),
+      ...(this.stops.length > 1 ? { jump: [this.stop, this.jumpIn] as [number, number] } : {}),
     };
   }
 
@@ -290,7 +313,7 @@ export class Board {
     }
   }
 
-  /** Play out every cascade after the first step. Once it is quiet love potions work, belts run, wheels turn, balloons float and rivals walk, which can start more, and ivy spreads. None of that happens when a power-up made the move. */
+  /** Play out every cascade after the first step. Once it is quiet love potions work, belts run, wheels turn, balloons float, rivals walk and portals change places, which can start more, and ivy spreads. None of that happens when a power-up made the move. */
   private settle(first: Step | null, { pair = false, move = false } = {}): Turn {
     const steps = first ? [first] : [];
     const cascade = () => {
@@ -316,6 +339,14 @@ export class Board {
       cascade();
       const walked = this.walkStep(steps.length + 1, new Set(steps.flatMap((s) => s.breaks.map((b) => b.id))));
       if (walked) steps.push(walked);
+      cascade();
+    }
+    if (move && this.stops.length > 1 && !--this.jumpIn) {
+      this.jumpIn = JUMP_EVERY;
+      this.stop = this.nextStop;
+      this.open();
+      steps.push({ ...this.emptyStep(steps.length + 1), jumped: true });
+      // A bouquet can find itself at the end of a route.
       cascade();
     }
     if (move && !steps.some((s) => s.breaks.some((b) => b.type === 'ivy'))) steps.push(...this.growStep(steps.length + 1));

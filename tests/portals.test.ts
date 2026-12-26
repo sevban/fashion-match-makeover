@@ -86,8 +86,8 @@ describe('portals', () => {
   });
   it('never share a square with a wall or gift box', () => {
     for (const level of LEVELS) {
-      const board = new Board(seeded(1), undefined, level.kinds, level.layout, level.portals);
-      for (const { from, to } of board.portals) for (const c of [from, to]) expect([null, 'lock']).toContain(heldBy(board.grid[c]!));
+      const board = new Board(seeded(1), undefined, level.kinds, level.layout, level.portals, [], [], [], level.jumps);
+      for (const { from, to } of board.stops.flatMap((s) => s.portals)) for (const c of [from, to]) expect([null, 'lock']).toContain(heldBy(board.grid[c]!));
     }
   });
 });

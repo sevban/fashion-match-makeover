@@ -2,7 +2,7 @@ import { LEVELS } from './core/levels';
 import type { SavedRun } from './core/level';
 import { ITEM_IDS, newWallet, type Wallet } from './core/shop';
 import { CAKE_SLICES, gapsIn, setsOf } from './core/board';
-import { GOLD_EVERY, goldenIn } from './core/portals';
+import { GOLD_EVERY, JUMP_EVERY, goldenIn } from './core/portals';
 import { WHEEL_EVERY } from './core/wheels';
 import { BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, RIVAL, WALL, COLS, KINDS, ROWS, isDiary } from './core/types';
 
@@ -59,6 +59,8 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   if (!Array.isArray(partners) || !partners.every(([cell, pair]) => count(cell) && cell < COLS * ROWS && cells[cell][0] >= 0 && cells[cell][1] === 'none' && partners.filter(([, p]) => p === pair).length === 2)) return false;
   const { potions = [] } = run.board;
   if (!Array.isArray(potions) || !potions.every(([cell, next]) => count(cell) && cell < COLS * ROWS && cells[cell][0] >= 0 && cells[cell][1] === 'none' && level.kinds.includes(next))) return false;
+  const { jump = [0, JUMP_EVERY] } = run.board;
+  if (!Array.isArray(jump) || !jump.every(count) || jump[0] > (level.jumps?.length ?? 0) || jump[1] < 1 || jump[1] > JUMP_EVERY) return false;
   const { wheel = WHEEL_EVERY } = run.board;
   if (!count(wheel) || wheel < 1 || wheel > WHEEL_EVERY) return false;
   const kinds = cells.map(([kind]) => kind);
