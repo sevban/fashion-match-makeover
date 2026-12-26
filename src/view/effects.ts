@@ -143,9 +143,9 @@ export class Effects {
     const across = b.type === 'row';
     const size = across ? COLS * CELL : ROWS * CELL;
     const from = across ? x : y;
-    const thick = (b.reach * 2 + 1) * CELL * 0.62;
+    const thick = (b.reach * 2 + 1) * CELL * (b.heavy ? 1 : 0.62);
     let dropped = 0;
-    this.glow(b.delay, 340, x, y, 150 + b.reach * 90, 0xffffff);
+    this.glow(b.delay, 340, x, y, 150 + (b.heavy ? 60 : b.reach * 90), 0xffffff);
     this.flash(b.delay, 440, (g, t) => {
       const reach = size * Math.min(1, t * 1.9);
       const [start, end] = [Math.max(0, from - reach), Math.min(size, from + reach)];

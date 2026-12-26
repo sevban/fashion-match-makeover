@@ -611,6 +611,8 @@ export class BoardView {
     this.sounds.play(blastCues(step.blasts));
     if (step.matches) this.sounds.match(step.chain);
     if (step.blasts.some((b) => b.reach > 0 || b.type === 'all')) this.shake(step.blasts.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8);
+    // One jolt a line, each harder than the last.
+    step.blasts.filter((b) => b.heavy).forEach((b, i) => this.shake(7 + i * 2, b.delay));
 
     // These leave the board as the flying piece, so they don't pop.
     const flown = new Set(step.blasts.flatMap((b) => (b.type === 'wings' ? [b.cell] : [])));
@@ -872,13 +874,13 @@ export class BoardView {
     );
   }
 
-  private shake(size: number) {
+  private shake(size: number, wait = 0) {
     if (this.motion.matches) return;
     void this.tweens.to(320, (t) => {
       const left = size * (1 - t);
       this.world.pivot.set(Math.sin(t * 34) * left, Math.cos(t * 41) * left);
       if (t === 1) this.world.pivot.set(0, 0);
-    }, { ease: (t) => t });
+    }, { wait, ease: (t) => t });
   }
 
   // Drawing ------------------------------------------------------------------

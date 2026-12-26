@@ -32,7 +32,8 @@ npm run difficulty  # how often a casual player beats each level, or only some: 
 | 5 in a line | Disco ball | Every item of the kind it is swapped with, or the commonest when tapped |
 
 Tap a special piece to set it off, swap it with a neighbour that makes no match, or swap two together for a bigger blast. Wings swapped with
-an arrow or a firework carry its power to where they land.
+an arrow or a firework carry its power to where they land. An arrow swapped with a firework
+fires three rows from top to bottom, then three columns from left to right.
 
 ## Combos
 

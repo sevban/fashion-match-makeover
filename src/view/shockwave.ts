@@ -34,10 +34,10 @@ export interface Shove {
 }
 
 /** The waves a blast sends through the pieces around it. `now` is when its step starts. */
-export function wavesOf({ type, cell, delay, reach, targets }: Blast, now: number): Wave[] {
+export function wavesOf({ type, cell, delay, reach, targets, heavy }: Blast, now: number): Wave[] {
   const from = { x: centerX(cell), y: centerY(cell), start: now + delay };
   const core = (reach + 0.5) * CELL;
-  if (type === 'row' || type === 'col') return [{ ...from, along: type, push: 24 + reach * 8, core, fade: 170 }];
+  if (type === 'row' || type === 'col') return [{ ...from, along: type, push: 24 + (heavy ? 8 : reach * 8), core, fade: 170 }];
   if (type === 'firework') return [{ ...from, push: 28 + reach * 10, core, fade: 340 }];
   if (type === 'all') return [{ ...from, push: 40, core: COLS * CELL, fade: CELL }];
   const small = { push: 16, core: CELL / 2, fade: 170 };
