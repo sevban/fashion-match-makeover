@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTER } from '../src/core/shop';
-import { albumHtml, endingHtml, photoHtml } from '../src/story/album';
+import { albumHtml, endingHtml, photoHtml, swipeHtml } from '../src/story/album';
 import { GIRLS } from '../src/story/girls';
 import { SCENES } from '../src/story/scenes';
 import { girlFor, pictureFor, sceneFor, unlockedBy } from '../src/story/story';
@@ -39,6 +39,14 @@ describe('the story', () => {
     expect([girlFor(1), girlFor(15), girlFor(16)]).toEqual([GIRLS[0], GIRLS[0], GIRLS[1]]);
     expect([unlockedBy(14), unlockedBy(15), unlockedBy(30), unlockedBy(300)]).toEqual([undefined, GIRLS[1], GIRLS[2], undefined]);
   });
+  it('lets you swipe through every picture reached so far, and no others', () => {
+    const swipe = swipeHtml(16);
+    expect(swipe.match(/<li>/g)).toHaveLength(16);
+    expect(swipe).toContain(sceneFor(16)!.text);
+    expect(swipe).not.toContain(sceneFor(17)!.text);
+    expect(swipe.match(/data-ending="\d+"/g)).toEqual(['data-ending="15"']);
+  });
+
   it('shows only the pictures and girls reached so far in the album', () => {
     const shown = (beaten: number) => albumHtml(beaten).match(/data-photo/g)?.length ?? 0;
     expect([shown(0), shown(3), shown(15)]).toEqual([0, 3, 15]);

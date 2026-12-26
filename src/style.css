@@ -235,6 +235,12 @@ button:disabled { opacity: .5; }
 .ending { padding-bottom: 8px; }
 .ending img { max-height: max(200px, calc(100dvh - 240px)); }
 .words figcaption { padding: 14px 8px 6px; font-size: 19px; }
+/* The large pictures sit side by side, and a swipe stops at the next one. */
+#swipe { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; min-width: 0; margin: 0; padding: 0 0 4px; overflow: auto hidden; list-style: none; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+#swipe:focus { outline: none; }
+#swipe:focus-visible { outline: 3px solid var(--red); }
+#swipe li { display: grid; align-content: center; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+#swipe button { min-height: 44px; margin-top: 12px; }
 .album button b { color: var(--red); font: 400 22px/1 Shrikhand, Georgia, serif; }
 .won { display: flex; justify-content: center; align-items: center; gap: 18px; }
 dialog .won .stars i { width: 38px; height: 38px; }
