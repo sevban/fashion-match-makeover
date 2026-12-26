@@ -1,6 +1,6 @@
 import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
 import {
-  CLOUD, COLS, KINDS, ROWS, adjacent, cellAt, colOf, rowOf,
+  CLOUD, COLS, KINDS, ROWS, adjacent, cellAt, colOf, heldBy, isFixed, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
 } from './types';
 
@@ -14,13 +14,13 @@ const POINTS_PER_PIECE = 20;
 const CREATE_BONUS: Record<Special, number> = { none: 0, wings: 40, row: 60, col: 60, firework: 100, ball: 200 };
 
 export interface SavedBoard {
-  cells: [kind: number, special: Special, layers?: number][];
+  cells: [kind: number, special: Special, layers?: number, gift?: boolean][];
   score: number;
   /** Cells with a puddle. Missing from games saved before there were obstacles. */
   puddles?: number[];
 }
 
-/** Obstacles as a map of the board: ~ puddle, x love lock, o rain cloud, O storm cloud that takes two hits. */
+/** Obstacles as a map of the board: ~ puddle, x love lock, o rain cloud, O storm cloud that takes two hits, g gift box that takes three. */
 export type Layout = string[];
 
 /**
@@ -42,7 +42,7 @@ export class Board {
   /** `kinds` are the items in play. Fewer kinds make an easier board. */
   constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = []) {
     if (saved) {
-      this.grid = saved.cells.map(([kind, special, layers]) => ({ ...this.make(kind, special), ...(layers ? { layers } : {}) }));
+      this.grid = saved.cells.map(([kind, special, layers, gift]) => ({ ...this.make(kind, special), ...(layers ? { layers } : {}), ...(gift ? { gift } : {}) }));
       this.puddles = new Set(saved.puddles);
       this.score = saved.score;
       if (findMatches(this.grid).length || !findMoves(this.grid).length) this.rearrange();
@@ -53,7 +53,7 @@ export class Board {
 
   save(): SavedBoard {
     return {
-      cells: this.grid.map((p) => (p!.layers ? [p!.kind, p!.special, p!.layers] : [p!.kind, p!.special])),
+      cells: this.grid.map((p) => (p!.gift ? [p!.kind, p!.special, p!.layers, true] : p!.layers ? [p!.kind, p!.special, p!.layers] : [p!.kind, p!.special])),
       score: this.score,
       puddles: [...this.puddles],
     };
@@ -66,8 +66,8 @@ export class Board {
   /** Whether clearing this cell would help the level's goals. */
   useful(cell: number): boolean {
     const piece = this.grid[cell]!;
-    const held = piece.kind === CLOUD ? 'cloud' : piece.layers ? 'lock' : null;
-    // A locked item stays when its lock opens, so only the lock counts.
+    const held = heldBy(piece);
+    // The item in a lock or gift box stays when it opens, so only the obstacle counts.
     if (held) return this.wantedObstacles.includes(held);
     return this.wanted.includes(piece.kind) || (this.puddles.has(cell) && this.wantedObstacles.includes('puddle'));
   }
@@ -93,7 +93,7 @@ export class Board {
   zap(cell: number): Turn {
     const piece = this.grid[cell];
     if (!piece) return { valid: false, steps: [], shuffle: null };
-    // Even a storm cloud goes in one.
+    // Even a storm cloud or a gift box goes in one.
     if (piece.layers) piece.layers = 1;
     const step = this.emptyStep(1);
     this.blow(step, [{ cell, delay: 0 }], new Set());
@@ -155,15 +155,16 @@ export class Board {
       for (const [cell, mark] of [...marks].entries()) {
         const piece = this.grid[cell]!;
         if (mark === '~') this.puddles.add(cell);
-        else if (mark !== '.') piece.layers = mark === 'O' ? 2 : 1;
+        else if (mark !== '.') piece.layers = mark === 'g' ? 3 : mark === 'O' ? 2 : 1;
+        if (mark === 'g') piece.gift = true;
         if (mark === 'o' || mark === 'O') piece.kind = CLOUD;
       }
     } while (!findMoves(this.grid).length);
   }
 
-  /** Move the same pieces around until there is a move and no match. Clouds stay where they are. */
+  /** Move the same pieces around until there is a move and no match. Clouds and gift boxes stay where they are. */
   private rearrange(): { id: number; to: number }[] {
-    const cells = this.grid.flatMap((p, c) => (p!.kind === CLOUD ? [] : [c]));
+    const cells = this.grid.flatMap((p, c) => (isFixed(p!) ? [] : [c]));
     for (let attempt = 0; ; attempt++) {
       for (let i = cells.length - 1; i > 0; i--) {
         const [from, to] = [cells[i], cells[Math.floor(this.rng() * (i + 1))]];
@@ -201,9 +202,9 @@ export class Board {
     const seeds: Hit[] = (matches.length ? [] : setOff).map((cell) => ({ cell, delay: 0 }));
     for (const m of matches) {
       for (const cell of m.cells) seeds.push({ cell, delay: 0 });
-      // A match also hits the clouds beside it.
+      // A match also hits the clouds and gift boxes beside it.
       for (const [cell, p] of this.grid.entries()) {
-        if (p?.kind === CLOUD && m.cells.some((c) => adjacent(c, cell))) seeds.push({ cell, delay: 0 });
+        if (p && isFixed(p) && m.cells.some((c) => adjacent(c, cell))) seeds.push({ cell, delay: 0 });
       }
       if (m.earns === 'none') continue;
       // A firework stays where it is for its second explosion, and a locked item stays too, so the new piece needs another cell.
@@ -285,10 +286,11 @@ export class Board {
       this.taken.add(cell);
       if (piece.layers) {
         // One hit a step, however many reach it.
+        const type = heldBy(piece)!;
         const left = --piece.layers;
-        const cloud = piece.kind === CLOUD;
-        step.breaks.push({ type: cloud ? 'cloud' : 'lock', id: piece.id, cell, delay, left });
-        (cloud && !left ? done : spared).add(cell);
+        step.breaks.push({ type, id: piece.id, cell, delay, left });
+        if (!left) delete piece.gift;
+        (type === 'cloud' && !left ? done : spared).add(cell);
         continue;
       }
       if (this.puddles.delete(cell)) step.breaks.push({ type: 'puddle', cell, delay, left: 0 });
@@ -371,8 +373,8 @@ export class Board {
   private finish(step: Step): Step {
     for (const { cell, piece } of step.created) this.grid[cell] = piece;
     for (let col = 0; col < COLS; col++) {
-      // Clouds stay put, so everything else moves between the squares they leave open.
-      const open = Array.from({ length: ROWS }, (_, i) => cellAt(ROWS - 1 - i, col)).filter((c) => this.grid[c]?.kind !== CLOUD);
+      // Clouds and gift boxes stay put, so everything else moves between the squares they leave open.
+      const open = Array.from({ length: ROWS }, (_, i) => cellAt(ROWS - 1 - i, col)).filter((c) => !this.grid[c] || !isFixed(this.grid[c]));
       let filled = 0;
       for (const from of open) {
         const piece = this.grid[from];

@@ -4,11 +4,11 @@ import { Run } from '../src/core/level';
 import { LEVELS } from '../src/core/levels';
 import { findMatches, findMoves } from '../src/core/matches';
 import { seeded } from '../src/core/rng';
-import { CLOUD, COLS, ROWS, cellAt, type Special } from '../src/core/types';
+import { CLOUD, COLS, ROWS, cellAt, isFixed, type Special } from '../src/core/types';
 
 const SPECIAL: Record<string, Special> = { '-': 'row', '#': 'firework', '*': 'ball', w: 'wings' };
 
-/** Quiet filler with changes: "0" a kind, "0-" a kind with a special, "0x" a locked item, "o" and "O" clouds, "0~" on a puddle. */
+/** Quiet filler with changes: "0" a kind, "0-" a kind with a special, "0x" a locked item, "o" and "O" clouds, "0g" a gift box, "0~" on a puddle. */
 function boardWith(changes: Record<string, string>): Board {
   const board = new Board(seeded(1));
   board.grid = Array.from({ length: COLS * ROWS }, (_, cell) => {
@@ -17,6 +17,7 @@ function boardWith(changes: Record<string, string>): Board {
     if (text.includes('~')) board.puddles.add(cell);
     if (text === 'o' || text === 'O') return { id: 1000 + cell, kind: CLOUD, special: 'none', layers: text === 'O' ? 2 : 1 };
     const piece = { id: 1000 + cell, kind: text[0] === '*' ? -1 : Number(text[0]), special: SPECIAL[text.at(-1)!] ?? 'none' };
+    if (text.includes('g')) return { ...piece, layers: 3, gift: true };
     return text.includes('x') ? { ...piece, layers: 1 } : piece;
   });
   expect(findMatches(board.grid)).toEqual([]);
@@ -80,6 +81,35 @@ describe('rain clouds', () => {
   });
 });
 
+describe('gift boxes', () => {
+  it('lose a layer to each match beside them, and leave the item after the third', () => {
+    const b = boardWith({ ...ROW, '5,2': '1g' });
+    const box = b.grid[cellAt(5, 2)]!;
+    expect(match(b).steps[0].breaks).toEqual([{ type: 'gift', id: box.id, cell: cellAt(5, 2), delay: 0, left: 2 }]);
+    box.layers = 1;
+    const cell = b.grid.indexOf(box);
+    const { breaks, clears } = b.zap(cell).steps[0];
+    expect(breaks).toMatchObject([{ type: 'gift', left: 0 }]);
+    expect(clears).toEqual([]);
+    expect([box.kind, box.layers, box.gift]).toEqual([1, 0, undefined]);
+  });
+  it('keep the item inside out of matches and swaps', () => {
+    expect(findMatches(boardWith({ '4,1': '0', '4,2': '0', '4,3': '0g' }).grid)).toEqual([]);
+    expect(boardWith({ '4,3': '*', '4,4': '0g' }).swap(cellAt(4, 3), cellAt(4, 4)).valid).toBe(false);
+  });
+  it('let the item match as soon as it is free', () => {
+    const b = boardWith({ '4,1': '0', '4,2': '0', '4,3': '0g' });
+    const turn = b.zap(cellAt(4, 3));
+    expect(turn.steps[1].clears.map((c) => c.cell).sort()).toEqual([cellAt(4, 1), cellAt(4, 2), cellAt(4, 3)]);
+  });
+  it('stay put while items drop past them', () => {
+    const b = boardWith({ ...ROW, '2,1': '1g' });
+    const above = b.grid[cellAt(1, 1)]!.id;
+    expect(match(b).steps[0].falls).toContainEqual({ id: above, from: cellAt(1, 1), to: cellAt(3, 1) });
+    expect(b.grid[cellAt(2, 1)]!.gift).toBe(true);
+  });
+});
+
 describe('wings', () => {
   it('fly to the obstacles a level asks for', () => {
     for (const [mark, type] of [['o', 'cloud'], ['0x', 'lock'], ['4~', 'puddle']] as const) {
@@ -106,18 +136,18 @@ describe('levels with obstacles', () => {
     expect(withLayout[0][0]).toBe(4);
     for (const [, level] of withLayout) {
       expect(level.layout!.map((row) => row.length)).toEqual(Array(ROWS).fill(COLS));
-      const marks = { puddle: /~/g, lock: /x/g, cloud: /o/gi };
+      const marks = { puddle: /~/g, lock: /x/g, cloud: /o/gi, gift: /g/g };
       for (const g of level.goals) if (g.type === 'clear') expect(level.layout!.join('').match(marks[g.obstacle])).toHaveLength(g.count);
     }
   });
 
-  it('settle to a full board with a move left, never move a cloud, and count every obstacle once', () => {
+  it('settle to a full board with a move left, never move a cloud or gift box, and count every obstacle once', () => {
     for (const [number, level] of withLayout) {
       for (let seed = 0; seed < 3; seed++) {
         const rng = seeded(seed);
         const run = new Run(number, level, rng);
         const { board } = run;
-        const clouds = () => new Map(board.grid.flatMap((p, c) => (p!.kind === CLOUD ? [[p!.id, c] as const] : [])));
+        const clouds = () => new Map(board.grid.flatMap((p, c) => (isFixed(p!) ? [[p!.id, c] as const] : [])));
         const start = clouds();
         const where = new Map(board.grid.map((p, c) => [p!.id, c]));
         while (run.movesLeft > 0) {
@@ -143,8 +173,9 @@ describe('levels with obstacles', () => {
         }
         const left = {
           puddle: board.puddles.size,
-          lock: board.grid.filter((p) => p!.kind !== CLOUD && p!.layers).length,
-          cloud: clouds().size,
+          lock: board.grid.filter((p) => !isFixed(p!) && p!.layers).length,
+          cloud: board.grid.filter((p) => p!.kind === CLOUD).length,
+          gift: board.grid.filter((p) => p!.gift).length,
         };
         level.goals.forEach((g, i) => g.type === 'clear' && expect(run.done[i] + left[g.obstacle]).toBe(g.count));
         expect(new Run(number, level, seeded(99), run.save()).save()).toEqual(run.save());
@@ -155,7 +186,7 @@ describe('levels with obstacles', () => {
 
 describe('power-ups', () => {
   it('Kiss clears any obstacle, even a storm cloud, in one', () => {
-    for (const [mark, type] of [['O', 'cloud'], ['0x', 'lock'], ['0~', 'puddle']] as const) {
+    for (const [mark, type] of [['0g', 'gift'], ['O', 'cloud'], ['0x', 'lock'], ['0~', 'puddle']] as const) {
       const b = boardWith({ '4,3': mark });
       expect(b.zap(cellAt(4, 3)).steps[0].breaks).toMatchObject([{ type, left: 0 }]);
     }
@@ -167,8 +198,8 @@ describe('power-ups', () => {
   });
   it('Mixtape leaves clouds where they are and keeps the locks', () => {
     const b = new Board(seeded(2), undefined, undefined, LEVELS[14].layout);
-    const clouds = () => b.grid.flatMap((p, c) => (p!.kind === CLOUD ? [`${c} ${p!.id} ${p!.layers}`] : []));
-    const locks = () => b.grid.filter((p) => p!.kind !== CLOUD && p!.layers).length;
+    const clouds = () => b.grid.flatMap((p, c) => (isFixed(p!) ? [`${c} ${p!.id} ${p!.layers}`] : []));
+    const locks = () => b.grid.filter((p) => !isFixed(p!) && p!.layers).length;
     const before = [clouds(), locks()];
     b.shuffle();
     expect([clouds(), locks()]).toEqual(before);

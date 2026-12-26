@@ -15,13 +15,16 @@ interface Run {
   shape: 'across' | 'down' | 'square';
 }
 
+/** The kind a cell can match as. An item in a gift box matches nothing. */
+const kindAt = (grid: Grid, cell: number) => (grid[cell]?.gift ? -1 : grid[cell]?.kind ?? -1);
+
 function findRuns(grid: Grid): Run[] {
   const runs: Run[] = [];
   const scan = (line: number[], shape: Run['shape']) => {
     let start = 0;
     for (let i = 1; i <= line.length; i++) {
-      const kind = grid[line[start]]?.kind ?? -1;
-      if (i < line.length && kind >= 0 && grid[line[i]]?.kind === kind) continue;
+      const kind = kindAt(grid, line[start]);
+      if (i < line.length && kind >= 0 && kindAt(grid, line[i]) === kind) continue;
       if (kind >= 0 && i - start >= 3) runs.push({ kind, cells: line.slice(start, i), shape });
       start = i;
     }
@@ -31,8 +34,8 @@ function findRuns(grid: Grid): Run[] {
   for (let r = 0; r < ROWS - 1; r++) {
     for (let c = 0; c < COLS - 1; c++) {
       const cells = [cellAt(r, c), cellAt(r, c + 1), cellAt(r + 1, c), cellAt(r + 1, c + 1)];
-      const kind = grid[cells[0]]?.kind ?? -1;
-      if (kind >= 0 && cells.every((cell) => grid[cell]?.kind === kind)) runs.push({ kind, cells, shape: 'square' });
+      const kind = kindAt(grid, cells[0]);
+      if (kind >= 0 && cells.every((cell) => kindAt(grid, cell) === kind)) runs.push({ kind, cells, shape: 'square' });
     }
   }
   return runs;
@@ -86,7 +89,7 @@ function matchesAt(grid: Grid, cell: number): boolean {
   const kind = grid[cell]!.kind;
   if (kind < 0) return false;
   const [row, col] = [rowOf(cell), colOf(cell)];
-  const same = (r: number, c: number) => r >= 0 && r < ROWS && c >= 0 && c < COLS && grid[cellAt(r, c)]?.kind === kind;
+  const same = (r: number, c: number) => r >= 0 && r < ROWS && c >= 0 && c < COLS && kindAt(grid, cellAt(r, c)) === kind;
   const reach = (dr: number, dc: number) => {
     let n = 0;
     while (n < 2 && same(row + dr * (n + 1), col + dc * (n + 1))) n++;

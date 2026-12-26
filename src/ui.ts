@@ -15,12 +15,12 @@ const ONE: Record<string, string> = {
 };
 const PIECE_NAMES = { wings: 'wings', arrow: 'arrows', firework: 'fireworks', ball: 'disco balls' };
 
-const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', cloud: 'rain clouds' };
+const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', cloud: 'rain clouds', gift: 'gift boxes' };
 export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', make: 'Make', clear: 'Clear' };
 
 export function goalText(g: Goal, count: number): string {
   const name = g.type === 'collect' ? ITEM_NAMES[KINDS[g.kind]] : g.type === 'make' ? PIECE_NAMES[g.piece] : OBSTACLE_NAMES[g.obstacle];
-  return `${count} ${count === 1 ? ONE[name] ?? name.replace(/s$/, '') : name}`;
+  return `${count} ${count === 1 ? ONE[name] ?? name.replace(/(?<=x)es$|s$/, '') : name}`;
 }
 const goalIcon = (g: Goal) =>
   g.type === 'clear' ? obstacleSvg(g.obstacle, 120) : g.type === 'collect' ? pieceSvg(g.kind, 'none', 120) : pieceSvg(g.piece === 'ball' ? -1 : 0, g.piece === 'arrow' ? 'row' : g.piece, 120);

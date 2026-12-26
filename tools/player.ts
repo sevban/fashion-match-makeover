@@ -1,7 +1,7 @@
 import { Run, type Level } from '../src/core/level';
 import { findMatches, findMoves } from '../src/core/matches';
 import { seeded } from '../src/core/rng';
-import { CLOUD, adjacent, type Grid } from '../src/core/types';
+import { adjacent, isFixed, type Grid } from '../src/core/types';
 
 /** A casual player: sees about half the swaps, usually helps the goal, and likes tapping special pieces. */
 export function movesNeeded(level: Level, seed: number, cap = 120): number {
@@ -16,14 +16,14 @@ export function movesNeeded(level: Level, seed: number, cap = 120): number {
       continue;
     }
     const moves = seen.length ? seen : [board.hint()!];
-    // Obstacles that a swap would hit: locks and puddles inside the match, and clouds beside it.
+    // Obstacles that a swap would hit: locks and puddles inside the match, and clouds and gift boxes beside it.
     const hits = ({ a, b }: { a: number; b: number }) => {
       if (!board.wantedObstacles.length) return 0;
       const next: Grid = board.grid.slice();
       [next[a], next[b]] = [next[b], next[a]];
       const cells = findMatches(next).flatMap((m) => m.cells);
       return next.filter((p, c) =>
-        p!.kind === CLOUD ? board.useful(c) && cells.some((o) => adjacent(o, c))
+        isFixed(p!) ? board.useful(c) && cells.some((o) => adjacent(o, c))
         : cells.includes(c) && (p!.layers ? board.useful(c) : board.puddles.has(c) && board.wantedObstacles.includes('puddle')),
       ).length;
     };
