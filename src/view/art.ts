@@ -232,6 +232,10 @@ function kissMark(): string {
 
 const STAR = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 2l5 17 17 5-17 5-5 17-5-17-17-5 17-5z" fill="#fff"/></svg>';
 
+const SPARK_HEART = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">${heart(24, 23, 20, 'fill="#fff"')}</svg>`;
+/** A soft round light, tinted and added over the board. */
+const GLOW = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff" stop-opacity=".62"/><stop offset=".65" stop-color="#fff" stop-opacity=".17"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><circle cx="64" cy="64" r="64" fill="url(#g)"/></svg>';
+
 const textures = new Map<string, Texture>();
 const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `${kind}-${special}`);
 
@@ -239,6 +243,8 @@ export const textureFor = ({ kind, special, layers, gift }: Pick<Piece, 'kind' |
   textures.get(kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const puddleTexture = () => textures.get('puddle')!;
 export const starTexture = () => textures.get('star')!;
+export const heartTexture = () => textures.get('heart')!;
+export const glowTexture = () => textures.get('glow')!;
 export const wingTexture = () => textures.get('wing')!;
 export const kissTexture = () => textures.get('kiss')!;
 export const kissMarkTexture = () => textures.get('kissMark')!;
@@ -261,6 +267,8 @@ async function rasterise(svg: string): Promise<Texture> {
 export async function loadTextures() {
   const jobs: [string, string][] = [
     ['star', STAR],
+    ['heart', SPARK_HEART],
+    ['glow', GLOW],
     ['kiss', wrap(shadowed(KISS), TEXTURE_PX)],
     ['kissMark', wrap(kissMark(), KISS_MARK_PX)],
     ['ball', pieceSvg(-1, 'ball')],
