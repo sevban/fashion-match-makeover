@@ -340,7 +340,10 @@ export class BoardView {
     this.on.onTurn(turn, tool);
     for (const step of turn.steps) await this.play(step, cell);
     const longest = turn.steps.length;
-    if (longest >= 3) this.effects.praise(PRAISE[Math.min(longest - 3, PRAISE.length - 1)]);
+    if (longest >= 3) {
+      this.effects.praise(PRAISE[Math.min(longest - 3, PRAISE.length - 1)]);
+      this.sounds.combo(longest - 3);
+    }
     if (turn.shuffle) {
       if (tool !== 'mixtape') this.on.onMessage('No moves left, so the items were shuffled.');
       await this.rearrange(turn.shuffle);
@@ -366,6 +369,7 @@ export class BoardView {
 
     for (const blast of step.blasts) this.effects.blast(blast);
     this.sounds.play(blastCues(step.blasts));
+    if (step.matches) this.sounds.match(step.chain);
     if (step.blasts.some((b) => b.reach > 0 || b.type === 'all')) this.shake(step.blasts.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8);
 
     // These leave the board as the flying piece, so they don't pop.
