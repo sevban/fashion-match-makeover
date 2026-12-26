@@ -1,19 +1,22 @@
 import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
 import { FLY_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
-import { colorOf, glowTexture, heartTexture, kissTexture, starTexture, textureFor, wingTexture } from './art';
+import { bigKissTextures, colorOf, glowTexture, heartTexture, kissTexture, starTexture, textureFor, wingTexture } from './art';
 import { CELL, centerX, centerY } from './grid';
-import { LIPS_WIDTH, drawLips } from './lips';
+import { LIPS_PX } from './lips';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
 
 const GOLD = 0xffd34d;
 const ORANGE = 0xff9a2e;
 const PINK = 0xff5fae;
-/** The big kiss: puckered lips grow until the smack, relax, wait a little and fade. Then the message shows. */
+/**
+ * The big kiss, in three pictures: puckered lips grow until the smack, relax, then pull away and leave a lipstick mark.
+ * The message shows once the mark has faded.
+ */
 export const KISS_SMACK_MS = 750;
-const KISS_RELAX_MS = 260;
-const KISS_FADE_MS = 1350;
-export const KISS_MS = 1700;
+const KISS_LEAVE_MS = 1350;
+const KISS_FADE_MS = 1750;
+export const KISS_MS = 2150;
 const MIDDLE_X = (COLS * CELL) / 2;
 const MIDDLE_Y = (ROWS * CELL) / 2;
 const MAX_STARS = 360;
@@ -268,37 +271,39 @@ export class Effects {
     });
   }
 
-  /** For big combos: puckered lips grow to fill the board, kiss, relax and fade away. The message comes after. */
+  /** For big combos: lips fill the board, kiss it and leave their mark. The message comes after. */
   bigKiss(word: string, onShow = () => {}): Promise<void> {
     void this.inTurn(async () => {
       onShow();
-      const lips = new Graphics({ alpha: 0, rotation: -0.05 });
-      lips.position.set(MIDDLE_X, MIDDLE_Y);
-      this.layer.addChild(lips);
-      // Wide enough for the relaxed lips to nearly span the board.
-      const size = (COLS * CELL * 0.92) / LIPS_WIDTH;
+      const [puckered, relaxed, mark] = bigKissTextures().map((texture) => new Sprite({ texture, anchor: 0.5, alpha: 0 }));
+      const kiss = new Container({ children: [mark, relaxed, puckered], rotation: -0.05 });
+      kiss.position.set(MIDDLE_X, MIDDLE_Y);
+      this.layer.addChild(kiss);
+      const full = (COLS * CELL * 1.05) / LIPS_PX;
+      const calm = this.calm();
       let smacked = false;
-      let drawn = -1;
       await this.tweens.to(KISS_MS, (t) => {
         const ms = t * KISS_MS;
-        const grow = Math.min(1, ms / KISS_SMACK_MS);
-        const relax = Math.min(1, Math.max(0, (ms - KISS_SMACK_MS) / KISS_RELAX_MS));
-        const fade = Math.max(0, (ms - KISS_FADE_MS) / (KISS_MS - KISS_FADE_MS));
-        const pucker = this.calm() ? 0 : 1 - backOut(relax);
-        if (pucker !== drawn) {
-          drawn = pucker;
-          drawLips(lips.clear(), pucker, size);
-        }
+        /** 0 to 1 over a stretch of the kiss. */
+        const during = (from: number, length: number) => Math.min(1, Math.max(0, (ms - from) / length));
+        const grow = during(0, KISS_SMACK_MS);
+        const relax = during(KISS_SMACK_MS, 220);
+        const leave = during(KISS_LEAVE_MS, 200);
+        const fade = during(KISS_FADE_MS, KISS_MS - KISS_FADE_MS);
         // A last squeeze just before the smack.
         const squeeze = 0.08 * Math.sin(Math.PI * Math.max(0, (grow - 0.8) / 0.2));
-        lips.scale.set(this.calm() ? 1 : 0.08 + 0.92 * easeInOut(grow) - squeeze + 0.12 * fade);
-        lips.alpha = Math.min(1, ms / 120) * (1 - fade);
+        puckered.scale.set(full * (calm ? 1 : 0.08 + 0.92 * easeInOut(grow) - squeeze));
+        puckered.alpha = during(0, 120) * (1 - during(KISS_SMACK_MS, 70));
+        relaxed.scale.set(full * (calm ? 1 : 0.85 + 0.15 * backOut(relax) + 0.2 * leave));
+        relaxed.alpha = during(KISS_SMACK_MS, 50) * (1 - leave);
+        mark.scale.set(full * (calm ? 1 : 1 + 0.1 * fade));
+        mark.alpha = during(KISS_LEAVE_MS, 60) * (1 - fade);
         if (relax > 0 && !smacked) {
           smacked = true;
           this.sparkle(MIDDLE_X, MIDDLE_Y, 0xff5b8d, 36, 2.2);
         }
       }, { ease: (t) => t });
-      lips.destroy();
+      kiss.destroy({ children: true });
     });
     return this.praise(word);
   }

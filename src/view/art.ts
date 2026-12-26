@@ -1,5 +1,6 @@
 import { Texture } from 'pixi.js';
 import { WALL, KINDS, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
+import { LIPSTICK, PUCKERED, RELAXED } from './lips';
 
 /**
  * Placeholder art, drawn as SVG on a 100x100 square with 10 units of bleed on every side.
@@ -228,6 +229,7 @@ export const heartTexture = () => textures.get('heart')!;
 export const glowTexture = () => textures.get('glow')!;
 export const wingTexture = () => textures.get('wing')!;
 export const kissTexture = () => textures.get('kiss')!;
+export const bigKissTextures = () => ['puckered', 'relaxed', 'lipstick'].map((name) => textures.get(name)!);
 export const colorOf = (kind: number) => (kind < 0 ? 0xffffff : ITEMS[KINDS[kind]].color);
 
 async function rasterise(svg: string): Promise<Texture> {
@@ -250,6 +252,9 @@ export async function loadTextures() {
     ['heart', SPARK_HEART],
     ['glow', GLOW],
     ['kiss', wrap(shadowed(KISS), TEXTURE_PX)],
+    ['puckered', PUCKERED],
+    ['relaxed', RELAXED],
+    ['lipstick', LIPSTICK],
     ['ball', pieceSvg(-1, 'ball')],
     ['wing', wrap(wing, TEXTURE_PX)],
     ['puddle', wrap(PUDDLE, TEXTURE_PX)],
