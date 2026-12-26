@@ -16,7 +16,6 @@
   </g>
   <g fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="5">
     <use href="#h" transform="translate(618 560) rotate(18) scale(.38)"/>
-    <use href="#h" transform="translate(200 250) rotate(12) scale(.36)"/>
     <use href="#h" transform="translate(730 220) rotate(-14) scale(.4)"/>
   </g>
 </svg>
