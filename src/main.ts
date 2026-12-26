@@ -6,8 +6,8 @@ import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
-import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, mapHtml, rescueHtml, shopHtml, starsHtml, trayHtml } from './ui';
-import { loadTextures, pieceSvg } from './view/art';
+import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
 const TIP = 'Swap to match three. Tap special pieces.';
@@ -145,6 +145,19 @@ function openShop() {
   ask(shopHtml(wallet), 'Done', showGold, { label: 'Done', then: showGold });
 }
 
+const CLOSE = { label: 'Close', then: () => {} };
+
+/** Opened by the gear. It waits for the board, because a level that just ended has its own dialog. */
+async function openSettings() {
+  await view.whenIdle();
+  if (dialog.open || (document.body.dataset.screen === 'game' && run!.status !== 'playing')) return;
+  ask('<h2>Settings</h2>', 'Help', openHelp, CLOSE);
+}
+
+function openHelp() {
+  ask(helpHtml(), 'Close', CLOSE.then, CLOSE);
+}
+
 function saveRun() {
   save.run = run!.save();
   store(save);
@@ -261,6 +274,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && aiming && !dialog.open) takeAim(null);
 });
 $('shop').addEventListener('click', openShop);
+$('gear').addEventListener('click', () => void openSettings());
 $('dialog-body').addEventListener('click', (e) => {
   const id = clicked(e, 'buy') as keyof typeof SHOP | undefined;
   if (!id || !buy(wallet, id)) return;
@@ -270,11 +284,6 @@ $('dialog-body').addEventListener('click', (e) => {
   $('dialog-body').scrollTop = at;
   $('dialog-body').querySelector<HTMLElement>(`[data-buy=${id}]`)!.focus({ preventScroll: true });
 });
-
-for (const el of document.querySelectorAll<HTMLElement>('[data-piece]')) {
-  const [kind, special] = el.dataset.piece!.split(' ');
-  el.innerHTML = pieceSvg(Number(kind), special as 'row' | 'firework' | 'ball' | 'wings', 120);
-}
 
 async function boot() {
   await Promise.all([
