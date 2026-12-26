@@ -2,6 +2,7 @@ import { LOVE_FULL, type Goal, type Level } from './core/level';
 import { BOOSTS, POWERUPS, SHOP, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
+import type { Save } from './storage';
 import { beltSvg, bouquetSvg, goldenSvg, iceSvg, loveSvg, movingSvg, obstacleSvg, pieceSvg, portalSvg, wheelSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -91,9 +92,17 @@ const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';
 const WAVES = '<path class="line" d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>';
 const CROSS = '<path class="line" d="M16 9l6 6M22 9l-6 6"/>';
 
-export const settingsHtml = (muted: boolean) =>
-  `<h2>Settings</h2><button id="sound" type="button" role="switch" aria-checked="${!muted}" aria-label="Sound">
-    <svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}${muted ? CROSS : WAVES}</svg>Sound<b>${muted ? 'Off' : 'On'}</b></button>`;
+const switchHtml = (id: string, label: string, on: boolean, icon = '') =>
+  `<button id="${id}" class="switch" type="button" role="switch" aria-checked="${on}" aria-label="${label}">${icon}${label}<b>${on ? 'On' : 'Off'}</b></button>`;
+
+/** The most gold the testing setting gives. */
+export const MOST_GOLD = 999_999;
+
+export const settingsHtml = ({ muted, allAlbums, wallet }: Pick<Save, 'muted' | 'allAlbums' | 'wallet'>) =>
+  `<h2>Settings</h2>${switchHtml('sound', 'Sound', !muted, `<svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}${muted ? CROSS : WAVES}</svg>`)}
+    <h3>For testing</h3>${switchHtml('all-albums', 'Unlock all albums', allAlbums)}
+    <div class="set-gold"><input id="gold-amount" type="number" inputmode="numeric" min="0" max="${MOST_GOLD}" step="1" value="${wallet.gold}" aria-label="Gold amount"><button id="set-gold" type="button">Set gold</button></div>
+    <p role="status">You have ${goldHtml(wallet.gold)}</p>`;
 
 export const helpHtml = () =>
   `<h2>Help</h2><p>Swap neighbours to match three. Bigger matches make special pieces. Tap one to set it off.</p>

@@ -1,0 +1,39 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LEVELS } from '../src/core/levels';
+import { load, store } from '../src/storage';
+import { albumHtml, girlsHtml } from '../src/story/album';
+import { GIRLS } from '../src/story/girls';
+import { settingsHtml } from '../src/ui';
+
+describe('the settings for testing', () => {
+  const kept = new Map<string, string>();
+  beforeEach(() => vi.stubGlobal('localStorage', { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) }));
+  afterEach(() => {
+    kept.clear();
+    vi.unstubAllGlobals();
+  });
+
+  it('start with the albums as they were earned', () => {
+    expect(load().allAlbums).toBe(false);
+  });
+  it('are kept with the saved game, and leave the levels beaten alone', () => {
+    const save = load();
+    save.stars = [3, 2];
+    save.allAlbums = true;
+    save.wallet.gold = 5000;
+    store(save);
+    expect(load()).toMatchObject({ stars: [3, 2], allAlbums: true, wallet: { gold: 5000 } });
+  });
+  it('show the albums switch and the gold as they are now', () => {
+    const { wallet } = load();
+    wallet.gold = 1234;
+    expect(settingsHtml({ muted: false, allAlbums: true, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="true"/);
+    expect(settingsHtml({ muted: false, allAlbums: false, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="false"/);
+    expect(settingsHtml({ muted: false, allAlbums: false, wallet })).toContain('value="1234"');
+  });
+  it('open every photo of every girl', () => {
+    expect(girlsHtml(LEVELS.length).match(/data-girl=/g)).toHaveLength(GIRLS.length);
+    expect(girlsHtml(LEVELS.length)).not.toContain('secret');
+    for (let chapter = 1; chapter <= GIRLS.length; chapter++) expect(albumHtml(chapter, LEVELS.length)).not.toContain('empty');
+  });
+});

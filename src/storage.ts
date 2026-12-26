@@ -20,6 +20,8 @@ export interface Save {
   downloads: number[];
   /** The player got gold for a video, and has to play a level before the next one. */
   paid: boolean;
+  /** For testing: every photo shows in the albums, whatever has been beaten. */
+  allAlbums: boolean;
 }
 
 const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
@@ -110,9 +112,9 @@ export function load(): Save {
     const stars = Array.isArray(raw.stars) ? raw.stars.filter((s: unknown) => count(s) && s >= 1 && s <= 3).slice(0, LEVELS.length) : [];
     // The firework used to be a gift box.
     for (const cell of raw.run?.board?.cells ?? []) if (cell[1] === 'box') cell[1] = 'firework';
-    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null, wallet: readWallet(raw.wallet, stars), muted: raw.muted === true, downloads: Array.isArray(raw.downloads) ? raw.downloads.filter(count) : [], paid: raw.paid === true };
+    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null, wallet: readWallet(raw.wallet, stars), muted: raw.muted === true, downloads: Array.isArray(raw.downloads) ? raw.downloads.filter(count) : [], paid: raw.paid === true, allAlbums: raw.allAlbums === true };
   } catch {
-    return { stars: [], run: null, wallet: newWallet([]), muted: false, downloads: [], paid: false };
+    return { stars: [], run: null, wallet: newWallet([]), muted: false, downloads: [], paid: false, allAlbums: false };
   }
 }
 
