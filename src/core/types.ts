@@ -93,6 +93,8 @@ export interface Step {
 export interface Turn {
   valid: boolean;
   steps: Step[];
+  /** The player swapped two special pieces together. */
+  pair?: boolean;
   /** Present when the board ran out of moves and was rearranged. */
   shuffle: { id: number; to: number }[] | null;
 }

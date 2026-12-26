@@ -1,0 +1,33 @@
+import type { Turn } from './types';
+
+/** What a turn earns by its number of cascades or items cleared, whichever is better. The biggest come last. */
+const LEVELS = [
+  { steps: 3, clears: 15 },
+  { steps: 4, clears: 20 },
+  { steps: 5, clears: 28 },
+  { steps: 6, clears: 40 },
+];
+/** From this level on, a combo is big enough for the huge kiss. A casual player sees about one a game level. */
+export const BIG_COMBO = 2;
+
+const WORDS = [
+  ['Sweet!', 'Cute move!', 'Hey, you!', 'Ooh la la!'],
+  ['Charming!', 'So smooth!', 'Heart flutter!', 'Total crush!'],
+  ['Smitten!', 'Mwah!', 'What a kiss!', 'Swoon!'],
+  ['Swept away!', 'Head over heels!', 'Love at first swipe!', 'Irresistible!'],
+];
+
+/** How big a combo the turn was, from 0 to 3, or null when it was an ordinary move. */
+export function comboLevel({ steps, pair }: Turn): number | null {
+  const cleared = steps.reduce((sum, step) => sum + step.clears.length, 0);
+  const level = LEVELS.filter((l) => steps.length >= l.steps || cleared >= l.clears).length - 1;
+  // Two special pieces swapped together are always a big one, even when they clear little.
+  if (pair) return Math.max(level, BIG_COMBO);
+  return level < 0 ? null : level;
+}
+
+/** A message for a combo, never the one that was shown last. */
+export function comboWord(level: number, last = '', random = Math.random): string {
+  const words = WORDS[level].filter((word) => word !== last);
+  return words[Math.floor(random() * words.length)];
+}

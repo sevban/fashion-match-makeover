@@ -7,6 +7,8 @@ import { WALL, KINDS, type KindName, type Obstacle, type Piece, type Special } f
  */
 export const TEXTURE_UNITS = 120;
 const TEXTURE_PX = 240;
+/** Big enough to stay sharp when it covers the whole board. */
+export const KISS_MARK_PX = 1200;
 
 interface Item {
   /** Used for particles and blasts. */
@@ -211,6 +213,23 @@ export const wrap = (body: string, px: number) =>
 export const KISS = `<path d="M4 48C18 28 32 20 42 22q5 1 8 5 3-4 8-5c10-2 24 6 38 26-14 24-28 32-46 32S18 72 4 48z" fill="#e0284f"/><path d="M4 48q24-6 38-3 8 3 16 0 14-3 38 3-24 10-46 10T4 48z" fill="#7d0f2d"/>
   <path d="M28 66q20 8 42-1" stroke="#ff8fa9" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 
+/** The print that lips leave on a cheek, for big combos. The creases are gaps in the lipstick, fanning out from the middle. */
+function kissMark(): string {
+  const upper = 'M3 47C16 33 27 19 39 19q7 0 11 7 4-7 11-7c12 0 23 14 36 28-15-2-25-5-35-4q-7 1-12 4-5-3-12-4c-10-1-20 2-35 4z';
+  const lower = 'M7 52c14 0 23-3 32-2q6 1 11 3 5-2 11-3c9-1 18 2 32 2C83 70 68 83 50 83S17 70 7 52z';
+  const creases = Array.from({ length: 15 }, (_, i) => {
+    const x = 11 + i * 5.6;
+    const out = (x - 50) * 0.22;
+    // Uneven lengths, so it looks pressed rather than printed.
+    const long = [9, 14, 11, 16, 10][i % 5];
+    return `M${x} 46q${out * 0.2} ${-long * 0.5} ${out * 0.6} ${-long}M${x} 51q${out * 0.2} ${long * 0.6} ${out * 0.8} ${long * 1.25}`;
+  }).join('');
+  const lips = `<path d="${upper}"/><path d="${lower}"/>`;
+  return `<defs><mask id="creases" maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="120"><rect x="-10" y="-10" width="120" height="120" fill="#fff"/><path d="${creases}" stroke="#000" stroke-width="1.1" stroke-linecap="round" fill="none"/></mask>
+    <linearGradient id="stick" x2="0" y2="1"><stop stop-color="#ff3d68"/><stop offset=".5" stop-color="#d3123f"/><stop offset="1" stop-color="#ff3d68"/></linearGradient></defs>
+    <g fill="#fff0f3" stroke="#fff0f3" stroke-width="5" stroke-linejoin="round">${lips}</g><g fill="url(#stick)" mask="url(#creases)">${lips}</g>`;
+}
+
 const STAR = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 2l5 17 17 5-17 5-5 17-5-17-17-5 17-5z" fill="#fff"/></svg>';
 
 const textures = new Map<string, Texture>();
@@ -222,6 +241,7 @@ export const puddleTexture = () => textures.get('puddle')!;
 export const starTexture = () => textures.get('star')!;
 export const wingTexture = () => textures.get('wing')!;
 export const kissTexture = () => textures.get('kiss')!;
+export const kissMarkTexture = () => textures.get('kissMark')!;
 export const colorOf = (kind: number) => (kind < 0 ? 0xffffff : ITEMS[KINDS[kind]].color);
 
 async function rasterise(svg: string): Promise<Texture> {
@@ -242,6 +262,7 @@ export async function loadTextures() {
   const jobs: [string, string][] = [
     ['star', STAR],
     ['kiss', wrap(shadowed(KISS), TEXTURE_PX)],
+    ['kissMark', wrap(kissMark(), KISS_MARK_PX)],
     ['ball', pieceSvg(-1, 'ball')],
     ['wing', wrap(wing, TEXTURE_PX)],
     ['puddle', wrap(PUDDLE, TEXTURE_PX)],

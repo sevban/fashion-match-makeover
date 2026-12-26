@@ -16,6 +16,8 @@ const GAP_MS = 70;
 /** A sound held up this long, waiting for the browser to allow audio, would no longer fit the picture. */
 const LATE_MS = 200;
 const VOLUME = 1;
+/** How far into the kiss sound the lips smack. */
+export const SMACK_MS = 180;
 
 const SOUND_OF: Record<Blast['type'], SoundName> = { row: 'arrow', col: 'arrow', firework: 'firework', wings: 'wings', ball: 'ball', all: 'all' };
 
@@ -152,8 +154,8 @@ export class Synth {
   private smooch(t: number) {
     this.tone(t, 'sine', { length: 0.17, gain: 0.3, from: 520, to: 1150, attack: 0.05 });
     this.noise(t, 'bandpass', 5, { length: 0.17, gain: 0.7, from: 1300, to: 2900, attack: 0.09 });
-    this.noise(t, 'bandpass', 1.2, { at: 0.18, length: 0.06, gain: 1.2, from: 2300, to: 900, attack: 0.002 });
-    this.tone(t, 'sine', { at: 0.18, length: 0.09, gain: 0.45, from: 900, to: 260, attack: 0.002 });
+    this.noise(t, 'bandpass', 1.2, { at: SMACK_MS / 1000, length: 0.06, gain: 1.2, from: 2300, to: 900, attack: 0.002 });
+    this.tone(t, 'sine', { at: SMACK_MS / 1000, length: 0.09, gain: 0.45, from: 900, to: 260, attack: 0.002 });
   }
 
   /** The bowstring twangs, then the arrow swishes away. */
