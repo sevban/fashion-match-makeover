@@ -38,6 +38,7 @@ interface Callbacks {
 
 export class BoardView {
   readonly app = new Application();
+  readonly sounds = new Sounds();
   private world = new Container();
   private puddles = new Container();
   private pieces = new Container();
@@ -48,7 +49,6 @@ export class BoardView {
   private wet = new Map<number, Sprite>();
   private tweens!: Tweens;
   private effects!: Effects;
-  private sounds = new Sounds();
   private board!: Board;
   private busy = false;
   private locked = false;

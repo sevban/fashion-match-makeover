@@ -82,6 +82,14 @@ const SPECIALS = [
   { icon: pieceSvg(-1, 'ball', 120), name: 'Disco ball', about: 'Match 5 in a line. Clears one item everywhere.' },
 ];
 
+const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';
+const WAVES = '<path class="line" d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>';
+const CROSS = '<path class="line" d="M16 9l6 6M22 9l-6 6"/>';
+
+export const settingsHtml = (muted: boolean) =>
+  `<h2>Settings</h2><button id="sound" type="button" role="switch" aria-checked="${!muted}" aria-label="Sound">
+    <svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}${muted ? CROSS : WAVES}</svg>Sound<b>${muted ? 'Off' : 'On'}</b></button>`;
+
 export const helpHtml = () =>
   `<h2>Help</h2><p>Swap neighbours to match three. Bigger matches make special pieces. Tap one to set it off.</p>
     <ul class="help">${SPECIALS.map((s) => `<li><i>${s.icon}</i><p><b>${s.name}</b>${s.about}</p></li>`).join('')}</ul>`;

@@ -6,7 +6,7 @@ import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
-import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -37,6 +37,8 @@ const view = new BoardView($('board'), {
   onMessage: say,
   onSettled: settled,
 });
+
+view.sounds.muted = save.muted;
 
 let messageTimer = 0;
 function say(text: string) {
@@ -151,7 +153,16 @@ const CLOSE = { label: 'Close', then: () => {} };
 async function openSettings() {
   await view.whenIdle();
   if (dialog.open || (document.body.dataset.screen === 'game' && run!.status !== 'playing')) return;
-  ask('<h2>Settings</h2>', 'Help', openHelp, CLOSE);
+  ask(settingsHtml(save.muted), 'Help', openHelp, CLOSE);
+}
+
+function toggleSound() {
+  save.muted = view.sounds.muted = !save.muted;
+  store(save);
+  // A chime shows that the sound is back.
+  view.sounds.create();
+  $('dialog-body').innerHTML = settingsHtml(save.muted);
+  $('sound').focus({ preventScroll: true });
 }
 
 function openHelp() {
@@ -276,6 +287,7 @@ document.addEventListener('keydown', (e) => {
 $('shop').addEventListener('click', openShop);
 $('gear').addEventListener('click', () => void openSettings());
 $('dialog-body').addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('#sound')) return toggleSound();
   const id = clicked(e, 'buy') as keyof typeof SHOP | undefined;
   if (!id || !buy(wallet, id)) return;
   store(save);
