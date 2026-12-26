@@ -103,6 +103,30 @@ describe('setting off special pieces', () => {
     const b = boardWith({ '4,3': '0-', '4,4': '1-' });
     expect(cleared(b.swap(cellAt(4, 3), cellAt(4, 4))).size).toBe(15);
   });
+  it('an arrow and a firework fire three rows in order, then three columns', () => {
+    const b = boardWith({ '3,3': '0-', '3,4': '1#' });
+    const { blasts, clears } = b.swap(cellAt(3, 3), cellAt(3, 4)).steps[0];
+    expect(blasts.map((x) => [x.type, x.cell])).toEqual([
+      ['row', cellAt(2, 4)], ['row', cellAt(3, 4)], ['row', cellAt(4, 4)],
+      ['col', cellAt(3, 3)], ['col', cellAt(3, 4)], ['col', cellAt(3, 5)],
+    ]);
+    const delays = blasts.map((x) => x.delay);
+    expect(delays).toEqual([...new Set(delays)].sort((x, y) => x - y));
+    // Items go with the first line that reaches them.
+    const at = (r: number, c: number) => clears.find((x) => x.cell === cellAt(r, c))!.delay;
+    expect(at(2, 4)).toBe(delays[0]);
+    expect(at(3, 4)).toBe(delays[1]);
+    expect(at(4, 0)).toBeLessThan(delays[3]);
+    expect(at(0, 3)).toBeGreaterThan(delays[3]);
+  });
+
+  it('an arrow and a firework in a corner fire the lines that fit', () => {
+    const b = boardWith({ '0,1': '0-', '0,0': '1#' });
+    const turn = b.swap(cellAt(0, 1), cellAt(0, 0));
+    expect(turn.steps[0].blasts.map((x) => x.type)).toEqual(['row', 'row', 'col', 'col']);
+    expect(cleared(turn).size).toBe(28);
+  });
+
   it('an arrow and a firework clear three rows and three columns', () => {
     const b = boardWith({ '4,3': '0-', '4,4': '1#' });
     expect(cleared(b.swap(cellAt(4, 3), cellAt(4, 4))).size).toBe(24 + 24 - 9);
