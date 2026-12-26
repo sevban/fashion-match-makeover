@@ -66,9 +66,40 @@ export class Board {
     return this.settle(this.finish(step));
   }
 
+  /** Clear one cell, whatever it holds. A special piece goes off. */
+  zap(cell: number): Turn {
+    if (!this.grid[cell]) return { valid: false, steps: [], shuffle: null };
+    const step = this.emptyStep(1);
+    this.blow(step, [{ cell, delay: 0 }], new Set());
+    return this.settle(this.finish(step));
+  }
+
+  /** Swap two neighbours even if nothing matches. A special piece only goes off as part of a match or a pair. */
+  place(a: number, b: number): Turn {
+    if (!adjacent(a, b) || !this.grid[a] || !this.grid[b]) return { valid: false, steps: [], shuffle: null };
+    const combo = isCombo(this.grid, a, b);
+    [this.grid[a], this.grid[b]] = [this.grid[b], this.grid[a]];
+    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a]));
+  }
+
+  shuffle(): Turn {
+    return { valid: true, steps: [], shuffle: this.rearrange() };
+  }
+
+  /** Turn plain items into special pieces, at random spots. */
+  plant(specials: Special[]) {
+    for (const special of specials) {
+      const plain = this.grid.filter((p) => p?.special === 'none');
+      const piece = plain[Math.floor(this.rng() * plain.length)];
+      if (!piece) return;
+      piece.special = special;
+      if (special === 'ball') piece.kind = -1;
+    }
+  }
+
   /** Play out every cascade after the first step. */
-  private settle(first: Step): Turn {
-    const steps = [first];
+  private settle(first: Step | null): Turn {
+    const steps = first ? [first] : [];
     for (let step; (step = this.echoStep(steps.length + 1) ?? this.matchStep(steps.length + 1)); ) steps.push(step);
     this.score += steps.reduce((sum, s) => sum + s.points, 0);
 

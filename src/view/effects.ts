@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
 import { FLY_MS } from '../core/board';
 import { COLS, ROWS, colOf, rowOf, type Blast } from '../core/types';
-import { flyerTexture, starTexture } from './art';
+import { flyerTexture, kissTexture, starTexture } from './art';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
 
 export const CELL = 100;
@@ -114,6 +114,21 @@ export class Effects {
         // Narrowing and widening reads as flapping.
         sprite.scale.set(0.5 * (1 + 0.35 * arc) * (this.calm() ? 1 : 0.85 + 0.15 * Math.cos(t * 28)), 0.5 * (1 + 0.35 * arc));
       }, { wait, ease: easeInOut })
+      .then(() => sprite.destroy());
+  }
+
+  /** A lipstick mark stamped on an item, just before it clears. */
+  kiss(cell: number): Promise<void> {
+    const sprite = new Sprite({ texture: kissTexture(), anchor: 0.5 });
+    sprite.position.set(centerX(cell), centerY(cell));
+    this.layer.addChild(sprite);
+    return this.tweens
+      .to(340, (t) => {
+        const press = Math.min(1, t * 2);
+        sprite.scale.set(this.calm() ? 0.45 : 0.45 + 0.6 * (1 - press) ** 2);
+        sprite.alpha = Math.min(1, t * 5);
+        sprite.rotation = -0.15;
+      }, { ease: (t) => t })
       .then(() => sprite.destroy());
   }
 

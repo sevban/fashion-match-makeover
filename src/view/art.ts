@@ -148,8 +148,13 @@ export function pieceSvg(kind: number, special: Special, px = TEXTURE_PX): strin
   return wrap(body, px);
 }
 
-const wrap = (body: string, px: number) =>
+export const wrap = (body: string, px: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="-10 -10 120 120">${body}</svg>`;
+
+/** The Kiss power-up: a lipstick mark. */
+export const KISS = `<path d="M4 48C18 28 32 20 42 22q5 1 8 5 3-4 8-5c10-2 24 6 38 26-14 24-28 32-46 32S18 72 4 48z" fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M4 48C18 28 32 20 42 22q5 1 8 5 3-4 8-5c10-2 24 6 38 26-14 24-28 32-46 32S18 72 4 48z" fill="#e0284f"/><path d="M4 48q24-6 38-3 8 3 16 0 14-3 38 3-24 10-46 10T4 48z" fill="#7d0f2d"/>
+  <path d="M28 66q20 8 42-1" stroke="#ff8fa9" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 
 const STAR = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 2l5 17 17 5-17 5-5 17-5-17-17-5 17-5z" fill="#fff"/></svg>';
 
@@ -159,6 +164,7 @@ const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `
 export const textureFor = (p: Pick<Piece, 'kind' | 'special'>) => textures.get(key(p.kind, p.special))!;
 export const starTexture = () => textures.get('star')!;
 export const flyerTexture = () => textures.get('flyer')!;
+export const kissTexture = () => textures.get('kiss')!;
 export const colorOf = (kind: number) => (kind < 0 ? 0xffffff : ITEMS[KINDS[kind]].color);
 
 async function rasterise(svg: string): Promise<Texture> {
@@ -178,6 +184,7 @@ async function rasterise(svg: string): Promise<Texture> {
 export async function loadTextures() {
   const jobs: [string, string][] = [
     ['star', STAR],
+    ['kiss', wrap(KISS, TEXTURE_PX)],
     ['ball', pieceSvg(-1, 'ball')],
     ['flyer', wrap(`${WINGS}${heart(50, 54, 25, 'fill="#fff" stroke="#fff" stroke-width=".35"')}${heart(50, 54, 24, 'fill="#ff3d6e"')}`, TEXTURE_PX)],
     ...KINDS.flatMap((_, kind) =>

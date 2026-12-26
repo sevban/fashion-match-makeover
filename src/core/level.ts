@@ -19,6 +19,9 @@ export interface Level {
 export interface SavedRun {
   level: number;
   movesLeft: number;
+  /** Moves bought during the level. */
+  extra?: number;
+  unlimited?: boolean;
   done: number[];
   board: SavedBoard;
 }
@@ -40,40 +43,51 @@ export function progress(goal: Goal, step: Turn['steps'][number]): number {
 export class Run {
   readonly board: Board;
   movesLeft: number;
+  extra: number;
+  unlimited: boolean;
   /** Progress on each goal, never more than its count. */
   done: number[];
 
   constructor(readonly number: number, readonly level: Level, rng: Rng = Math.random, saved?: SavedRun) {
     this.board = new Board(rng, saved?.board, level.kinds);
     this.movesLeft = saved?.movesLeft ?? level.moves;
+    this.extra = saved?.extra ?? 0;
+    this.unlimited = saved?.unlimited ?? false;
     this.done = saved?.done.slice() ?? level.goals.map(() => 0);
     this.aim();
   }
 
-  /** Count a turn the board has just played. */
-  take(turn: Turn) {
+  /** Count a turn the board has just played. Turns made with a power-up are free. */
+  take(turn: Turn, free = false) {
     if (!turn.valid) return;
-    this.movesLeft--;
+    if (!free && !this.unlimited) this.movesLeft--;
     this.done = this.level.goals.map((goal, i) =>
       Math.min(goal.count, this.done[i] + turn.steps.reduce((sum, step) => sum + progress(goal, step), 0)),
     );
     this.aim();
   }
 
-  get status(): Status {
-    if (this.level.goals.every((goal, i) => this.done[i] >= goal.count)) return 'won';
-    return this.movesLeft > 0 ? 'playing' : 'lost';
+  /** Also brings a lost level back. */
+  addMoves(count: number) {
+    this.movesLeft += count;
+    this.extra += count;
   }
 
-  /** Three stars with a quarter of the moves to spare, two with a tenth. */
+  get status(): Status {
+    if (this.level.goals.every((goal, i) => this.done[i] >= goal.count)) return 'won';
+    return this.unlimited || this.movesLeft > 0 ? 'playing' : 'lost';
+  }
+
+  /** Three stars with a quarter of the moves to spare, two with a tenth. Bought moves don't count. */
   get stars(): number {
     if (this.status !== 'won') return 0;
-    const spare = this.movesLeft / this.level.moves;
+    if (this.unlimited) return 1;
+    const spare = (this.movesLeft - this.extra) / this.level.moves;
     return spare >= 0.25 ? 3 : spare >= 0.1 ? 2 : 1;
   }
 
   save(): SavedRun {
-    return { level: this.number, movesLeft: this.movesLeft, done: this.done.slice(), board: this.board.save() };
+    return { level: this.number, movesLeft: this.movesLeft, extra: this.extra, unlimited: this.unlimited, done: this.done.slice(), board: this.board.save() };
   }
 
   private aim() {
