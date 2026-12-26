@@ -17,7 +17,7 @@ export interface Girl {
 export const GIRLS: Girl[] = [
   {
     name: 'Mia', age: 26, job: 'Barista and painter', about: 'Quick to tease, slow to admit she likes you.',
-    look: { skin: '#ffd9bd', hair: 'waves', fringe: 'side', hairColor: '#a8482a', eyes: '#3d8f5f', lips: '#d8415f', extras: ['freckles'] },
+    look: { skin: '#ffd9bd', hair: 'waves', fringe: 'side', hairColor: '#e0301e', eyes: '#3d8f5f', lips: '#d8415f', extras: ['freckles'] },
     work: { cut: 'apron', color: '#fff0e2', second: '#c4304f' }, casual: { cut: 'jacket', color: '#3f6fb5', second: '#fff0e2' }, party: { cut: 'dress', color: '#1f7a5c', second: '#ffd34d' },
   },
   {
@@ -96,9 +96,9 @@ export const GIRLS: Girl[] = [
     work: { cut: 'dress', color: '#e0284f', second: '#ffd34d' }, casual: { cut: 'tee', color: '#fff4ec', second: '#e0284f' }, party: { cut: 'dress', color: '#c4183f', second: '#ffffff' },
   },
   {
-    name: 'Amira', age: 33, job: 'Perfumer', about: 'Remembers people by scent. Yours is coffee and nerves.',
-    look: { skin: '#dba67c', hair: 'headscarf', fringe: 'middle', hairColor: '#c98aa8', eyes: '#6a4a24', lips: '#b83a58', extras: [] },
-    work: { cut: 'shirt', color: '#f0e2ee', second: '#a3568a' }, casual: { cut: 'jacket', color: '#8a5f9e', second: '#fff4ec' }, party: { cut: 'sweater', color: '#5a2a5e', second: '#ffc933' },
+    name: 'Celeste', age: 33, job: 'Perfumer', about: 'Remembers people by scent. Yours is coffee and nerves.',
+    look: { skin: '#ffdfca', hair: 'waves', fringe: 'middle', hairColor: '#d9d3ea', eyes: '#7a6ac8', lips: '#b3245a', extras: ['studs'] },
+    work: { cut: 'shirt', color: '#f0e2ee', second: '#a3568a' }, casual: { cut: 'jacket', color: '#8a5f9e', second: '#fff4ec' }, party: { cut: 'dress', color: '#5a2a8e', second: '#ffc933' },
   },
   {
     name: 'Robin', age: 29, job: 'Chess champion', about: 'Hates losing. Keeps asking you for one more game.',

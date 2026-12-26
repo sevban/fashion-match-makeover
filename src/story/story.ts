@@ -38,7 +38,7 @@ export function pictureFor(level: number): string | null {
   if (!girl || !scene) return null;
   return drawn(`level ${level}`, () => {
     const { back, front = '' } = place(scene.place);
-    const her = figure(girl.look, girl[scene.outfit], scene.mood, scene.pose, scene.prop && PROPS[scene.prop]);
+    const her = figure(girl.look, girl[scene.outfit], scene.mood, scene.pose, scene.prop && PROPS[scene.prop], scene.shades);
     return `${back}<g transform="translate(${scene.x ?? 0} 0)">${her}</g>${front}`;
   });
 }
