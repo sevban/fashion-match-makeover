@@ -4,7 +4,7 @@ import type { Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isFixed, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
 import { TEXTURE_UNITS, colorOf, puddleTexture, textureFor } from './art';
-import { CELL, Effects, KISS_LAND_MS, centerX, centerY } from './effects';
+import { CELL, Effects, KISS_MS, KISS_SMACK_MS, centerX, centerY } from './effects';
 import { SMACK_MS, Sounds, blastCues, makesSpecial } from './sound';
 import { Tweens, backOut, easeInOut, fall } from './tween';
 
@@ -365,11 +365,11 @@ export class BoardView {
       void this.effects.praise(this.word, () => this.sounds.combo(level));
       return;
     }
-    // The smack comes a moment into its sound, so that starts before the lips land.
+    // The smack comes a moment into its sound, so that starts before the lips do it. The fanfare goes with the message.
     void this.effects.bigKiss(this.word, () =>
       this.sounds.play([
-        { sound: 'smooch', at: KISS_LAND_MS - SMACK_MS, size: 0 },
-        { sound: 'combo', at: KISS_LAND_MS, size: level },
+        { sound: 'smooch', at: KISS_SMACK_MS - SMACK_MS, size: 0 },
+        { sound: 'combo', at: KISS_MS, size: level },
       ]),
     );
   }
