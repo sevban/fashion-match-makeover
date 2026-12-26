@@ -269,6 +269,8 @@ const ICE = `<rect x="-2" y="-2" width="104" height="104" fill="#9fdcf5"/><path 
   <path d="M58 90q22-6 34-28M12 40q14-2 22-12M72 98q14-6 22-18" stroke="#fff" stroke-width="4.500" fill="none" stroke-linecap="round"/><rect x="-2" y="-2" width="104" height="104" fill="none" stroke="#6fbfe3" stroke-width="3"/>`;
 /** Ice by itself, as the help shows it. */
 export const iceSvg = (px = TEXTURE_PX) => wrap(shadowed(ICE), px);
+/** The love meter: a heart, partly full. */
+export const loveSvg = (px = TEXTURE_PX) => wrap(shadowed(`<clipPath id="full"><path d="M0 46q25-10 50 0t50 0v60H0z"/></clipPath>${heart(50, 54, 52, 'fill="#fff" stroke="#4a1030" stroke-width=".1"')}<g clip-path="url(#full)">${heart(50, 54, 46, 'fill="#ff3d6e"')}</g><path d="M22 34q4-12 15-13" stroke="#ffb3c9" stroke-width="6" fill="none" stroke-linecap="round"/>`), px);
 /** A portal with its countdown, as the help shows moving ones. */
 export const movingSvg = (px = TEXTURE_PX) => wrap(shadowed(`${portalArt()}<g transform="translate(56 52) scale(.46)">${hubArt(JUMP_EVERY)}</g>`), px);
 /** A belt by itself, as the help shows it. */

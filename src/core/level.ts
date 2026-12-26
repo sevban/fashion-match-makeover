@@ -11,7 +11,14 @@ export type Goal =
   /** Make items fall through portals. */
   | { type: 'send'; count: number }
   /** Bring bouquets down to the bottom. */
-  | { type: 'deliver'; count: number };
+  | { type: 'deliver'; count: number }
+  /** Fill the love meter to the top once. The count is always LOVE_FULL. */
+  | { type: 'love'; count: number };
+
+/** What the love meter holds, what is in it at the start, and what each cleared item adds. */
+export const LOVE_FULL = 100;
+export const LOVE_START = 50;
+export const LOVE_EACH = 2;
 
 export interface Level {
   moves: number;
@@ -26,6 +33,8 @@ export interface Level {
   belts?: BeltMap;
   ice?: IceMap;
   wheels?: WheelMap;
+  /** What the love meter loses with every move. The level is lost if it runs empty. Without this there is no meter. */
+  drain?: number;
   tip?: string;
 }
 
@@ -35,6 +44,8 @@ export interface SavedRun {
   /** Moves bought during the level. */
   extra?: number;
   unlimited?: boolean;
+  /** What is in the love meter. Missing when there is none. */
+  love?: number;
   done: number[];
   board: SavedBoard;
 }
@@ -45,6 +56,7 @@ export type Status = 'playing' | 'won' | 'lost';
 export function progress(goal: Goal, step: Turn['steps'][number]): number {
   if (goal.type === 'send') return step.sent;
   if (goal.type === 'deliver') return step.delivered.length;
+  if (goal.type === 'love') return step.clears.length * LOVE_EACH;
   if (goal.type === 'clear') return step.breaks.filter((b) => b.type === goal.obstacle && !b.left).length - (goal.obstacle === 'ivy' ? step.grown.length : 0);
   return step.clears.filter((c) => c.kind === goal.kind).length;
 }
@@ -55,6 +67,8 @@ export class Run {
   movesLeft: number;
   extra: number;
   unlimited: boolean;
+  /** What is in the love meter. It only counts in a level that has one. */
+  love: number;
   /** Progress on each goal, never more than its count. Below zero when ivy has spread further than it started. */
   done: number[];
 
@@ -63,7 +77,8 @@ export class Run {
     this.movesLeft = saved?.movesLeft ?? level.moves;
     this.extra = saved?.extra ?? 0;
     this.unlimited = saved?.unlimited ?? false;
-    this.done = saved?.done.slice() ?? level.goals.map(() => 0);
+    this.love = saved?.love ?? LOVE_START;
+    this.done = saved?.done.slice() ?? level.goals.map((goal) => (goal.type === 'love' ? LOVE_START : 0));
     this.aim();
   }
 
@@ -72,22 +87,33 @@ export class Run {
     if (!turn.valid) return;
     if (!free) this.board.countMove(!this.unlimited);
     if (!free && !this.unlimited) this.movesLeft--;
+    const warm = Math.min(LOVE_FULL, this.love + turn.steps.reduce((sum, step) => sum + step.clears.length, 0) * LOVE_EACH);
+    this.love = free || this.unlimited ? warm : Math.max(0, warm - (this.level.drain ?? 0));
     this.done = this.level.goals.map((goal, i) =>
+      // Once the meter has been full, that goal is met for good. Until then it goes up and down.
+      goal.type === 'love' ? (this.done[i] === LOVE_FULL || warm === LOVE_FULL ? LOVE_FULL : this.love) :
       Math.min(goal.count, this.done[i] + turn.steps.reduce((sum, step) => sum + progress(goal, step), 0)),
     );
     this.aim();
   }
 
-  /** Also brings a lost level back, so alarm clocks get the moves too. */
+  /** Also brings a lost level back, so alarm clocks get the moves too, and a low love meter is topped up. */
   addMoves(count: number) {
     this.board.delayClocks(count);
+    this.love = Math.max(this.love, LOVE_START);
+    this.done = this.level.goals.map((goal, i) => (goal.type === 'love' ? Math.max(this.done[i], this.love) : this.done[i]));
     this.movesLeft += count;
     this.extra += count;
   }
 
+  /** The love meter has run empty. */
+  get heartbroken(): boolean {
+    return !!this.level.drain && !this.love;
+  }
+
   get status(): Status {
     if (this.level.goals.every((goal, i) => this.done[i] >= goal.count)) return 'won';
-    return this.unlimited || (this.movesLeft > 0 && !this.board.rang) ? 'playing' : 'lost';
+    return this.unlimited || (this.movesLeft > 0 && !this.board.rang && !this.heartbroken) ? 'playing' : 'lost';
   }
 
   /** Three stars with a quarter of the moves to spare, two with a tenth. Bought moves don't count. */
@@ -99,7 +125,7 @@ export class Run {
   }
 
   save(): SavedRun {
-    return { level: this.number, movesLeft: this.movesLeft, extra: this.extra, unlimited: this.unlimited, done: this.done.slice(), board: this.board.save() };
+    return { level: this.number, movesLeft: this.movesLeft, extra: this.extra, unlimited: this.unlimited, ...(this.level.drain ? { love: this.love } : {}), done: this.done.slice(), board: this.board.save() };
   }
 
   private aim() {

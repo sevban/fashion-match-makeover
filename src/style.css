@@ -68,6 +68,13 @@ body:not([data-screen=loading]) #loading { display: none; }
 #moves { min-width: 2ch; font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .few #moves { color: #b3002d; }
 #till #goals { grid-area: 1 / 2 / 3 / 3; }
+/* The love meter, in levels that have one. */
+#meter { grid-area: 3 / 1 / 4 / -1; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 6px; margin-top: 2px; }
+#meter svg { display: block; width: 30px; height: 30px; }
+#meter > i { height: 18px; padding: 3px; border-radius: 9px; background: var(--wine); }
+#meter i i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(#ff8fb0, #ff3d6e 60%); transition: width .3s; }
+#meter .low i { background: linear-gradient(#ffe89a, var(--gold) 60%); }
+#meter b { font-size: 14px; font-weight: 700; }
 #till div { grid-area: 1 / 3 / 3 / 4; display: grid; gap: 6px; }
 .goals { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; padding: 0; list-style: none; }
 .goals li { display: grid; justify-items: center; font-size: 18px; line-height: 1; }
@@ -200,6 +207,7 @@ body.compact[data-screen=game] { background: var(--wall); }
 .compact main { grid-template-rows: auto minmax(180px, 1fr) auto auto; gap: 6px; padding-top: 14px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
 .compact #till { grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; }
 .compact #level { font-size: 17px; }
+.compact #meter { margin-top: 0; }
 .compact #till div { grid-area: 1 / 2; grid-auto-flow: column; justify-content: end; }
 .compact #till button { padding: 0 10px; min-height: 40px; font-size: 14px; }
 .compact #till p { grid-area: 2 / 1; flex-direction: column; align-items: start; gap: 0; font-size: 12px; }
@@ -232,6 +240,10 @@ body.compact[data-screen=game] { background: var(--wall); }
   #goals svg { width: 56px; height: 56px; }
   #goals li { font-size: 22px; }
   #hint { background: var(--gold); }
+  /* The meter or a fifth goal needs a row, so the buttons share one. */
+  #till:has(#meter:not([hidden]), li:nth-child(5)) { gap: 14px; }
+  #till:has(#meter:not([hidden]), li:nth-child(5)) div { grid-template-columns: 1fr 1fr; }
+  #till:has(#meter:not([hidden]), li:nth-child(5)) #goals svg { width: 48px; height: 48px; }
   #message { height: auto; min-height: 2.5em; padding: 0; text-align: left; font-size: 20px; line-height: 1.25; }
 }
 /* A phone on its side: the board takes the full height, with the score beside it. */
@@ -249,7 +261,11 @@ body.compact[data-screen=game] { background: var(--wall); }
   #level { grid-area: 1 / 1; }
   #till p { grid-area: 1 / 2; }
   #till #goals { grid-area: 2 / 1 / 3 / 3; }
-  #till div { grid-area: 3 / 1 / 4 / 3; grid-template-columns: 1fr 1fr; }
+  #till div { grid-area: 4 / 1 / 5 / 3; grid-template-columns: 1fr 1fr; }
+  /* With a meter or a fifth goal, the goals keep to one row. */
+  #till:has(#meter:not([hidden]), li:nth-child(5)) { gap: 6px 10px; }
+  #till:has(#meter:not([hidden]), li:nth-child(5)) #goals { flex-wrap: nowrap; }
+  #till:has(#meter:not([hidden]), li:nth-child(5)) #goals svg { width: min(36px, 100%); height: 36px; }
   #tray { grid-area: 2 / 2; gap: 6px; padding: 0; }
   #tray button { height: 46px; }
   #tray i svg { width: 38px; height: 38px; }

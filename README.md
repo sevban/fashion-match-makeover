@@ -171,6 +171,12 @@ From level 271, a level can list more places for its portals in `jumps`, each a 
 until something is cleared, and then they fall along the new routes. Every map has to follow the same rules as a level's `portals`. Golden
 portals stay where `portals` puts them, so `jumps` leaves them out.
 
+## The love meter
+
+From level 286, a level with a `drain` has a love meter. It holds 100, starts half full, gains 2 for every item cleared, and loses its
+`drain` after every move. The level is lost if it runs empty. A `love` goal is met when it has been full once. Power-ups fill it without
+draining it, unlimited moves stop the drain, and bought moves top it up to half.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.

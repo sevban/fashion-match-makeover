@@ -1,7 +1,7 @@
 import '@fontsource/shrikhand/latin-400.css';
 import '@fontsource-variable/outfit/wght.css';
 import './style.css';
-import { Run, progress } from './core/level';
+import { LOVE_EACH, LOVE_FULL, Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, CHAPTER, SHOP, boostCost, buy, reward, spend, startWith, type Boost, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
@@ -13,7 +13,7 @@ import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
 import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, photoHtml, swipeHtml } from './story/album';
-import { $, BACK_ICON, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { $, BACK_ICON, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -24,6 +24,8 @@ const dialog = $<HTMLDialogElement>('dialog');
 let run: Run | null = null;
 /** Goal progress as shown, which follows the animation rather than the rules. */
 let shown: number[] = [];
+/** The love meter as shown, in the same way. */
+let warmth = 0;
 /** The power-up waiting for the player to pick a spot. */
 let aiming: 'kiss' | 'switch' | null = null;
 
@@ -39,6 +41,7 @@ const view = new BoardView($('board'), {
   },
   onStep: (step) => {
     shown = run!.level.goals.map((goal, i) => Math.min(goal.count, shown[i] + progress(goal, step)));
+    warmth = Math.min(LOVE_FULL, warmth + step.clears.length * LOVE_EACH);
     showGoals();
   },
   onMessage: say,
@@ -98,6 +101,26 @@ function showTray() {
 
 function showGoals() {
   $('goals').innerHTML = goalsHtml(run!.level, shown);
+  const { drain } = run!.level;
+  const meter = $('meter');
+  meter.hidden = !drain;
+  if (!drain) return;
+  // Only the width changes from one time to the next, so that it slides there.
+  const next = document.createElement('template');
+  next.innerHTML = meterHtml(warmth, drain);
+  const [bar, was] = [next.content.querySelector('i')!, meter.querySelector('i')];
+  if (!was) return meter.replaceChildren(next.content);
+  was.className = bar.className;
+  was.setAttribute('aria-valuenow', String(warmth));
+  was.querySelector('i')!.style.width = bar.querySelector('i')!.style.width;
+  meter.querySelector('b')!.textContent = next.content.querySelector('b')!.textContent;
+}
+
+/** Goals and meter as the rules have them. */
+function catchUp() {
+  shown = run!.done.slice();
+  warmth = run!.love;
+  showGoals();
 }
 
 function showGold() {
@@ -148,11 +171,10 @@ async function showGame() {
   view.wakeUp();
   $('level').textContent = `Level ${run!.number}`;
   tell(run!.level.tip ?? TIP);
-  shown = run!.done.slice();
   aiming = null;
   showTray();
   showMoves();
-  showGoals();
+  catchUp();
   arrange();
   await view.show(run!.board, async () => {
     await partCurtain();
@@ -229,7 +251,7 @@ function offer(number: number) {
   const hardest = number % CHAPTER === 0 ? '<p>The hardest level of the chapter.</p>' : '';
   ask(
     `<h2>Level ${number}</h2>${hardest}<ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>
-    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${(level.layout || level.portals || level.belts) && level.tip ? `<p>${level.tip}</p>` : ''}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
+    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${(level.layout || level.portals || level.belts || level.drain) && level.tip ? `<p>${level.tip}</p>` : ''}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
     'Play',
     () => play(number, picked),
   );
@@ -418,11 +440,12 @@ function giveMoves(id: 'moves' | 'unlimited') {
   if (id === 'moves') run!.addMoves(EXTRA_MOVES);
   else run!.unlimited = true;
   view.showCounts();
+  catchUp();
   saveRun();
   view.unlock();
   showMoves();
   showTray();
-  say(id === 'moves' ? `${EXTRA_MOVES} more moves. Go for it!` : run!.board.grid.some((p) => p!.clock !== undefined) ? 'No move limit now, and the clocks have stopped.' : 'No move limit now. Take your time.');
+  say(id === 'moves' ? `${EXTRA_MOVES} more moves. Go for it!` : run!.board.grid.some((p) => p!.clock !== undefined) ? 'No move limit now, and the clocks have stopped.' : run!.level.drain ? 'No move limit now, and the meter has stopped draining.' : 'No move limit now. Take your time.');
 }
 
 function takeAim(id: 'kiss' | 'switch' | null) {
@@ -460,6 +483,8 @@ async function choosePower(id: PowerUp) {
 
 async function settled() {
   const { number, status, level } = run!;
+  // The meter drains once everything has settled.
+  if (level.drain) catchUp();
   if (status === 'playing') {
     saveRun();
     return;
@@ -470,8 +495,9 @@ async function settled() {
     store(save);
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
     const rang = run!.board.rang && run!.movesLeft > 0;
-    await view.finale({ lines: rang ? ['An alarm', 'rang!'] : ['Out of', 'moves!'], stars: null });
-    ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void offerNext(number));
+    const cold = !rang && run!.heartbroken && run!.movesLeft > 0;
+    await view.finale({ lines: rang ? ['An alarm', 'rang!'] : cold ? ['Out of', 'love!'] : ['Out of', 'moves!'], stars: null });
+    ask(`<h2>${rang ? 'An alarm rang' : cold ? 'Out of love' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}${run!.heartbroken ? ' Extra moves fill the love meter half way too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void offerNext(number));
     $('rescue').onclick = async (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
       if (id && (await shut(dialog))) giveMoves(id);
@@ -484,7 +510,7 @@ async function settled() {
   store(save);
   await view.finale({ lines: [number % CHAPTER === 0 ? 'Chapter' : 'Level', 'complete!'], stars: run!.stars });
   const last = number === LEVELS.length;
-  const text = last ? 'That was the last level for now. More are on the way.' : run!.unlimited ? 'Beaten with unlimited moves.' : `${run!.movesLeft} ${run!.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
+  const text = last ? 'That was the last level. You have beaten them all!' : run!.unlimited ? 'Beaten with unlimited moves.' : `${run!.movesLeft} ${run!.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
   const photo = photoHtml(number);
   const onward = () => void (last ? leave() : offerNext(number + 1));
   const next = unlockedBy(number);
