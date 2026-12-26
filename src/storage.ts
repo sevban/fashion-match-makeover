@@ -11,6 +11,8 @@ export interface Save {
   /** A level left half way. */
   run: SavedRun | null;
   wallet: Wallet;
+  /** The player turned the sound off. */
+  muted: boolean;
 }
 
 const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
@@ -54,9 +56,9 @@ export function load(): Save {
     const stars = Array.isArray(raw.stars) ? raw.stars.filter((s: unknown) => count(s) && s >= 1 && s <= 3).slice(0, LEVELS.length) : [];
     // The firework used to be a gift box.
     for (const cell of raw.run?.board?.cells ?? []) if (cell[1] === 'box') cell[1] = 'firework';
-    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null, wallet: readWallet(raw.wallet, stars) };
+    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null, wallet: readWallet(raw.wallet, stars), muted: raw.muted === true };
   } catch {
-    return { stars: [], run: null, wallet: newWallet([]) };
+    return { stars: [], run: null, wallet: newWallet([]), muted: false };
   }
 }
 

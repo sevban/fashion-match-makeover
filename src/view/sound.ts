@@ -37,6 +37,7 @@ export const makesSpecial = (step: Step) => step.created.some(({ piece }) => !pi
 
 /** Plays the sounds. They are made with Web Audio as they are needed, so there are no files to load. */
 export class Sounds {
+  muted = false;
   private ctx: AudioContext | null = null;
   private synth: Synth | null = null;
 
@@ -54,7 +55,7 @@ export class Sounds {
 
   play(cues: Cue[]) {
     const { ctx, synth } = this;
-    if (!ctx || !synth || !cues.length) return;
+    if (this.muted || !ctx || !synth || !cues.length) return;
     const start = () => cues.forEach((cue) => synth.play(cue));
     if (ctx.state === 'running') return start();
     const asked = performance.now();

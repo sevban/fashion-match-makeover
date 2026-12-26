@@ -126,6 +126,11 @@ dialog > button { flex: none; width: 100%; }
 .shop i svg { display: block; width: 48px; height: 48px; }
 :is(.shop, .help) b { display: block; font-size: 16px; }
 .shop button { background: var(--wine); padding: 0 10px; }
+#sound { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 3px solid #f3c3a5; background: #fff; color: var(--wine); font-size: 18px; }
+#sound svg { width: 30px; height: 30px; fill: currentColor; }
+#sound .line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+#sound b { margin-left: auto; padding: 7px 12px; border-radius: 10px; background: #f3c3a5; }
+#sound[aria-checked=true] b { background: #0b6b3a; color: #fff; }
 [hidden] { display: none !important; }
 
 button {
