@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import { setsOf, type Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
-import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, iceTexture, portalTexture, puddleTexture, textureFor } from './art';
+import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, portalTexture, puddleTexture, textureFor, wheelTexture } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { STAR_GAP, starsAt, type Ending } from './finale';
 import { CELL, centerX, centerY } from './grid';
@@ -25,6 +25,8 @@ const PUDDLE_SCALE = ((CELL - 4) / 100) * (TEXTURE_UNITS / 240);
 /** About two thirds as wide as the item, from a texture half as wide, and how far from its middle. */
 const ALARM_SCALE = PIECE_SCALE * 1.44;
 const ALARM_AT = CELL * 0.17;
+/** The width of a wheel's hub, in squares. */
+const HUB_SIZE = 0.64;
 /** Squares move less than the pieces on them. */
 const TILE_GIVE = 0.4;
 /** The café wall behind the board, seen through its gaps. */
@@ -87,6 +89,8 @@ export class BoardView {
   /** Keeps items inside the board, and out of sight as they drop past a gap. */
   private mask = new Graphics();
   private belts = new Container();
+  /** The floor and the hub of each wheel, in the order of the board's wheels. */
+  private wheels: { floor: Sprite; hub: Sprite }[] = [];
   private glows = new Container();
   /** Over the pieces, which sink into one end and drop out of the other. */
   private portals = new Container();
@@ -208,6 +212,15 @@ export class BoardView {
       sprite.position.set(centerX(cell), centerY(cell));
       this.belts.addChild(sprite);
     }
+    this.wheels = board.wheels.map(({ corner, size }) => {
+      const floor = new Sprite({ texture: wheelTexture(), anchor: 0.5, scale: (PORTAL_SCALE * size) / 2 });
+      const hub = new Sprite({ texture: hubTexture(board.wheelIn), anchor: 0.5, scale: PORTAL_SCALE * HUB_SIZE * 2 });
+      for (const [sprite, layer] of [[floor, this.belts], [hub, this.portals]] as const) {
+        sprite.position.set((colOf(corner) + size / 2) * CELL, (rowOf(corner) + size / 2) * CELL);
+        layer.addChild(sprite);
+      }
+      return { floor, hub };
+    });
     for (const [cell, turns] of board.beltTurns) {
       const sprite = new Sprite({ texture: beltTexture(), anchor: 0.5, scale: PORTAL_SCALE, rotation: (turns * Math.PI) / 2 });
       sprite.position.set(centerX(cell), centerY(cell));
@@ -535,8 +548,9 @@ export class BoardView {
     this.on.onSettled();
   }
 
-  /** Bring the numbers on golden portals and alarm clocks up to date. */
+  /** Bring the numbers on golden portals, wheels and alarm clocks up to date. */
   showCounts() {
+    for (const { hub } of this.wheels) hub.texture = hubTexture(this.board.wheelIn);
     for (const piece of this.board.grid) {
       if (piece!.clock !== undefined) this.nodes.get(piece!.id)!.alarm!.texture = clockTexture(piece!.clock);
     }
@@ -566,6 +580,7 @@ export class BoardView {
   }
 
   private async play(step: Step, swapCell: number) {
+    if (step.turned) return this.turnWheels(step.slides);
     if (step.slides.length) return this.carry(step.slides);
     if (step.grown.length) return this.grow(step);
     if (step.transforms.length) {
@@ -675,6 +690,22 @@ export class BoardView {
       ...step.falls.map((f) => drop(this.nodes.get(f.id)!, f.to, fallen(f.from, f.to))),
       ...step.spawns.map((s) => drop(this.add(s.piece, s.to), s.to, s.drop)),
     ]);
+  }
+
+  /** Each wheel goes round with its items, which stay upright like the cars of a Ferris wheel. */
+  private async turnWheels(slides: Step['slides']) {
+    this.sounds.portal();
+    const going = this.board.wheels.flatMap(({ turn }, i) =>
+      turn.map(([from]) => {
+        const { x, y } = this.wheels[i].hub;
+        return { node: this.nodes.get(slides.find((s) => s.from === from)!.id)!, x, y, dx: centerX(from) - x, dy: centerY(from) - y };
+      }),
+    );
+    await this.tweens.to(620, (t) => {
+      const [cos, sin] = [Math.cos((t * Math.PI) / 2), Math.sin((t * Math.PI) / 2)];
+      for (const { floor } of this.wheels) floor.rotation = (t % 1) * (Math.PI / 2);
+      for (const { node, x, y, dx, dy } of going) node.sprite.position.set(x + dx * cos - dy * sin, y + dx * sin + dy * cos);
+    }, { ease: easeInOut });
   }
 
   /** Belts move on, or balloons go up. An item that goes back to the start of its belt, or a balloon that got away, shrinks and pops up in its new place. */

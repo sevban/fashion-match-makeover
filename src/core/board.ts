@@ -1,6 +1,7 @@
 import { beltTurns, readBelts, type BeltMap } from './belts';
 import { findMatches, findMoves, iceIn, isCombo, slide, swapValue, type IceMap, type Move, type Slide } from './matches';
 import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
+import { WHEEL_EVERY, readWheels, type Wheel, type WheelMap } from './wheels';
 import {
   BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, colOf, coverOf, heldBy, isBouquet, isDiary, isFixed, isGap, rowOf,
   type Grid, type Obstacle, type Piece, type Rng, type Special, type Step, type Turn,
@@ -35,6 +36,8 @@ export interface SavedBoard {
   dark?: number[];
   /** Moves left on each golden portal, in the order of their squares. */
   golden?: number[];
+  /** Moves left until the wheels turn. Missing when there are none. */
+  wheel?: number;
 }
 
 /** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, b balloon, 1 to 9 item with an alarm clock that rings after twice that many moves, m n p q r s diary with each of the KINDS on its cover, # gap, @ bouquet. */
@@ -91,6 +94,9 @@ export class Board {
   readonly routes: number[][];
   /** The squares of each belt, in the order it carries items. */
   readonly belts: number[][];
+  readonly wheels: Wheel[];
+  /** Moves left until the wheels turn. */
+  wheelIn: number;
   /** Which way each square of a belt points, for drawing it. */
   readonly beltTurns: Map<number, number>;
   /** Squares of ice. A swap onto one can carry an item further. */
@@ -104,7 +110,9 @@ export class Board {
   private taken = new Set<number>();
 
   /** `kinds` are the items in play. Fewer kinds make an easier board. */
-  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = [], portals: PortalMap = [], belts: BeltMap = [], ice: IceMap = []) {
+  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = [], portals: PortalMap = [], belts: BeltMap = [], ice: IceMap = [], wheels: WheelMap = []) {
+    this.wheels = readWheels(wheels);
+    this.wheelIn = saved?.wheel ?? WHEEL_EVERY;
     this.ice = iceIn(ice);
     this.belts = readBelts(belts);
     this.beltTurns = beltTurns(belts);
@@ -138,6 +146,7 @@ export class Board {
       puddles: [...this.puddles],
       ...(this.dark.size ? { dark: [...this.dark] } : {}),
       ...(this.golden.length ? { golden: this.golden.map((g) => g.left) } : {}),
+      ...(this.wheels.length ? { wheel: this.wheelIn } : {}),
     };
   }
 
@@ -263,7 +272,7 @@ export class Board {
     }
   }
 
-  /** Play out every cascade after the first step. Once it is quiet belts run and balloons float, which can start more, and ivy spreads. None of that happens when a power-up made the move. */
+  /** Play out every cascade after the first step. Once it is quiet belts run, wheels turn and balloons float, which can start more, and ivy spreads. None of that happens when a power-up made the move. */
   private settle(first: Step | null, { pair = false, move = false } = {}): Turn {
     const steps = first ? [first] : [];
     const cascade = () => {
@@ -272,6 +281,11 @@ export class Board {
     cascade();
     if (move && this.belts.length) {
       steps.push(this.beltStep(steps.length + 1));
+      cascade();
+    }
+    if (move && this.wheels.length && !--this.wheelIn) {
+      this.wheelIn = WHEEL_EVERY;
+      steps.push(this.wheelStep(steps.length + 1));
       cascade();
     }
     if (move) {
@@ -380,6 +394,19 @@ export class Board {
     return step;
   }
 
+  /** Every wheel makes a quarter turn, with everything on it. */
+  private wheelStep(chain: number): Step {
+    const step: Step = { ...this.emptyStep(chain), turned: true };
+    for (const { turn } of this.wheels) {
+      const items = turn.map(([from]) => this.grid[from]!);
+      for (const [i, [from, to]] of turn.entries()) {
+        this.grid[to] = items[i];
+        step.slides.push({ id: items[i].id, from, to });
+      }
+    }
+    return step;
+  }
+
   /** Balloons go up a square, the highest first. Anything that stays put holds one down. At the top, it changes places with an item at the bottom of a column. */
   private floatStep(chain: number): Step | null {
     const before = this.grid.slice();
@@ -404,12 +431,12 @@ export class Board {
     return step.slides.length ? step : null;
   }
 
-  /** Ivy takes over one plain item beside it, never in the dark or on a belt, and never the last move of a section. */
+  /** Ivy takes over one plain item beside it, never in the dark or on a belt or wheel, and never the last move of a section. */
   private growStep(chain: number): Step[] {
     const ivy = this.grid.flatMap((p, cell) => (p!.kind === IVY ? [cell] : []));
     if (!ivy.length) return [];
     const full = new Set(this.sections.filter((s) => s.filter((c) => ivy.includes(c)).length >= s.length * MAX_IVY).flat());
-    const belted = new Set(this.belts.flat());
+    const belted = new Set([...this.belts.flat(), ...this.wheels.flatMap((w) => w.turn.map(([from]) => from))]);
     const ways = ivy.flatMap((from) =>
       this.grid.flatMap((p, cell) => (adjacent(from, cell) && p!.kind >= 0 && p!.special === 'none' && !p!.layers && !p!.key && p!.clock === undefined && !belted.has(cell) && !this.dark.has(cell) && !full.has(cell) ? [{ from, cell }] : [])),
     );

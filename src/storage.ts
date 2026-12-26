@@ -3,6 +3,7 @@ import type { SavedRun } from './core/level';
 import { ITEM_IDS, newWallet, type Wallet } from './core/shop';
 import { CAKE_SLICES, gapsIn, setsOf } from './core/board';
 import { GOLD_EVERY, goldenIn } from './core/portals';
+import { WHEEL_EVERY } from './core/wheels';
 import { BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, isDiary } from './core/types';
 
 const KEY = 'match-3-dating:v1';
@@ -52,6 +53,8 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   if (run.unlimited !== true && cells.some(([, , , , , clock]) => clock === 0)) return false;
   const { golden = [] } = run.board;
   if (!Array.isArray(golden) || golden.length !== goldenIn(level.portals).length || !golden.every((n) => count(n) && n <= GOLD_EVERY)) return false;
+  const { wheel = WHEEL_EVERY } = run.board;
+  if (!count(wheel) || wheel < 1 || wheel > WHEEL_EVERY) return false;
   const kinds = cells.map(([kind]) => kind);
   // A cake is always whole squares of four that agree on the slices left, where the level put it.
   const cakes = setsOf(CAKE, kinds);

@@ -3,6 +3,7 @@ import { Board, type Layout, type SavedBoard } from './board';
 import type { IceMap } from './matches';
 import type { PortalMap } from './portals';
 import type { Obstacle, Rng, Turn } from './types';
+import type { WheelMap } from './wheels';
 
 export type Goal =
   | { type: 'collect'; kind: number; count: number }
@@ -22,6 +23,7 @@ export interface Level {
   portals?: PortalMap;
   belts?: BeltMap;
   ice?: IceMap;
+  wheels?: WheelMap;
   tip?: string;
 }
 
@@ -55,7 +57,7 @@ export class Run {
   done: number[];
 
   constructor(readonly number: number, readonly level: Level, rng: Rng = Math.random, saved?: SavedRun) {
-    this.board = new Board(rng, saved?.board, level.kinds, level.layout, level.portals, level.belts, level.ice);
+    this.board = new Board(rng, saved?.board, level.kinds, level.layout, level.portals, level.belts, level.ice, level.wheels);
     this.movesLeft = saved?.movesLeft ?? level.moves;
     this.extra = saved?.extra ?? 0;
     this.unlimited = saved?.unlimited ?? false;

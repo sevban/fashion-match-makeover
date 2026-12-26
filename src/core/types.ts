@@ -122,8 +122,10 @@ export interface Step {
   falls: { id: number; from: number; to: number }[];
   /** `drop` is how many squares the piece travels, counting those behind walls. */
   spawns: { piece: Piece; to: number; drop: number }[];
-  /** Items carried by belts, or balloons going up and the items that change places with them. Nothing else happens in such a step. */
+  /** Items carried by belts or wheels, or balloons going up and the items that change places with them. Nothing else happens in such a step. */
   slides: { id: number; from: number; to: number }[];
+  /** The slides are wheels turning, so items go round and not straight. */
+  turned?: boolean;
   /** Ivy that spread. `id` is the item it took over, and `from` is the square it came from. Nothing else happens in such a step. */
   grown: { piece: Piece; cell: number; from: number; id: number }[];
   /** Bouquets that reached the bottom. They leave before anything falls. */
