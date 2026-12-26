@@ -3,7 +3,7 @@ import type { SavedRun } from './core/level';
 import { ITEM_IDS, newWallet, type Wallet } from './core/shop';
 import { CAKE_SLICES, gapsIn, setsOf } from './core/board';
 import { GOLD_EVERY, goldenIn } from './core/portals';
-import { BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS } from './core/types';
+import { BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, isDiary } from './core/types';
 
 const KEY = 'match-3-dating:v1';
 
@@ -29,7 +29,7 @@ function validCell([kind, special, layers = 0, gift = false, key = false, clock]
   if (gift && (layers < 1 || special !== 'none')) return false;
   if (kind === BOUQUET) return special === 'none' && !layers && !gift;
   if (kind === GAP) return special === 'none' && layers === 1 && !gift;
-  if (kind === IVY || kind === DOOR || kind === BALLOON) return special === 'none' && layers === 1 && !gift;
+  if (kind === IVY || kind === DOOR || kind === BALLOON || isDiary(kind)) return special === 'none' && layers === 1 && !gift;
   if (kind === WALL) return special === 'none' && layers > 0 && layers < 3 && !gift;
   if (special === 'ball') return kind === -1;
   return ['none', 'row', 'col', 'firework', 'wings'].includes(special) && count(kind) && kind < KINDS.length;
@@ -62,7 +62,8 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
     balloon: kinds.filter((kind) => kind === BALLOON).length,
     puddle: puddles.length,
     dark: dark.length,
-    lock: cells.filter(([kind, , layers, gift]) => kind !== WALL && kind !== IVY && kind !== DOOR && kind !== CAKE && kind !== BALLOON && kind !== GAP && layers && !gift).length,
+    diary: kinds.filter(isDiary).length,
+    lock: cells.filter(([kind, , layers, gift]) => kind >= 0 && layers && !gift).length,
     wall: cells.filter(([kind]) => kind === WALL).length,
     door: cells.filter(([kind]) => kind === DOOR).length,
     ivy: cells.filter(([kind]) => kind === IVY).length,
