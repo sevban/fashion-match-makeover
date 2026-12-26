@@ -109,6 +109,8 @@ export class BoardView {
   private leaving = new Set<Node>();
   /** The faint grid that the pieces sit on. */
   private lines = new Graphics();
+  /** Light on the edges along the gaps, like the rim of the board. */
+  private edges = new Graphics();
   /** Blasts still pushing on the pieces around them. */
   private waves: Wave[] = [];
   private wet = new Map<number, Sprite>();
@@ -153,13 +155,19 @@ export class BoardView {
 
     // The gaps are cut right through, so the page shows behind the board.
     this.holes.blendMode = 'erase';
-    // One smooth surface, a little lighter at the top.
-    const plum = new FillGradient({ end: { x: 0, y: 1 }, colorStops: [{ offset: 0, color: 0x93437b }, { offset: 1, color: 0x7b3064 }] });
+    // One smooth surface, a little lighter at the top. The page shows through it.
+    const plum = new FillGradient({ end: { x: 0, y: 1 }, colorStops: [{ offset: 0, color: 'rgb(104 26 100 / .6)' }, { offset: 1, color: 'rgb(84 14 78 / .66)' }] });
     const tray = new Graphics().roundRect(-PAD, -PAD, SPAN, SPAN, 34).fill(plum);
+    // Glass catches the light along its rim, most of all at the top.
+    const light = (top: number, middle: number, bottom: number) =>
+      new FillGradient({ end: { x: 0, y: 1 }, colorStops: [[0, top], [0.12, middle], [0.75, middle], [1, bottom]].map(([offset, alpha]) => ({ offset, color: `rgb(255 255 255 / ${alpha})` })) });
+    const rim = new Graphics()
+      .roundRect(-PAD, -PAD, SPAN, SPAN, 34).stroke({ width: 9, alignment: 1, fill: light(0.32, 0.06, 0.12) })
+      .roundRect(-PAD, -PAD, SPAN, SPAN, 34).stroke({ width: 4, alignment: 1, fill: light(1, 0.5, 0.75) });
     const items = new Container();
     items.addChild(this.pieces, this.covers, this.badges);
     items.mask = this.mask;
-    this.world.addChild(tray, this.lines, this.holes, this.belts, this.puddles, this.glows, this.mask, this.cursor, items, this.portals, this.fixed, this.effects.layer);
+    this.world.addChild(tray, this.lines, this.holes, rim, this.edges, this.belts, this.puddles, this.glows, this.mask, this.cursor, items, this.portals, this.fixed, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -319,6 +327,7 @@ export class BoardView {
   private cut() {
     this.holes.clear();
     this.lines.clear();
+    this.edges.clear();
     this.mask.clear();
     const gaps = this.board.grid.map((p) => isGap(p!));
     if (!gaps.includes(true)) this.mask.roundRect(-PAD / 2, -PAD / 2, COLS * CELL + PAD, ROWS * CELL + PAD, 24).fill(0xffffff);
@@ -333,6 +342,15 @@ export class BoardView {
         const [left, right] = [col * CELL - edge(0, -1), (col + 1) * CELL + edge(0, 1)];
         const [top, bottom] = [row * CELL - edge(-1, 0), (row + 1) * CELL + edge(1, 0)];
         this.holes.rect(left, top, right - left, bottom - top).fill(0xffffff);
+        const beside = (dRow: number, dCol: number) => {
+          const near = this.neighbour(cell, dRow, dCol);
+          return near !== null && !gaps[near];
+        };
+        // The board below a gap catches the most light, on its upper edge.
+        if (beside(1, 0)) this.edges.moveTo(left, bottom).lineTo(right, bottom).stroke({ width: 4, color: 0xffffff, alpha: 0.9 });
+        if (beside(-1, 0)) this.edges.moveTo(left, top).lineTo(right, top).stroke({ width: 4, color: 0xffffff, alpha: 0.6 });
+        if (beside(0, -1)) this.edges.moveTo(left, top).lineTo(left, bottom).stroke({ width: 4, color: 0xffffff, alpha: 0.5 });
+        if (beside(0, 1)) this.edges.moveTo(right, top).lineTo(right, bottom).stroke({ width: 4, color: 0xffffff, alpha: 0.5 });
       } else if (gaps.includes(true)) this.mask.rect(colOf(cell) * CELL, rowOf(cell) * CELL, CELL, CELL).fill(0xffffff);
       // A line runs only between two squares, never along the edge of the board or of a gap.
       const [x, y] = [centerX(cell) + CELL / 2, centerY(cell) + CELL / 2];
