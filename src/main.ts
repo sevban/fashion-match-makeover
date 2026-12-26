@@ -7,7 +7,7 @@ import { EXTRA_MOVES, CHAPTER, SHOP, boostCost, buy, reward, spend, startWith, t
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
 import { unlockedBy } from './story/story';
-import { albumHtml, endingHtml, meetHtml, photoHtml } from './story/album';
+import { albumHtml, endingHtml, meetHtml, photoHtml, swipeHtml } from './story/album';
 import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
@@ -149,17 +149,36 @@ function openShop() {
   ask(shopHtml(wallet), 'Done', showGold, { label: 'Done', then: showGold });
 }
 
-/** Every picture so far. Tapping one shows it large, and closing that goes back to the album. */
-function openPhotos() {
+/** Every picture so far, scrolled to the one from level `at`. Tapping one shows it large. */
+function openPhotos(at = 0) {
   ask(albumHtml(save.stars.length), 'Done', () => {}, { label: 'Done', then: () => {} });
+  $('album').querySelector(`[data-photo="${at}"]`)?.scrollIntoView({ block: 'center' });
   $('album').onclick = (e) => {
     const level = Number(clicked(e, 'photo'));
-    if (!level) return;
-    const back = { label: 'Back to photos', then: openPhotos };
-    const ending = endingHtml(level);
-    if (ending) ask(photoHtml(level), 'Play the ending', () => ask(ending, back.label, back.then, back), back);
-    else ask(photoHtml(level), back.label, back.then, back);
+    if (level) openPhoto(level);
   };
+}
+
+/** One picture, large. Swiping left or right moves to the next or the one before. */
+function openPhoto(level: number) {
+  // Closing the dialog resets the scroll, so the place is kept as it changes.
+  let at = level;
+  const back = { label: 'Back to photos', then: () => openPhotos(at) };
+  ask(swipeHtml(save.stars.length), back.label, back.then, back);
+  const swipe = $('swipe');
+  swipe.scrollLeft = (level - 1) * swipe.clientWidth;
+  swipe.onscroll = () => {
+    if (dialog.open && swipe.clientWidth) at = Math.round(swipe.scrollLeft / swipe.clientWidth) + 1;
+  };
+  swipe.onclick = (e) => {
+    const ending = Number(clicked(e, 'ending'));
+    if (!ending) return;
+    at = ending;
+    dialog.close();
+    ask(endingHtml(ending), back.label, back.then, back);
+  };
+  // The arrow keys move between pictures too.
+  swipe.focus({ preventScroll: true });
 }
 
 const CLOSE = { label: 'Close', then: () => {} };
@@ -316,7 +335,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && aiming && !dialog.open) takeAim(null);
 });
 $('shop').addEventListener('click', openShop);
-$('photos').addEventListener('click', openPhotos);
+$('photos').addEventListener('click', () => openPhotos());
 $('gear').addEventListener('click', () => void openSettings());
 $('dialog-body').addEventListener('click', (e) => {
   if ((e.target as HTMLElement).closest('#sound')) return toggleSound();
