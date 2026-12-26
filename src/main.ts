@@ -320,10 +320,9 @@ async function settled() {
   save.run = null;
   if (status === 'lost') {
     store(save);
-    // A last big combo gets its moment before the dialog covers it.
-    await view.whenQuiet();
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
     const rang = run!.board.rang && run!.movesLeft > 0;
+    await view.finale({ lines: rang ? ['An alarm', 'rang!'] : ['Out of', 'moves!'], stars: null });
     ask(`<h2>${rang ? 'An alarm rang' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => offer(number));
     $('rescue').onclick = (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
@@ -337,8 +336,7 @@ async function settled() {
   wallet.gold += earned;
   save.stars[number - 1] = Math.max(save.stars[number - 1] ?? 0, run!.stars);
   store(save);
-  await view.whenQuiet();
-  void view.praise('Perfect match!');
+  await view.finale({ lines: [number % CHAPTER === 0 ? 'Chapter' : 'Level', 'complete!'], stars: run!.stars });
   const last = number === LEVELS.length;
   const text = last ? 'That was the last level for now. More are on the way.' : run!.unlimited ? 'Beaten with unlimited moves.' : `${run!.movesLeft} ${run!.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
   const photo = photoHtml(number);
@@ -348,15 +346,12 @@ async function settled() {
   const ending = endingHtml(number);
   const who = { label: 'Who’s next?', then: meet };
   const after = ending ? { label: 'Continue', then: () => ask(ending, who.label, who.then, who) } : who;
-  window.setTimeout(
-    () => ask(
-      `<h2>Level ${number} complete</h2>${photo}<div class="${photo ? 'won' : ''}">${starsHtml(run!.stars)}<p class="earned">${goldHtml(`+${earned}`)}</p></div>${photo ? '' : `<p>${text}</p>`}`,
-      next ? after.label : last ? 'Back to the map' : 'Next level',
-      next ? after.then : onward,
-      // The only way on from the end of a chapter is to meet the next girl.
-      next && after,
-    ),
-    900,
+  ask(
+    `<h2>Level ${number} complete</h2>${photo}<div class="${photo ? 'won' : ''}">${starsHtml(run!.stars)}<p class="earned">${goldHtml(`+${earned}`)}</p></div>${photo ? '' : `<p>${text}</p>`}`,
+    next ? after.label : last ? 'Back to the map' : 'Next level',
+    next ? after.then : onward,
+    // The only way on from the end of a chapter is to meet the next girl.
+    next && after,
   );
 }
 

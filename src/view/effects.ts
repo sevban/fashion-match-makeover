@@ -2,6 +2,7 @@ import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
 import { FLY_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
 import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, starTexture, textureFor, wingTexture } from './art';
+import { playFinale, type Ending } from './finale';
 import { CELL, centerX, centerY } from './grid';
 import { LIPS_PX } from './lips';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
@@ -312,6 +313,16 @@ export class Effects {
       kiss.destroy({ children: true });
     });
     return this.praise(word);
+  }
+
+  /** The message at the end of a level. It waits for a last combo to have its moment. */
+  finale(ending: Ending, onShow: () => Promise<void>): Promise<void> {
+    return this.inTurn(() =>
+      playFinale(this.layer, this.tweens, ending, this.calm(), onShow(), (x, y) => {
+        this.sparkle(x, y, GOLD, 8);
+        this.sparkle(x, y, PINK, 6, 1, heartTexture());
+      }),
+    );
   }
 
   /** Resolves once the last message has gone. */
