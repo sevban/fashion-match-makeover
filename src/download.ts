@@ -8,8 +8,17 @@ declare global {
   }
 }
 
-// Asked for at the start, because the answer can be slow and a save should follow the tap.
-const host = window.claude?.use?.('downloads').catch(() => null);
+/** A claude.ai artifact runs in a frame, where ordinary downloads do nothing and show no error. */
+const framed = window.self !== window.top;
+
+let asked: Promise<Downloads | null> | undefined;
+/** The way to save inside claude.ai. The first answer can be slow, so opening a photo asks for it ahead of the tap. */
+export function prepare(): Promise<Downloads | null> | undefined {
+  asked ??= window.claude?.use?.('downloads').catch(() => null);
+  return asked;
+}
+const WAIT_MS = 15_000;
+const late = () => new Promise<null>((resolve) => setTimeout(resolve, WAIT_MS, null));
 
 /** The picture as a JPEG, which every phone gallery opens. The drawings are SVG, and most of the art is WebP. */
 async function jpeg(url: string): Promise<Blob> {
@@ -23,19 +32,34 @@ async function jpeg(url: string): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No picture'))), 'image/jpeg', 0.92));
 }
 
-/** Saves a picture to the player's device. Rejects if it can't, or if the player says no. */
-export async function download(url: string, name: string): Promise<void> {
-  const data = await jpeg(url);
+const BLOCKED = 'This app can’t save files. Open the game in your phone’s browser to download.';
+/** What to tell the player when claude.ai didn't save the file. */
+function reason(code = 'unknown'): string {
+  if (code === 'declined') return 'Download cancelled.';
+  if (code === 'rate_limited') return 'Wait a moment, then try again.';
+  if (/unavailable|granted|capability/.test(code)) return `${BLOCKED} (${code})`;
+  return `The photo didn’t save. Try again. (${code})`;
+}
+
+/** Saves a picture to the player's device, and says how that went in words for the player. */
+export async function download(url: string, name: string): Promise<string> {
   const filename = `${name}.jpg`;
-  if (host) {
-    const downloads = await host;
-    if (!downloads) throw new Error('Downloads are blocked here');
-    await downloads.save({ filename, data });
-    return;
+  let data: Blob;
+  try {
+    data = await jpeg(url);
+  } catch {
+    return reason('picture');
+  }
+  const host = prepare();
+  if (host || framed) {
+    const downloads = await Promise.race([host ?? null, late()]);
+    if (!downloads) return reason('unavailable');
+    return downloads.save({ filename, data }).then(() => 'Photo saved.', (error) => reason(error?.code));
   }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(data);
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  return 'Download started.';
 }

@@ -41,10 +41,12 @@ describe('the story', () => {
   });
   it('lets you swipe through every picture reached so far, and no others', () => {
     const swipe = swipeHtml(16);
-    expect(swipe.match(/<li>/g)).toHaveLength(16);
+    expect(swipe.match(/<li /g)).toHaveLength(16);
+    // The number counts the photos of one girl.
+    expect([swipe.includes('>15/15<'), swipe.match(/>01\/15</g)?.length, swipe.includes('>16/')]).toEqual([true, 2, false]);
     expect(swipe).toContain(sceneFor(16)!.text);
     expect(swipe).not.toContain(sceneFor(17)!.text);
-    expect(swipe.match(/data-ending="\d+"/g)).toEqual(['data-ending="15"']);
+    expect(swipe.match(/data-do="ending"/g)).toHaveLength(1);
   });
 
   it('shows only the pictures and girls reached so far in the album', () => {

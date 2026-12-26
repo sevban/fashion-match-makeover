@@ -235,12 +235,6 @@ button:disabled { opacity: .5; }
 .ending { padding-bottom: 8px; }
 .ending img { max-height: max(200px, calc(100dvh - 240px)); }
 .words figcaption { padding: 14px 8px 6px; font-size: 19px; }
-/* The large pictures sit side by side, and a swipe stops at the next one. */
-#swipe { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; min-width: 0; margin: 0; padding: 0 0 4px; overflow: auto hidden; list-style: none; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
-#swipe:focus { outline: none; }
-#swipe:focus-visible { outline: 3px solid var(--red); }
-#swipe li { display: grid; align-content: center; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
-#swipe button { min-height: 44px; margin-top: 12px; }
 /* A long press on a picture must not offer to save it. The download button does that. */
 :is(.photo, .album) img { pointer-events: none; }
 .album button b { color: var(--red); font: 400 22px/1 Shrikhand, Georgia, serif; }
@@ -264,29 +258,15 @@ dialog .won .stars i { width: 38px; height: 38px; }
   dialog .won .stars i { width: 26px; height: 26px; }
 }
 
-/* The album, an open photo and the video fill the screen. */
+/* The album and the video fill the screen. */
 dialog.full {
   width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0;
   padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
 }
 .full > #dialog-body { flex: 1; align-content: start; margin-bottom: 12px; }
 .full > button { max-width: 420px; margin-inline: auto; }
-.viewer, .video { background: var(--wine); color: #fff; }
-.viewer > #dialog-no { color: #fff; }
-.viewer :focus-visible, .video :focus-visible { outline-color: var(--gold); }
-/* The picture takes the whole width, and all the height that the words and buttons leave. */
-dialog.viewer { padding-inline: 0; padding-top: env(safe-area-inset-top, 0px); }
-.viewer > button { width: calc(100% - 32px); }
-.viewer > #dialog-body { grid-template-rows: minmax(0, 1fr); align-content: stretch; overflow: hidden; }
-.viewer > #dialog-body:has(h2) { grid-template-rows: auto minmax(0, 1fr); padding-top: 12px; }
-.viewer #swipe { grid-template-rows: minmax(0, 1fr); padding: 0; }
-.viewer #swipe li { display: flex; flex-direction: column; }
-.viewer #swipe button { flex: none; align-self: center; background: var(--gold); color: var(--wine); }
-.viewer .photo { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 0; background: none; box-shadow: none; border-radius: 0; text-align: center; }
-.viewer .photo img { flex: 0 1 auto; width: 100%; min-height: 0; max-height: none; margin: 0; border-radius: 0; object-fit: contain; }
-.viewer .photo picture { display: contents; }
-.viewer .photo figcaption { flex: none; padding: 14px 20px 0; font-size: 18px; }
-.viewer .words figcaption { font-size: 24px; }
+.video { background: var(--wine); color: #fff; }
+.video :focus-visible { outline-color: var(--gold); }
 .video > div { flex: 1; display: grid; place-content: center; justify-items: center; gap: 12px; font-size: 18px; }
 .video h2 { font: 400 32px/1.1 Shrikhand, Georgia, serif; }
 .video progress { width: min(280px, 100%); accent-color: var(--gold); }
@@ -294,14 +274,53 @@ dialog.viewer { padding-inline: 0; padding-top: env(safe-area-inset-top, 0px); }
 @media (min-width: 560px) {
   .full .album { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 }
-/* A sideways phone has the words beside the picture and the two buttons in a row. */
+
+/* An open photo is a white pop-up over the album. Each one has a page of its own to scroll to, so only one shows at a time.
+   A short screen makes the pop-up narrower, so a 3:4 picture always fills its width. */
+#viewer {
+  --wide: min(400px, 100vw - 32px, (100dvh - 224px) * 3 / 4);
+  width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; overflow: hidden;
+}
+#photo { height: 100%; }
+#swipe { position: relative; height: 100%; margin: 0; padding: 0; overflow: hidden auto; list-style: none; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: none; }
+#swipe li { display: grid; grid-template-rows: minmax(44px, 1fr) auto minmax(44px, 1fr); justify-items: center; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+/* The white starts behind the picture. Any higher, and a line of it could show above the picture. */
+#swipe article { position: relative; grid-row: 2; display: flex; flex-direction: column; width: var(--wide); border-radius: 16px; background: linear-gradient(#0000 40%, #fff 40%); box-shadow: 0 10px 32px rgb(40 6 24 / .5); overflow: hidden; container-type: inline-size; }
+#swipe .words { min-height: var(--wide); background: #fff; }
+#swipe:focus-visible article { outline: 3px solid var(--gold); }
+#swipe img { display: block; width: 100%; height: auto; pointer-events: none; }
+#swipe p { display: grid; place-content: center; flex: none; min-height: 72px; padding: 8px 14px 0; font-weight: 600; line-height: 1.3; }
+#swipe .words p { flex: 1; padding: 34px 24px 0; font-size: 22px; }
+#swipe div { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; min-height: 64px; padding: 8px 12px 12px; }
+#swipe div b { margin-right: auto; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#swipe div button { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+#swipe svg { flex: none; }
+#swipe [data-do=download] { background: var(--red); }
+/* A narrow pop-up has no room for three things in a row. */
+@container (max-width: 345px) {
+  #swipe [data-do=ending] { position: absolute; right: 12px; bottom: 148px; }
+}
+/* The X is part of the corner. Its tap area is larger than it looks. */
+#swipe [data-do=close] { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 0 16px 0 12px; background: #fff; color: var(--wine); }
+#swipe [data-do=close]::after { content: ''; position: absolute; inset: 0 0 -10px -10px; }
+#swipe [data-do=close] svg { width: 20px; height: 20px; }
+#swipe [data-do=close]:active { transform: none; }
+/* A faint hint that there is more below. */
+#swipe [data-do=next] { grid-row: 3; align-self: start; display: grid; place-items: center; width: 64px; height: 44px; padding: 0; background: none; opacity: .35; }
+#swipe [data-do=next] svg { width: 30px; height: 30px; }
+#note { position: absolute; inset: auto 16px calc(50dvh - var(--wide) * 2 / 3 + 82px); width: fit-content; margin-inline: auto; padding: 10px 14px; border-radius: 12px; background: var(--wine); color: #fff; font-size: 15px; font-weight: 600; }
+#note:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .fresh #swipe li { animation: nudge .9s .5s ease-in-out; }
+  @keyframes nudge { 40% { transform: translateY(-36px); } }
+}
+/* A sideways phone has the words and controls beside the picture. */
 @media (min-width: 560px) and (max-height: 479px) {
-  dialog.viewer { flex-flow: row wrap; justify-content: center; gap: 0 12px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
-  .viewer > #dialog-body { flex: 1 0 100%; height: calc(100% - 58px); margin-bottom: 0; }
-  .viewer > button { width: auto; min-width: 240px; margin: 8px 0 0; }
-  .viewer #swipe li { flex-direction: row; align-items: center; justify-content: center; gap: 12px; padding-inline: 16px; }
-  .viewer #swipe button { margin: 0; }
-  .viewer .photo:not(.ending) { flex: 0 1 auto; height: 100%; flex-direction: row; align-items: center; }
-  .viewer .photo:not(.ending) img { width: auto; height: 100%; }
-  .viewer .photo:not(.ending) figcaption { flex: 0 1 300px; text-align: left; }
+  #viewer { --wide: 540px; }
+  #swipe article { height: calc(100dvh - 88px); }
+  #swipe article.words { min-height: 0; }
+  #swipe article:not(.words) { display: grid; grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr); background: linear-gradient(90deg, #0000 30%, #fff 30%); }
+  #swipe img { grid-row: 1 / 3; width: auto; height: 100%; }
+  #swipe p { padding: 34px 20px 0; }
+  #note { bottom: 60px; }
 }
