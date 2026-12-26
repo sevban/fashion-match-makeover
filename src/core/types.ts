@@ -22,9 +22,10 @@ export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
  * One that gets away at the top comes back in at the bottom.
  * diary: fills a square, and shows an item on its cover. It opens when one of those items is cleared beside it, and hitting the diary itself does nothing.
  * partner: one of two items that dance together, wherever they are. Clearing one clears the other.
+ * potion: a love potion on an item. After every move the item turns into the one in the bottle. Clearing the item clears the potion too.
  * clock: an alarm clock on an item. It counts down with every move, and the level is lost if it rings. Clearing the item turns it off.
  */
-export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon' | 'clock' | 'diary' | 'partner';
+export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon' | 'clock' | 'diary' | 'partner' | 'potion';
 /** The kind of a stone wall. It never matches or falls, and items drop past behind it. */
 export const WALL = -2;
 /** The kind of a gap: a square that isn't part of the board. It holds nothing, and items drop past it. */
@@ -60,15 +61,17 @@ export interface Piece {
   clock?: number;
   /** Set on a dance partner: which pair it belongs to, from 1. */
   partner?: number;
+  /** Set on an item with a love potion: the kind it turns into after the next move. */
+  potion?: number;
   /** Set while the item is in a gift box. It matches nothing and stays put until the box is open. */
   gift?: boolean;
 }
 
 /** An item with something on it that would be lost if the item turned into something else. */
-export const carries = (p: Piece) => !!p.key || p.clock !== undefined || !!p.partner;
+export const carries = (p: Piece) => !!p.key || p.clock !== undefined || !!p.partner || p.potion !== undefined;
 
 /** What is stopping a piece from being swapped. */
-export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle' | 'dark' | 'clock' | 'partner'> | null =>
+export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle' | 'dark' | 'clock' | 'partner' | 'potion'> | null =>
   p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.kind === DOOR ? 'door' : p.kind === CAKE ? 'cake' : p.kind === BALLOON ? 'balloon' : isDiary(p.kind) ? 'diary' : p.gift ? 'gift' : p.layers ? 'lock' : null;
 export const isBouquet = (p: Piece) => p.kind === BOUQUET;
 export const isGap = (p: Piece) => p.kind === GAP;
@@ -90,7 +93,7 @@ export interface Clear {
 
 export interface Break {
   type: Obstacle;
-  /** The wall, ivy, door, balloon, diary or quarter of a cake, or the item in the lock or gift box or with the clock, or the dancer. Puddles and dark squares are known by their cell. */
+  /** The wall, ivy, door, balloon, diary or quarter of a cake, or the item in the lock or gift box or with the clock or potion, or the dancer. Puddles and dark squares are known by their cell. */
   id?: number;
   cell: number;
   delay: number;
@@ -134,6 +137,8 @@ export interface Step {
   slides: { id: number; from: number; to: number }[];
   /** The slides are wheels turning, so items go round and not straight. */
   turned?: boolean;
+  /** The transforms are love potions at work. Nothing else happens in such a step. */
+  brewed?: true;
   /** Ivy that spread. `id` is the item it took over, and `from` is the square it came from. Nothing else happens in such a step. */
   grown: { piece: Piece; cell: number; from: number; id: number }[];
   /** Bouquets that reached the bottom. They leave before anything falls. */
