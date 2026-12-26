@@ -4,8 +4,10 @@ export type Ease = (t: number) => number;
 export const easeOut: Ease = (t) => 1 - (1 - t) ** 3;
 export const easeInOut: Ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 export const backOut: Ease = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
-/** Speeds up like gravity, lands at 80% of the time, then gives one small bounce. */
-export const fall: Ease = (t) => (t < 0.8 ? (t / 0.8) ** 2 : 1 - 0.05 * Math.sin(((t - 0.8) / 0.2) * Math.PI));
+/** How far through a fall the piece lands. */
+export const LANDED = 0.8;
+/** Speeds up like gravity, lands, then gives one small bounce. */
+export const fall: Ease = (t) => (t < LANDED ? (t / LANDED) ** 2 : 1 - 0.05 * Math.sin(((t - LANDED) / (1 - LANDED)) * Math.PI));
 
 interface Job {
   wait: number;
