@@ -7,7 +7,7 @@ import { EXTRA_MOVES, CHAPTER, SHOP, boostCost, buy, reward, spend, startWith, t
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
 import { unlockedBy } from './story/story';
-import { albumHtml, meetHtml, photoHtml } from './story/album';
+import { albumHtml, endingHtml, meetHtml, photoHtml } from './story/album';
 import { $, VERBS, boostsHtml, goalText, goalsHtml, goldHtml, helpHtml, mapHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
@@ -153,8 +153,12 @@ function openShop() {
 function openPhotos() {
   ask(albumHtml(save.stars.length), 'Done', () => {}, { label: 'Done', then: () => {} });
   $('album').onclick = (e) => {
-    const level = clicked(e, 'photo');
-    if (level) ask(photoHtml(Number(level)), 'Back to photos', openPhotos, { label: 'Back to photos', then: openPhotos });
+    const level = Number(clicked(e, 'photo'));
+    if (!level) return;
+    const back = { label: 'Back to photos', then: openPhotos };
+    const ending = endingHtml(level);
+    if (ending) ask(photoHtml(level), 'Play the ending', () => ask(ending, back.label, back.then, back), back);
+    else ask(photoHtml(level), back.label, back.then, back);
   };
 }
 
@@ -265,13 +269,16 @@ async function settled() {
   const onward = () => (last ? showMap() : offer(number + 1));
   const next = unlockedBy(number);
   const meet = () => ask(meetHtml(next!, number + 1, last), last ? 'Back to the map' : `Meet ${next!.name}`, onward);
+  const ending = endingHtml(number);
+  const who = { label: 'Who’s next?', then: meet };
+  const after = ending ? { label: 'Continue', then: () => ask(ending, who.label, who.then, who) } : who;
   window.setTimeout(
     () => ask(
       `<h2>Level ${number} complete</h2>${photo}<div class="${photo ? 'won' : ''}">${starsHtml(run!.stars)}<p class="earned">${goldHtml(`+${earned}`)}</p></div>${photo ? '' : `<p>${text}</p>`}`,
-      next ? 'Who’s next?' : last ? 'Back to the map' : 'Next level',
-      next ? meet : onward,
+      next ? after.label : last ? 'Back to the map' : 'Next level',
+      next ? after.then : onward,
       // The only way on from the end of a chapter is to meet the next girl.
-      next && { label: 'Who’s next?', then: meet },
+      next && after,
     ),
     900,
   );
