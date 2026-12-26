@@ -8,7 +8,8 @@ const SWEEP_MS = 32;
 const BURST_MS = 45;
 const BALL_WAIT_MS = 180;
 const BALL_EACH_MS = 22;
-export const FLY_MS = 460;
+/** From take-off to landing. */
+export const FLY_MS = 900;
 const POINTS_PER_PIECE = 20;
 const CREATE_BONUS: Record<Special, number> = { none: 0, wings: 40, row: 60, col: 60, firework: 100, ball: 200 };
 
@@ -181,7 +182,9 @@ export class Board {
     } else if (pair.includes('wings')) {
       // The wings carry the other piece's power to where they land.
       const carried = p.special === 'wings' ? q.special : p.special;
+      const cargo = p.special === 'wings' ? q : p;
       this.fire(step, seeds, 'wings', b, 0, 0);
+      step.blasts[0].flyer = { kind: cargo.kind, special: carried };
       const landing = step.blasts[0].targets[0];
       if (landing !== undefined) {
         this.fire(step, seeds, carried, landing, FLY_MS, carried === 'firework' ? 1 : 0);
@@ -242,7 +245,7 @@ export class Board {
     const cell = choice[Math.floor(this.rng() * choice.length)];
     this.taken.add(cell);
     queue.push({ cell, delay: delay + FLY_MS });
-    step.blasts.push({ type: 'wings', cell: from, delay, reach: 0, targets: [cell] });
+    step.blasts.push({ type: 'wings', cell: from, delay, reach: 0, targets: [cell], flyer: { kind: this.grid[from]!.kind, special: 'none' } });
     return cell;
   }
 

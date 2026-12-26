@@ -281,6 +281,8 @@ export class BoardView {
     for (const blast of step.blasts) this.effects.blast(blast);
     if (step.blasts.some((b) => b.reach > 0 || b.type === 'all')) this.shake(step.blasts.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8);
 
+    // These leave the board as the flying piece, so they don't pop.
+    const flown = new Set(step.blasts.flatMap((b) => (b.type === 'wings' ? [b.cell] : [])));
     const swell = step.primed.map(({ id, delay }) => {
       const node = this.nodes.get(id)!;
       return this.tweens.to(260, (t) => {
@@ -294,6 +296,7 @@ export class BoardView {
         const node = this.nodes.get(c.id)!;
         this.nodes.delete(c.id);
         const { sprite } = node;
+        if (flown.has(c.cell)) return this.tweens.after(c.delay).then(() => sprite.destroy());
         const [x, y] = [centerX(c.cell), centerY(c.cell)];
         let popped = false;
         return this.tweens
