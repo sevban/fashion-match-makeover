@@ -1,5 +1,5 @@
 import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
-import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js';
+import { Application, Container, FillGradient, Graphics, Sprite, type Texture } from 'pixi.js';
 import { setsOf, type Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Step, type Turn } from '../core/types';
@@ -29,8 +29,8 @@ const BADGE_AT = CELL * 0.17;
 const HUB_SIZE = 0.64;
 /** The width of the countdown on a moving portal, in squares. */
 const TIMER_SIZE = 0.42;
-/** Squares move less than the pieces on them. */
-const TILE_GIVE = 0.4;
+/** Puddles and the dark move less than the pieces on them. */
+const FLOOR_GIVE = 0.4;
 /** How much of the tray shows between a gap and the squares beside it. */
 const GAP_RIM = 8;
 /** How long a piece of a new board takes to fall and settle. */
@@ -107,7 +107,8 @@ export class BoardView {
   private nodes = new Map<number, Node>();
   /** Cleared pieces that are still shrinking away. */
   private leaving = new Set<Node>();
-  private tiles: Graphics[] = [];
+  /** The faint grid that the pieces sit on. */
+  private lines = new Graphics();
   /** Blasts still pushing on the pieces around them. */
   private waves: Wave[] = [];
   private wet = new Map<number, Sprite>();
@@ -152,17 +153,13 @@ export class BoardView {
 
     // The gaps are cut right through, so the page shows behind the board.
     this.holes.blendMode = 'erase';
-    const tray = new Graphics().roundRect(-PAD, -PAD, SPAN, SPAN, 34).fill(0x4a1030);
-    for (let cell = 0; cell < COLS * ROWS; cell++) {
-      const dark = (rowOf(cell) + colOf(cell)) % 2;
-      const tile = new Graphics().roundRect(2 - CELL / 2, 2 - CELL / 2, CELL - 4, CELL - 4, 18).fill(dark ? 0x87396f : 0x96457d);
-      tile.position.set(centerX(cell), centerY(cell));
-      this.tiles.push(tile);
-    }
+    // One smooth surface, a little lighter at the top.
+    const plum = new FillGradient({ end: { x: 0, y: 1 }, colorStops: [{ offset: 0, color: 0x93437b }, { offset: 1, color: 0x7b3064 }] });
+    const tray = new Graphics().roundRect(-PAD, -PAD, SPAN, SPAN, 34).fill(plum);
     const items = new Container();
     items.addChild(this.pieces, this.covers, this.badges);
     items.mask = this.mask;
-    this.world.addChild(tray, ...this.tiles, this.holes, this.belts, this.puddles, this.glows, this.mask, this.cursor, items, this.portals, this.fixed, this.effects.layer);
+    this.world.addChild(tray, this.lines, this.holes, this.belts, this.puddles, this.glows, this.mask, this.cursor, items, this.portals, this.fixed, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -321,11 +318,11 @@ export class BoardView {
   /** Cut the board into the shape of the level. */
   private cut() {
     this.holes.clear();
+    this.lines.clear();
     this.mask.clear();
     const gaps = this.board.grid.map((p) => isGap(p!));
     if (!gaps.includes(true)) this.mask.roundRect(-PAD / 2, -PAD / 2, COLS * CELL + PAD, ROWS * CELL + PAD, 24).fill(0xffffff);
     for (const [cell, gap] of gaps.entries()) {
-      this.tiles[cell].visible = !gap;
       if (gap) {
         const [row, col] = [rowOf(cell), colOf(cell)];
         // Up to the edge of the board at the sides, and just short of the squares beside it.
@@ -337,7 +334,16 @@ export class BoardView {
         const [top, bottom] = [row * CELL - edge(-1, 0), (row + 1) * CELL + edge(1, 0)];
         this.holes.rect(left, top, right - left, bottom - top).fill(0xffffff);
       } else if (gaps.includes(true)) this.mask.rect(colOf(cell) * CELL, rowOf(cell) * CELL, CELL, CELL).fill(0xffffff);
+      // A line runs only between two squares, never along the edge of the board or of a gap.
+      const [x, y] = [centerX(cell) + CELL / 2, centerY(cell) + CELL / 2];
+      const joined = (dRow: number, dCol: number) => {
+        const near = this.neighbour(cell, dRow, dCol);
+        return !gap && near !== null && !gaps[near];
+      };
+      if (joined(0, 1)) this.lines.moveTo(x, y - CELL).lineTo(x, y);
+      if (joined(1, 0)) this.lines.moveTo(x - CELL, y).lineTo(x, y);
     }
+    this.lines.stroke({ width: 2.5, color: 0xffffff, alpha: 0.14 });
   }
 
   /** Stops drawing while the board is out of sight. */
@@ -1010,16 +1016,14 @@ export class BoardView {
     }
   }
 
-  /** The squares, and the puddles on them, give a little too. */
+  /** Puddles and covers over dark squares give a little too. */
   private ripple() {
     if (!this.waves.length) return;
     this.waves = this.waves.filter((w) => !isOver(w, this.clock));
-    for (const [cell, tile] of this.tiles.entries()) {
+    for (const [cell, sprite] of [...this.wet, ...this.unlit]) {
       const [x, y] = [centerX(cell), centerY(cell)];
       const { dx, dy } = shove(this.waves, x, y, this.clock);
-      tile.position.set(x + dx * TILE_GIVE, y + dy * TILE_GIVE);
-      this.wet.get(cell)?.position.copyFrom(tile.position);
-      this.unlit.get(cell)?.position.copyFrom(tile.position);
+      sprite.position.set(x + dx * FLOOR_GIVE, y + dy * FLOOR_GIVE);
     }
   }
 
