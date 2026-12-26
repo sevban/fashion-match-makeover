@@ -162,8 +162,8 @@ export class BoardView {
     this.listen();
   }
 
-  /** Show a board, dropping its pieces in from above. */
-  async show(board: Board) {
+  /** Show a board. Its pieces drop in from above after `onReady`, which can take its time to bring the board into view. */
+  async show(board: Board, onReady: () => Promise<void>) {
     await this.whenIdle();
     this.busy = true;
     this.locked = false;
@@ -243,13 +243,17 @@ export class BoardView {
         if (part !== 'glow') this.golden.set(cell, sprite);
       }
     }
-    const landings: number[] = [];
-    const drops = board.grid.map((piece, cell) => {
-      if (isGap(piece!)) return;
+    const falling = board.grid.flatMap((piece, cell) => {
+      if (isGap(piece!)) return [];
       const node = this.add(piece!, cell);
-      if (this.motion.matches || isFixed(piece!)) return;
+      if (this.motion.matches || isFixed(piece!)) return [];
+      node.sprite.y = centerY(cell) - ROWS * CELL - 80;
+      return [{ node, cell }];
+    });
+    await onReady();
+    const landings: number[] = [];
+    const drops = falling.map(({ node, cell }) => {
       const y = centerY(cell);
-      node.sprite.y = y - ROWS * CELL - 80;
       const wait = (ROWS - rowOf(cell)) * ROW_WAIT_MS + colOf(cell) * COL_WAIT_MS;
       landings.push(wait + DROP_MS * LANDED);
       return this.tweens.to(DROP_MS, (t) => (node.sprite.y = y - (ROWS * CELL + 80) * (1 - t)), { ease: fall, wait });
