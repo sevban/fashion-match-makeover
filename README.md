@@ -34,6 +34,11 @@ npm run difficulty  # how often a casual player beats each level, or only some: 
 Tap a special piece to set it off, swap it with a neighbour that makes no match, or swap two together for a bigger blast. Wings swapped with
 an arrow or a firework carry its power to where they land.
 
+## Combos
+
+`src/core/combo.ts` decides how big a combo was and holds the messages. A move counts from three cascades or 15 items cleared.
+From five cascades, 28 items, or any two special pieces swapped together, a huge kiss lands on the board with the message.
+
 ## Obstacles
 
 | Obstacle | What it does | Cleared by |

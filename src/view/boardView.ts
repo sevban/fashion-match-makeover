@@ -4,8 +4,8 @@ import type { Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { COLS, ROWS, adjacent, cellAt, colOf, heldBy, isFixed, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
 import { TEXTURE_UNITS, colorOf, puddleTexture, textureFor } from './art';
-import { CELL, Effects, centerX, centerY } from './effects';
-import { Sounds, blastCues, makesSpecial } from './sound';
+import { CELL, Effects, KISS_LAND_MS, centerX, centerY } from './effects';
+import { SMACK_MS, Sounds, blastCues, makesSpecial } from './sound';
 import { Tweens, backOut, easeInOut, fall } from './tween';
 
 const PAD = 14;
@@ -361,8 +361,17 @@ export class BoardView {
     const level = comboLevel(turn);
     if (level === null) return;
     this.word = comboWord(level, this.word);
-    if (level >= BIG_COMBO) void this.effects.bigKiss(this.word);
-    else void this.effects.praise(this.word);
+    if (level < BIG_COMBO) {
+      void this.effects.praise(this.word, () => this.sounds.combo(level));
+      return;
+    }
+    // The smack comes a moment into its sound, so that starts before the lips land.
+    void this.effects.bigKiss(this.word, () =>
+      this.sounds.play([
+        { sound: 'smooch', at: KISS_LAND_MS - SMACK_MS, size: 0 },
+        { sound: 'combo', at: KISS_LAND_MS, size: level },
+      ]),
+    );
   }
 
   private async play(step: Step, swapCell: number) {
@@ -381,6 +390,7 @@ export class BoardView {
 
     for (const blast of step.blasts) this.effects.blast(blast);
     this.sounds.play(blastCues(step.blasts));
+    if (step.matches) this.sounds.match(step.chain);
     if (step.blasts.some((b) => b.reach > 0 || b.type === 'all')) this.shake(step.blasts.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8);
 
     // These leave the board as the flying piece, so they don't pop.

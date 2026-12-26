@@ -51,6 +51,7 @@ describe('swapping', () => {
     expect(cleared(t)).toEqual(new Set([cellAt(4, 1), cellAt(4, 2), cellAt(4, 3)]));
     expect(t.steps[0].points).toBe(60);
     expect(t.steps[0].created).toEqual([]);
+    expect(t.steps[0].matches).toBe(1);
   });
 });
 
@@ -185,6 +186,7 @@ describe('tapping', () => {
   };
   it('sets off each special piece where it is', () => {
     expect([tap('0-'), tap('0|'), tap('0#'), tap('0~')]).toEqual([8, 8, 8, 6]);
+    expect(boardWith({ '4,3': '0-' }).activate(cellAt(4, 3)).steps[0].matches).toBe(0);
   });
   it('a disco ball clears the commonest item', () => {
     const b = boardWith({ '4,3': '*' });

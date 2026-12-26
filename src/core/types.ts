@@ -75,6 +75,8 @@ export interface Blast {
 export interface Step {
   /** 1 for the player's own match, then 2, 3... for each cascade. */
   chain: number;
+  /** How many lines, squares and other shapes were matched. 0 when only special pieces or power-ups cleared things. */
+  matches: number;
   points: number;
   transforms: { id: number; piece: Piece }[];
   clears: Clear[];

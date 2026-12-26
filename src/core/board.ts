@@ -181,7 +181,7 @@ export class Board {
 
   private emptyStep(chain: number): Step {
     this.taken.clear();
-    return { chain, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [] };
+    return { chain, matches: 0, points: 0, transforms: [], clears: [], breaks: [], blasts: [], primed: [], created: [], falls: [], spawns: [] };
   }
 
   /** The second explosion of any firework that went off in the step before. */
@@ -200,6 +200,7 @@ export class Board {
     const matches = findMatches(this.grid);
     if (!matches.length && !setOff.length) return null;
     const step = this.emptyStep(chain);
+    step.matches = matches.length;
     const into = new Map<number, number>();
     const seeds: Hit[] = (matches.length ? [] : setOff).map((cell) => ({ cell, delay: 0 }));
     for (const m of matches) {

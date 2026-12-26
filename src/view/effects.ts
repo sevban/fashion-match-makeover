@@ -9,6 +9,8 @@ export const centerX = (cell: number) => (colOf(cell) + 0.5) * CELL;
 export const centerY = (cell: number) => (rowOf(cell) + 0.5) * CELL;
 
 const GOLD = 0xffd34d;
+const KISS_MS = 1700;
+export const KISS_LAND_MS = 340;
 const MIDDLE_X = (COLS * CELL) / 2;
 const MIDDLE_Y = (ROWS * CELL) / 2;
 const MAX_STARS = 260;
@@ -201,18 +203,19 @@ export class Effects {
   }
 
   /** For big combos: huge lips press onto the board, leave a message, then swell and fade away. */
-  bigKiss(word: string, onLand = () => {}): Promise<void> {
+  bigKiss(word: string, onShow = () => {}): Promise<void> {
     return this.inTurn(async () => {
+      onShow();
       const lips = new Sprite({ texture: kissMarkTexture(), anchor: 0.5, rotation: -0.1, alpha: 0 });
       lips.position.set(MIDDLE_X, MIDDLE_Y);
       const text = this.words(word);
       text.alpha = 0;
       this.layer.addChildAt(lips, this.layer.getChildIndex(text));
       const full = (COLS * CELL * 1.05) / KISS_MARK_PX;
-      const LAND = 0.2;
+      const LAND = KISS_LAND_MS / KISS_MS;
       const LEAVE = 0.66;
       let landed = false;
-      await this.tweens.to(1700, (t) => {
+      await this.tweens.to(KISS_MS, (t) => {
         const press = Math.min(1, t / LAND);
         const leave = Math.max(0, (t - LEAVE) / (1 - LEAVE));
         lips.scale.set(full * (this.calm() ? 1 : 0.15 + 0.75 * backOut(press) + 0.1 * t + 0.6 * leave ** 2));
@@ -220,7 +223,6 @@ export class Effects {
         if (press < 1) return;
         if (!landed) {
           landed = true;
-          onLand();
           this.sparkle(MIDDLE_X, MIDDLE_Y, 0xff5b8d, 36, 2.2);
         }
         this.pop(text, (t - LAND) / (1 - LAND), 0.2);
