@@ -1,6 +1,8 @@
 import type { Goal, Level } from './core/level';
 import { LEVELS } from './core/levels';
+import { BOOSTS, POWERUPS, SHOP, boostCost, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
 import { KINDS, type KindName } from './core/types';
+import { COIN, itemSvg } from './itemArt';
 import { pieceSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -51,5 +53,49 @@ export function mapHtml(stars: number[]): string {
     const spot = `--r3:${narrow.row};--c3:${narrow.col};--t3:${narrow.turn}deg;--r5:${wide.row};--c5:${wide.col};--t5:${wide.turn}deg`;
     const label = `Level ${i + 1}${last ? ', the hardest' : ''}, ${state === 'beaten' ? `${stars[i]} of 3 stars` : state === 'next' ? 'play now' : 'locked'}`;
     return `<li class="${state}${last ? ' last' : ''}" style="${spot}"><button type="button" data-level="${i + 1}" aria-label="${label}" ${state === 'locked' ? 'disabled' : ''}>${i + 1}</button>${state === 'beaten' ? starsHtml(stars[i]) : ''}</li>`;
+  }).join('');
+}
+
+export const goldHtml = (amount: number | string) => `<span class="gold">${COIN}<b>${amount}</b><span class="sr"> gold</span></span>`;
+
+/** What it takes to use an item now: one the player owns, or its price. */
+const costHtml = (wallet: Wallet, id: ItemId) => (wallet.items[id] ? `<span class="own">You have ${wallet.items[id]}</span>` : goldHtml(SHOP[id].price));
+
+export function shopHtml(wallet: Wallet): string {
+  const row = (id: ItemId) => {
+    const { name, about, price } = SHOP[id];
+    const own = wallet.items[id] ? `<span class="own">You have ${wallet.items[id]}</span>` : '';
+    return `<li><i>${itemSvg(id)}</i><p><b>${name}</b>${about} ${own}</p>
+      <button type="button" data-buy="${id}" aria-label="Buy ${name} for ${price} gold" ${wallet.gold < price ? 'disabled' : ''}>${goldHtml(price)}</button></li>`;
+  };
+  return `<h2>Shop</h2><p class="purse">You have ${goldHtml(wallet.gold)}</p>
+    <h3>Power-ups, to use during a level</h3><ul class="shop">${POWERUPS.map(row).join('')}</ul>
+    <h3>Boosts, to start a level with</h3><ul class="shop">${BOOSTS.map(row).join('')}</ul>`;
+}
+
+/** The boosts on offer before a level. One the player can't pay for on top of the others is turned off. */
+export function boostsHtml(wallet: Wallet, picked: Boost[]): string {
+  const buttons = BOOSTS.map((id) => {
+    const on = picked.includes(id);
+    const tooMuch = !on && boostCost(wallet, [...picked, id]) > wallet.gold;
+    return `<button type="button" data-boost="${id}" aria-pressed="${on}" ${tooMuch ? 'disabled' : ''}><i>${itemSvg(id)}</i>${SHOP[id].name}${costHtml(wallet, id)}</button>`;
+  });
+  return `<h3>Start with a boost? You have ${goldHtml(wallet.gold)}</h3><div class="boosts">${buttons.join('')}</div>`;
+}
+
+/** Ways to carry on after running out of moves. */
+export function rescueHtml(wallet: Wallet): string {
+  const buttons = (['moves', 'unlimited'] as const).map(
+    (id) =>
+      `<button type="button" data-rescue="${id}" ${wallet.items[id] || wallet.gold >= SHOP[id].price ? '' : 'disabled'}><i>${itemSvg(id)}</i>${SHOP[id].name}${costHtml(wallet, id)}</button>`,
+  );
+  return `<h3>Keep going? You have ${goldHtml(wallet.gold)}</h3><div class="boosts">${buttons.join('')}</div>`;
+}
+
+export function trayHtml(wallet: Wallet, aiming: PowerUp | null, unlimited: boolean): string {
+  return POWERUPS.map((id) => {
+    const own = wallet.items[id];
+    const off = unlimited && (id === 'moves' || id === 'unlimited');
+    return `<button type="button" data-power="${id}" aria-pressed="${aiming === id}" aria-label="${SHOP[id].name}, ${own ? `you have ${own}` : `${SHOP[id].price} gold`}" title="${SHOP[id].name}" ${off ? 'disabled' : ''}><i>${itemSvg(id)}</i><span class="${own ? 'count' : 'count none'}">${own || '+'}</span></button>`;
   }).join('');
 }

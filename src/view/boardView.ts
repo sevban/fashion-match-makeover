@@ -20,9 +20,12 @@ interface Node {
   primed: boolean;
 }
 
+/** Power-ups that act on the board. */
+export type Tool = 'kiss' | 'switch' | 'mixtape';
+
 interface Callbacks {
-  /** A move was accepted. Its steps are about to be played. */
-  onTurn: (turn: Turn) => void;
+  /** A move was accepted. Its steps are about to be played. `tool` is the power-up that made it, if any. */
+  onTurn: (turn: Turn, tool: Tool | null) => void;
   onStep: (step: Step) => void;
   onSettled: () => void;
   onMessage: (text: string) => void;
@@ -39,6 +42,8 @@ export class BoardView {
   private board!: Board;
   private busy = false;
   private locked = false;
+  /** A power-up waiting for the player to choose where it goes. */
+  private tool: Tool | null = null;
   private waiting: (() => void)[] = [];
   private selected: number | null = null;
   private press: { cell: number; x: number; y: number; wasSelected: boolean } | null = null;
@@ -84,6 +89,7 @@ export class BoardView {
     this.busy = true;
     this.locked = false;
     this.board = board;
+    this.tool = null;
     this.select(null);
     this.wake();
     for (const node of this.nodes.values()) node.sprite.destroy();
@@ -111,8 +117,28 @@ export class BoardView {
   /** Ignore input, for example once the level has ended. */
   lock() {
     this.locked = true;
+    this.tool = null;
     this.select(null);
     this.wake();
+  }
+
+  unlock() {
+    this.locked = false;
+  }
+
+  /** Use a power-up on whatever the player picks next, or put it away with null. */
+  aim(tool: 'kiss' | 'switch' | null) {
+    this.tool = tool;
+    this.select(null);
+    this.wake();
+  }
+
+  async shuffle() {
+    if (this.busy || this.locked) return;
+    this.busy = true;
+    this.select(null);
+    this.wake();
+    await this.finishTurn(this.board.shuffle(), 0, 'mixtape');
   }
 
   private free() {
@@ -144,8 +170,12 @@ export class BoardView {
       const cell = cellAt(row, col);
       this.wake();
       this.focus = null;
+      if (this.tool === 'kiss') {
+        void this.kiss(cell);
+        return;
+      }
       // Pressing a special piece never completes a swap, because a tap has to set it off.
-      if (this.selected !== null && adjacent(this.selected, cell) && !this.isSpecial(cell)) {
+      if (this.selected !== null && adjacent(this.selected, cell) && !this.tapsOff(cell)) {
         void this.trySwap(this.selected, cell);
         return;
       }
@@ -168,7 +198,7 @@ export class BoardView {
       const press = this.press;
       this.press = null;
       if (!press || this.busy) return;
-      if (this.isSpecial(press.cell)) void this.setOff(press.cell);
+      if (this.tapsOff(press.cell)) void this.setOff(press.cell);
       else if (press.wasSelected) this.select(null);
     });
     canvas.addEventListener('pointercancel', () => (this.press = null));
@@ -189,8 +219,9 @@ export class BoardView {
         return;
       }
       if (!arrow) {
-        if (this.selected !== this.focus) this.select(this.focus);
-        else if (this.isSpecial(this.focus)) void this.setOff(this.focus);
+        if (this.tool === 'kiss') void this.kiss(this.focus);
+        else if (this.selected !== this.focus) this.select(this.focus);
+        else if (this.tapsOff(this.focus)) void this.setOff(this.focus);
         else this.select(null);
         return;
       }
@@ -211,8 +242,9 @@ export class BoardView {
     this.selected = cell;
   }
 
-  private isSpecial(cell: number) {
-    return this.board.grid[cell]!.special !== 'none';
+  /** Whether tapping this cell sets it off. */
+  private tapsOff(cell: number) {
+    return this.tool !== 'switch' && this.board.grid[cell]!.special !== 'none';
   }
 
   praise(word: string) {
@@ -237,7 +269,9 @@ export class BoardView {
       one.sprite.position.set(centerX(a) + (centerX(b) - centerX(a)) * t, centerY(a) + (centerY(b) - centerY(a)) * t);
       two.sprite.position.set(centerX(b) + (centerX(a) - centerX(b)) * t, centerY(b) + (centerY(a) - centerY(b)) * t);
     };
-    const turn = this.board.swap(a, b);
+    const tool = this.tool;
+    this.tool = null;
+    const turn = tool === 'switch' ? this.board.place(a, b) : this.board.swap(a, b);
     await this.tweens.to(170, slide, { ease: easeInOut });
     if (!turn.valid) {
       await this.tweens.to(170, (t) => slide(1 - t), { ease: easeInOut });
@@ -245,7 +279,17 @@ export class BoardView {
       this.free();
       return;
     }
-    await this.finishTurn(turn, b);
+    await this.finishTurn(turn, b, tool);
+  }
+
+  private async kiss(cell: number) {
+    const turn = this.board.zap(cell);
+    if (!turn.valid) return;
+    this.busy = true;
+    this.tool = null;
+    this.select(null);
+    await this.effects.kiss(cell);
+    await this.finishTurn(turn, cell, 'kiss');
   }
 
   private async setOff(cell: number) {
@@ -254,12 +298,15 @@ export class BoardView {
     await this.finishTurn(this.board.activate(cell), cell);
   }
 
-  private async finishTurn(turn: Turn, cell: number) {
-    this.on.onTurn(turn);
+  private async finishTurn(turn: Turn, cell: number, tool: Tool | null = null) {
+    this.on.onTurn(turn, tool);
     for (const step of turn.steps) await this.play(step, cell);
     const longest = turn.steps.length;
     if (longest >= 3) this.effects.praise(PRAISE[Math.min(longest - 3, PRAISE.length - 1)]);
-    if (turn.shuffle) await this.rearrange(turn.shuffle);
+    if (turn.shuffle) {
+      if (tool !== 'mixtape') this.on.onMessage('No moves left, so the items were shuffled.');
+      await this.rearrange(turn.shuffle);
+    }
     this.idle = 0;
     this.free();
     this.on.onSettled();
@@ -341,7 +388,6 @@ export class BoardView {
   }
 
   private async rearrange(moves: { id: number; to: number }[]) {
-    this.on.onMessage('No moves left, so the items were shuffled.');
     this.effects.praise('Shuffle!');
     await this.tweens.after(500);
     await Promise.all(
