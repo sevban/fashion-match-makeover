@@ -1,7 +1,7 @@
 import { FLY_MS } from '../core/board';
 import type { Blast, Step } from '../core/types';
 
-export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'fall' | 'land';
+export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'fall' | 'land' | 'win' | 'star' | 'lose';
 
 /** A sound to play `at` milliseconds from now. */
 export interface Cue {
@@ -9,7 +9,7 @@ export interface Cue {
   at: number;
   /**
    * How many items a disco ball hits, how far into a cascade a match comes, how big a combo is, how many milliseconds a
-   * fall takes, or how many notes up a landing is.
+   * fall takes, or how many notes up a landing or a star is.
    */
   size: number;
   /** For a landing: 1 is full volume. */
@@ -90,6 +90,17 @@ export class Sounds {
   /** A fanfare for a big turn, from level 0 to 3. */
   combo(level: number) {
     this.play([{ sound: 'combo', at: 0, size: Math.min(level, 3) }]);
+  }
+
+  /** A level is won. A chime follows for each star, the first at `starsAt` and the rest `gap` apart. */
+  win(starsAt: number, gap: number, stars: number) {
+    const chimes = Array.from({ length: stars }, (_, i): Cue => ({ sound: 'star', at: starsAt + i * gap, size: i }));
+    this.play([{ sound: 'win', at: 0, size: 0 }, ...chimes]);
+  }
+
+  /** A level is lost. */
+  lose() {
+    this.play([{ sound: 'lose', at: 0, size: 0 }]);
   }
 
   /** A new board starts to fall. */
@@ -177,6 +188,29 @@ export class Synth {
     }
     this.tone(t, 'sine', { at: end, length: 0.3, gain: 0.35, from: 196, to: 98 });
     for (let i = 0; i < level * 4; i++) this.bell(t, end + 0.08 + i * 0.05, note(1047, (i * 3) % 8), 0.07, 0.2);
+  }
+
+  /** Two heartbeats, then a tune that climbs to a long, warm chord. */
+  private win(t: number) {
+    for (const at of [0, 0.26]) this.tone(t, 'sine', { at, length: 0.2, gain: 0.8, from: 120, to: 48 });
+    [0, 4, 7, 4, 7, 12].forEach((step, i) => this.tone(t, 'triangle', { at: 0.3 + i * 0.1, length: 0.2, gain: 0.26, from: semitones(392, step) }));
+    for (const step of [0, 4, 7, 12, 16]) {
+      this.tone(t, 'triangle', { at: 0.92, length: 1.5, gain: 0.13, from: semitones(392, step), attack: 0.03 });
+      this.tone(t, 'sawtooth', { at: 0.92, length: 0.9, gain: 0.025, from: semitones(392, step), attack: 0.03 });
+    }
+    this.tone(t, 'sine', { at: 0.92, length: 0.8, gain: 0.35, from: 98 });
+  }
+
+  /** A star lands. Each one rings higher. */
+  private star(t: number, i: number) {
+    this.bell(t, 0, semitones(784, [0, 4, 7][i]), 0.24, 0.6);
+    this.bell(t, 0.06, semitones(1568, [0, 4, 7][i]), 0.1, 0.4);
+  }
+
+  /** Three soft notes stepping down. */
+  private lose(t: number) {
+    [392, 349, 294].forEach((from, i) => this.tone(t, 'triangle', { at: 0.25 + i * 0.22, length: i === 2 ? 0.7 : 0.26, gain: 0.3, from, attack: 0.02 }));
+    this.tone(t, 'sine', { at: 0.69, length: 0.6, gain: 0.3, from: 147, to: 139 });
   }
 
   /** Air rushing past, up to the first landing. */

@@ -5,6 +5,7 @@ import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
 import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, iceTexture, portalTexture, puddleTexture, textureFor } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
+import { STAR_GAP, starsAt, type Ending } from './finale';
 import { CELL, centerX, centerY } from './grid';
 import { along } from './route';
 import { isOver, shove, wavesOf, type Wave } from './shockwave';
@@ -38,6 +39,7 @@ const COL_WAIT_MS = 34;
 /** Refills come after every match, so they land more quietly than a new board. */
 const REFILL_VOLUME = 0.75;
 const HINT_AFTER_MS = 7000;
+const SKIP_AFTER_MS = 500;
 const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933, clock: 0x5fd8e6 };
 const HELD = {
   wall: 'Match beside a wall to knock it down.',
@@ -423,13 +425,41 @@ export class BoardView {
     return true;
   }
 
-  praise(word: string) {
-    return this.effects.praise(word);
+  /** Plays the end of a level. Resolves when it is over, or when the player taps to move on. */
+  async finale(ending: Ending) {
+    const listening = new AbortController();
+    await this.effects.finale(ending, () => {
+      if (ending.stars === null) this.sounds.lose();
+      else {
+        this.sounds.win(starsAt(ending), STAR_GAP, ending.stars);
+        if (!this.motion.matches) this.heartbeat();
+      }
+      return this.skipped(listening.signal);
+    });
+    listening.abort();
   }
 
-  /** Resolves once no message is showing. */
-  whenQuiet() {
-    return this.effects.quiet;
+  /** Two quick pushes from the middle of the board, like a heart beating. */
+  private heartbeat() {
+    const from = { x: (COLS * CELL) / 2, y: (ROWS * CELL) / 2, core: COLS * CELL, fade: CELL };
+    this.waves.push({ ...from, start: this.clock, push: 16 }, { ...from, start: this.clock + 260, push: 26 });
+  }
+
+  /** Resolves when the player taps or presses a key. */
+  private skipped(signal: AbortSignal): Promise<void> {
+    const from = performance.now();
+    return new Promise((done) => {
+      // A tap meant for the board, just as the level ended, doesn't count.
+      const skip = () => performance.now() - from > SKIP_AFTER_MS && done();
+      // A click rather than a press, so letting go can't land on the dialog that opens.
+      window.addEventListener('click', skip, { signal });
+      window.addEventListener('keydown', (e) => {
+        if (!['Enter', ' ', 'Escape'].includes(e.key)) return;
+        // The same press must not go on to push the dialog's button.
+        e.preventDefault();
+        if (!e.repeat) skip();
+      }, { signal });
+    });
   }
 
   private wake() {
