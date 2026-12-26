@@ -16,7 +16,7 @@ export function movesNeeded(level: Level, seed: number, cap = 120): number {
       continue;
     }
     const moves = seen.length ? seen : [board.hint()!];
-    // Obstacles that a swap would hit: locks and puddles inside the match, and clouds and gift boxes beside it.
+    // Obstacles that a swap would hit: locks and puddles inside the match, and walls and gift boxes beside it.
     const hits = ({ a, b }: { a: number; b: number }) => {
       if (!board.wantedObstacles.length) return 0;
       const next: Grid = board.grid.slice();

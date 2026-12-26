@@ -9,7 +9,7 @@ const ALL = KINDS.map((_, k) => k);
 /**
  * Move limits come from `npm run difficulty`, which plays each level many times with a casual
  * simulated player. Run it again after changing a goal or the rules.
- * Puddles arrive at level 4, love locks at 6, rain clouds at 9 and gift boxes at 11. `Layout` in board.ts explains the maps.
+ * Puddles arrive at level 4, love locks at 6, stone walls at 9 and gift boxes at 11. `Layout` in board.ts explains the maps.
  */
 export const LEVELS: Level[] = [
   { moves: 20, kinds: without('ticket'), goals: [collect('rose', 10)], tip: 'Swap two neighbours to line up three roses.' },
@@ -60,8 +60,8 @@ export const LEVELS: Level[] = [
     ],
   },
   {
-    moves: 18, kinds: ALL, goals: [clear('cloud', 6), collect('ticket', 16)],
-    tip: 'Match right beside a rain cloud to clear it. Blasts work too.',
+    moves: 18, kinds: ALL, goals: [clear('wall', 6), collect('ticket', 16)],
+    tip: 'Match right beside a stone wall to knock it down. Blasts work too.',
     layout: [
       '........',
       '........',
@@ -101,7 +101,7 @@ export const LEVELS: Level[] = [
     ],
   },
   {
-    moves: 29, kinds: ALL, goals: [clear('puddle', 18), clear('cloud', 8)],
+    moves: 29, kinds: ALL, goals: [clear('puddle', 18), clear('wall', 8)],
     layout: [
       '........',
       '........',
@@ -114,8 +114,8 @@ export const LEVELS: Level[] = [
     ],
   },
   {
-    moves: 25, kinds: ALL, goals: [clear('cloud', 6), collect('teddy', 24), collect('coffee', 24)],
-    tip: 'Dark storm clouds take two hits.',
+    moves: 25, kinds: ALL, goals: [clear('wall', 6), collect('teddy', 24), collect('coffee', 24)],
+    tip: 'A wall with no cracks takes two hits.',
     layout: [
       '........',
       '........',
@@ -141,7 +141,7 @@ export const LEVELS: Level[] = [
     ],
   },
   {
-    moves: 35, kinds: ALL, goals: [clear('cloud', 8), clear('puddle', 20), clear('lock', 4), clear('gift', 4)],
+    moves: 35, kinds: ALL, goals: [clear('wall', 8), clear('puddle', 20), clear('lock', 4), clear('gift', 4)],
     tip: 'Everything at once. Use your special pieces.',
     layout: [
       '........',

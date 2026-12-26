@@ -13,7 +13,7 @@ const ITEM_NAMES: Record<KindName, string> = {
 const ONE: Record<string, string> = {
   'love letters': 'love letter', chocolates: 'box of chocolates',
 };
-const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', cloud: 'rain clouds', gift: 'gift boxes' };
+const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes' };
 export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', clear: 'Clear' };
 
 export function goalText(g: Goal, count: number): string {

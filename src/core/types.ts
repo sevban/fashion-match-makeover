@@ -12,21 +12,21 @@ export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
 
 /**
  * puddle: lies under an item, and dries up when that item is cleared. lock: holds an item so it cannot be swapped
- * until a match or blast opens it. cloud: fills a square until enough matches beside it, or blasts, clear it.
+ * until a match or blast opens it. wall: fills a square until enough matches beside it, or blasts, clear it.
  * gift: a box round an item, unwrapped a layer at a time in the same way. The item stays when the last layer goes.
  */
-export type Obstacle = 'puddle' | 'lock' | 'cloud' | 'gift';
-/** The kind of a rain cloud. It never matches or falls, and items drop past behind it. */
-export const CLOUD = -2;
+export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift';
+/** The kind of a stone wall. It never matches or falls, and items drop past behind it. */
+export const WALL = -2;
 
 export interface Piece {
   id: number;
-  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, or CLOUD. */
+  /** Index into KINDS, -1 for a disco ball, which matches nothing by itself, or WALL. */
   kind: number;
   special: Special;
   /** Set on a firework that has exploded once: how far its second explosion reaches. */
   primed?: number;
-  /** Hits left on a cloud, or on the lock or gift box round an item. A piece with any cannot be swapped. */
+  /** Hits left on a wall, or on the lock or gift box round an item. A piece with any cannot be swapped. */
   layers?: number;
   /** Set while the item is in a gift box. It matches nothing and stays put until the box is open. */
   gift?: boolean;
@@ -34,9 +34,9 @@ export interface Piece {
 
 /** What is stopping a piece from being swapped. */
 export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle'> | null =>
-  p.kind === CLOUD ? 'cloud' : p.gift ? 'gift' : p.layers ? 'lock' : null;
-/** Clouds and gift boxes never fall, and are hit by matches beside them. */
-export const isFixed = (p: Piece) => p.kind === CLOUD || !!p.gift;
+  p.kind === WALL ? 'wall' : p.gift ? 'gift' : p.layers ? 'lock' : null;
+/** Walls and gift boxes never fall, and are hit by matches beside them. */
+export const isFixed = (p: Piece) => p.kind === WALL || !!p.gift;
 
 export type Grid = (Piece | null)[];
 export type Rng = () => number;
@@ -53,7 +53,7 @@ export interface Clear {
 
 export interface Break {
   type: Obstacle;
-  /** The cloud, or the item in the lock or gift box. Puddles are known by their cell. */
+  /** The wall, or the item in the lock or gift box. Puddles are known by their cell. */
   id?: number;
   cell: number;
   delay: number;
