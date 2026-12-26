@@ -1,8 +1,7 @@
-import type { Goal, Level, Maker } from './level';
+import type { Goal, Level } from './level';
 import { KINDS, type KindName, type Obstacle } from './types';
 
 const collect = (name: KindName, count: number): Goal => ({ type: 'collect', kind: KINDS.indexOf(name), count });
-const make = (piece: Maker, count: number): Goal => ({ type: 'make', piece, count });
 const clear = (obstacle: Obstacle, count: number): Goal => ({ type: 'clear', obstacle, count });
 const without = (name: KindName) => KINDS.map((_, k) => k).filter((k) => KINDS[k] !== name);
 const ALL = KINDS.map((_, k) => k);
@@ -47,7 +46,7 @@ export const LEVELS: Level[] = [
   },
   { moves: 23, kinds: ALL, goals: [collect('coffee', 18), collect('letter', 18)], tip: 'Swap two special pieces together for a bigger blast.' },
   {
-    moves: 27, kinds: ALL, goals: [make('wings', 2), clear('puddle', 16)],
+    moves: 25, kinds: ALL, goals: [collect('letter', 16), clear('puddle', 16)],
     tip: 'Wings fly to puddles too.',
     layout: [
       '........',
@@ -75,7 +74,7 @@ export const LEVELS: Level[] = [
     ],
   },
   {
-    moves: 29, kinds: ALL, goals: [make('arrow', 3), clear('lock', 6)],
+    moves: 27, kinds: ALL, goals: [collect('chocolates', 24), clear('lock', 6)],
     layout: [
       '........',
       '........',

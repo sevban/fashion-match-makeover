@@ -11,19 +11,17 @@ const ITEM_NAMES: Record<KindName, string> = {
   rose: 'roses', coffee: 'coffees', letter: 'love letters', chocolates: 'chocolates', teddy: 'teddy bears', ticket: 'tickets',
 };
 const ONE: Record<string, string> = {
-  'love letters': 'love letter', chocolates: 'box of chocolates', wings: 'pair of wings',
+  'love letters': 'love letter', chocolates: 'box of chocolates',
 };
-const PIECE_NAMES = { wings: 'wings', arrow: 'arrows', firework: 'fireworks', ball: 'disco balls' };
-
 const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes' };
-export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', make: 'Make', clear: 'Clear' };
+export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', clear: 'Clear' };
 
 export function goalText(g: Goal, count: number): string {
-  const name = g.type === 'collect' ? ITEM_NAMES[KINDS[g.kind]] : g.type === 'make' ? PIECE_NAMES[g.piece] : OBSTACLE_NAMES[g.obstacle];
+  const name = g.type === 'collect' ? ITEM_NAMES[KINDS[g.kind]] : OBSTACLE_NAMES[g.obstacle];
   return `${count} ${count === 1 ? ONE[name] ?? name.replace(/(?<=x)es$|s$/, '') : name}`;
 }
 const goalIcon = (g: Goal) =>
-  g.type === 'clear' ? obstacleSvg(g.obstacle, 120) : g.type === 'collect' ? pieceSvg(g.kind, 'none', 120) : pieceSvg(g.piece === 'ball' ? -1 : 0, g.piece === 'arrow' ? 'row' : g.piece, 120);
+  g.type === 'clear' ? obstacleSvg(g.obstacle, 120) : pieceSvg(g.kind, 'none', 120);
 
 /** The goals with what is left of each. A finished goal shows a tick. */
 export function goalsHtml(level: Level, done: number[]): string {
