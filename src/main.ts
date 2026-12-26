@@ -5,7 +5,7 @@ import { LOVE_EACH, LOVE_FULL, Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, CHAPTER, SHOP, VIDEO_GOLD, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
-import { layButtons, type Look } from './city/looks';
+import { layNumbers, type ButtonStyle, type Look } from './city/looks';
 import { drawPlaces, mapHtml, layGround } from './city/map';
 import { shut } from './closing';
 import { close, drawn, hangIn, part } from './curtain';
@@ -52,6 +52,7 @@ const view = new BoardView($('board'), {
 
 view.sounds.muted = save.muted;
 document.body.dataset.look = save.look;
+document.body.dataset.buttons = save.buttons;
 
 let messageTimer = 0;
 function say(text: string) {
@@ -555,7 +556,9 @@ function toggleSound() {
 
 /** Shows the settings as they are now, with the keyboard still on the one that changed. */
 function redrawSettings(changed: string) {
+  const at = $('dialog-body').scrollTop;
   $('dialog-body').innerHTML = settingsHtml(save);
+  $('dialog-body').scrollTop = at;
   $(changed).focus({ preventScroll: true });
 }
 
@@ -563,6 +566,12 @@ function setLook(look: Look) {
   document.body.dataset.look = save.look = look;
   store(save);
   redrawSettings(`look-${look}`);
+}
+
+function setButtons(style: ButtonStyle) {
+  document.body.dataset.buttons = save.buttons = style;
+  store(save);
+  redrawSettings(`style-${style}`);
 }
 
 function toggleAlbums() {
@@ -729,6 +738,8 @@ $('dialog-body').addEventListener('click', (e) => {
   if (setting) return setting === 'sound' ? toggleSound() : setting === 'all-albums' ? toggleAlbums() : setGold();
   const look = clicked(e, 'look') as Look | undefined;
   if (look) return setLook(look);
+  const style = clicked(e, 'style') as ButtonStyle | undefined;
+  if (style) return setButtons(style);
   const id = clicked(e, 'buy') as keyof typeof SHOP | undefined;
   if (!id || !buy(wallet, id)) return;
   store(save);
@@ -744,7 +755,7 @@ $('dialog-body').addEventListener('keydown', (e) => {
 
 async function boot() {
   layGround($('streets'));
-  layButtons();
+  layNumbers();
   await Promise.all([
     loadTextures(),
     document.fonts.load('40px Shrikhand').catch(() => []),

@@ -27,9 +27,9 @@ describe('the settings for testing', () => {
   it('show the albums switch and the gold as they are now', () => {
     const { wallet } = load();
     wallet.gold = 1234;
-    expect(settingsHtml({ muted: false, look: 'glass', allAlbums: true, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="true"/);
-    expect(settingsHtml({ muted: false, look: 'glass', allAlbums: false, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="false"/);
-    expect(settingsHtml({ muted: false, look: 'glass', allAlbums: false, wallet })).toContain('value="1234"');
+    expect(settingsHtml({ muted: false, look: 'glass', buttons: 'glossy', allAlbums: true, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="true"/);
+    expect(settingsHtml({ muted: false, look: 'glass', buttons: 'glossy', allAlbums: false, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="false"/);
+    expect(settingsHtml({ muted: false, look: 'glass', buttons: 'glossy', allAlbums: false, wallet })).toContain('value="1234"');
   });
   it('open every photo of every girl', () => {
     expect(girlsHtml(LEVELS.length).match(/data-girl=/g)).toHaveLength(GIRLS.length);
@@ -53,5 +53,13 @@ describe('the look', () => {
   });
   it('that is picked is marked in the settings', () => {
     expect(settingsHtml(saved('metal')).match(/data-look="\w+" aria-pressed="true"/g)).toEqual(['data-look="metal" aria-pressed="true"']);
+  });
+  it('of the buttons is a choice of its own', () => {
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ look: 'plain', buttons: 'metallic' }) });
+    const save = load();
+    vi.unstubAllGlobals();
+    expect(save).toMatchObject({ look: 'plain', buttons: 'metallic' });
+    expect(settingsHtml(save)).toContain('data-style="metallic" aria-pressed="true"');
+    expect(saved().buttons).toBe('glossy');
   });
 });

@@ -207,7 +207,7 @@ The story knows levels only by number, so levels can change without touching it.
 ## Looks
 
 The settings offer three looks for the level numbers and the top bar: Glass, Metal and Plain. They are listed in `src/city/looks.ts`,
-and the pick is kept with the saved game.
+and the pick is kept with the saved game. The main buttons have three styles of their own, Glossy, Metallic and Flat, drawn in `src/style.css`.
 
 ## Settings for testing
 
