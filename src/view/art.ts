@@ -11,8 +11,6 @@ const TEXTURE_PX = 240;
 interface Item {
   /** Used for particles and blasts. */
   color: number;
-  /** Silhouette, drawn first as a thick white sticker edge. */
-  outline: string;
   art: string;
 }
 
@@ -31,13 +29,11 @@ const roseHead = (x: number, y: number) =>
 export const ITEMS: Record<KindName, Item> = {
   rose: {
     color: 0xf5365c,
-    outline: '<circle cx="27" cy="33" r="23"/><circle cx="73" cy="33" r="23"/><circle cx="50" cy="67" r="23"/><path d="M34 54Q8 52 6 74q22 10 34-2zM66 54q26-2 28 20-22 10-34-2zM36 22Q36 6 50 4q14 2 14 18z"/>',
     art: `<path d="M34 54Q8 52 6 74q22 10 34-2zM36 26Q36 6 50 4q14 2 14 22z" fill="#35b765"/><path d="M66 54q26-2 28 20-22 10-34-2z" fill="#259a52"/>
       ${roseHead(27, 33)}${roseHead(73, 33)}${roseHead(50, 67)}`,
   },
   coffee: {
     color: 0x2f9bff,
-    outline: '<path d="M10 28h64v6c30-4 30 38-2 36-3 10-9 17-18 17H30C16 87 10 76 10 60z"/><ellipse cx="42" cy="28" rx="32" ry="12"/>',
     art: `<path d="M70 42c20-5 20 22-1 20" stroke="#1668d6" stroke-width="9" fill="none"/>
       <path d="M10 28h64v32c0 16-6 27-20 27H30C16 87 10 76 10 60z" fill="#3fa4ff"/>
       <path d="M60 28h14v32c0 16-6 27-20 27h-8c10-8 14-30 14-59z" fill="#1f7de6"/>
@@ -48,7 +44,6 @@ export const ITEMS: Record<KindName, Item> = {
   },
   letter: {
     color: 0xffc533,
-    outline: '<rect x="8" y="20" width="84" height="62" rx="8"/>',
     art: `<rect x="8" y="20" width="84" height="62" rx="8" fill="#ffd045"/>
       <path d="M10 79l32-30h16l32 30q-2 3-6 3H16q-4 0-6-3z" fill="#ffe07d"/>
       <path d="M92 28v46q0 8-8 8h-9q10-20 9-60 8 0 8 6z" fill="#eda50f" fill-opacity=".55"/>
@@ -58,8 +53,6 @@ export const ITEMS: Record<KindName, Item> = {
   },
   chocolates: {
     color: 0xa45cff,
-    // The heart is scaled up 43 times, so its edge is thinned to match the other items.
-    outline: heart(50, 51, 43, 'stroke-width=".19"'),
     art: `${heart(50, 53, 43, 'fill="#6a2bbd"')}${heart(50, 48, 42, 'fill="#a765ff"')}
       <path d="M50 88C75 71 92 54 89 34 87 18 74 11 64 13c14 14 6 50-14 75z" fill="#8443e0"/>
       <path d="M14 47C35 58 65 58 87 45" stroke="#ffd34d" stroke-width="9" fill="none"/>
@@ -69,7 +62,6 @@ export const ITEMS: Record<KindName, Item> = {
   },
   teddy: {
     color: 0xff8a2b,
-    outline: '<circle cx="50" cy="54" r="36"/><circle cx="22" cy="25" r="15"/><circle cx="78" cy="25" r="15"/>',
     art: `<circle cx="22" cy="25" r="15" fill="#e8731a"/><circle cx="78" cy="25" r="15" fill="#c9590c"/><circle cx="22" cy="25" r="8" fill="#ffd0a3"/><circle cx="78" cy="25" r="8" fill="#f5b683"/>
       <circle cx="50" cy="54" r="36" fill="#ff9440"/><path d="M66 22a36 36 0 0 1-32 64c30 2 44-34 32-64z" fill="#e8731a"/>
       <ellipse cx="50" cy="67" rx="18" ry="14" fill="#ffe3c7"/><path d="M43 59h14q1 7-7 8-8-1-7-8z" fill="#5a2410"/>
@@ -79,7 +71,6 @@ export const ITEMS: Record<KindName, Item> = {
   },
   ticket: {
     color: 0x2fc27a,
-    outline: '<path d="M3 25h94v16a9 9 0 0 0 0 18v16H3V59a9 9 0 0 0 0-18z"/>',
     art: `<path d="M3 25h94v16a9 9 0 0 0 0 18v16H3V59a9 9 0 0 0 0-18z" fill="#2fc27a"/>
       <path d="M3 66h94v9H3z" fill="#1c9c5d"/><path d="M70 25h27v16a9 9 0 0 0 0 18v16H70z" fill="#5fdf9f"/><path d="M70 66h27v9H70z" fill="#37bd7c"/>
       <path d="M70 29v43" stroke="#0f7a48" stroke-width="3.5" stroke-dasharray="5 4.5"/>
@@ -103,7 +94,7 @@ const spikes = (points: number, outer: number, inner: number) =>
 const BURST = spikes(8, 59, 33);
 const SPARKS = Array.from({ length: 8 }, (_, i) => {
   const angle = ((i + 0.5) * Math.PI) / 4;
-  return `<circle cx="${(50 + 49 * Math.sin(angle)).toFixed(1)}" cy="${(50 - 49 * Math.cos(angle)).toFixed(1)}" r="5" fill="${i % 2 ? '#ff3d6e' : '#ffd34d'}" stroke="#fff" stroke-width="2.5"/>`;
+  return `<circle cx="${(50 + 49 * Math.sin(angle)).toFixed(1)}" cy="${(50 - 49 * Math.cos(angle)).toFixed(1)}" r="5" fill="${i % 2 ? '#ff3d6e' : '#ffd34d'}"/>`;
 }).join('');
 
 /** The left wing. The right one is its mirror image. */
@@ -123,7 +114,7 @@ const BALL = (() => {
   }
   return `<defs><clipPath id="b"><circle cx="50" cy="52" r="41"/></clipPath>
     <radialGradient id="g" cx=".33" cy=".28" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".35" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#3d0f3a" stop-opacity=".7"/></radialGradient></defs>
-    <rect x="44" y="0" width="12" height="12" rx="3" fill="#ffd34d"/><circle cx="50" cy="52" r="46" fill="#fff"/><circle cx="50" cy="52" r="42" fill="#4a1a44"/>
+    <rect x="44" y="0" width="12" height="12" rx="3" fill="#ffd34d"/><circle cx="50" cy="52" r="42" fill="#4a1a44"/>
     <g clip-path="url(#b)">${tiles}</g><circle cx="50" cy="52" r="41" fill="url(#g)"/>
     <path d="M30 22l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#fff"/>`;
 })();
@@ -134,18 +125,25 @@ export function pieceSvg(kind: number, special: Special, px = TEXTURE_PX): strin
     body = BALL;
   } else {
     const item = ITEMS[KINDS[kind]];
-    const sticker = `<g fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round">${item.outline}</g>${item.art}`;
-    if (special === 'none') body = sticker;
-    else if (special === 'row') body = sticker + ARROW;
-    else if (special === 'col') body = `${sticker}<g transform="rotate(90 50 50)">${ARROW}</g>`;
-    else if (special === 'wings') body = `${WINGS}<g transform="translate(17 27) scale(.66)">${sticker}</g>`;
+    const { art } = item;
+    if (special === 'none') body = art;
+    else if (special === 'row') body = art + ARROW;
+    else if (special === 'col') body = `${art}<g transform="rotate(90 50 50)">${ARROW}</g>`;
+    else if (special === 'wings') body = `${WINGS}<g transform="translate(17 27) scale(.66)">${art}</g>`;
     else {
       const c = hex(item.color);
-      body = `<path d="${BURST}" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="${BURST}" fill="${c}"/>${SPARKS}
-        <circle cx="50" cy="50" r="35" fill="#4a1030"/><g transform="translate(21 21) scale(.58)">${sticker}</g>`;
+      body = `<path d="${BURST}" fill="${c}"/>${SPARKS}
+        <circle cx="50" cy="50" r="35" fill="#4a1030"/><g transform="translate(21 21) scale(.58)">${art}</g>`;
     }
   }
-  return wrap(body, px);
+  return wrap(shadowed(body), px);
+}
+
+let shadows = 0;
+/** A soft shadow under the whole piece. Each has its own id, as icons share one page. */
+function shadowed(body: string): string {
+  const id = `shadow${shadows++}`;
+  return `<filter id="${id}" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="6" stdDeviation="2.5" flood-color="#2a0420" flood-opacity=".7"/></filter><g filter="url(#${id})">${body}</g>`;
 }
 
 const wrap = (body: string, px: number) =>
