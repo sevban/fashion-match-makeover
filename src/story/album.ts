@@ -4,17 +4,24 @@ import { GIRLS } from './girls';
 import { SCENES } from './scenes';
 import { pictureFor, portrait, sceneFor } from './story';
 
-/** The picture after a level with its caption, or nothing if the level has none yet. */
+/** What a level ends with: its picture and caption, or the caption alone while there is no picture. */
 export function photoHtml(level: number): string {
   const picture = pictureFor(level);
   const text = sceneFor(level)?.text ?? '';
-  return picture ? `<figure class="photo"><img src="${picture}" alt=""><figcaption>${text}</figcaption></figure>` : '';
+  if (!text) return '';
+  return `<figure class="photo${picture ? '' : ' words'}">${picture ? `<img src="${picture}" alt="">` : ''}<figcaption>${text}</figcaption></figure>`;
 }
 
 /** The next girl, once the last level of a chapter is beaten. `soon` means her levels aren't in the game yet. */
 export function meetHtml(girl: Girl, from: number, soon: boolean): string {
   return `<h2>Meet ${girl.name}</h2><figure class="photo"><img src="${portrait(girl)}" alt=""><figcaption><b>${girl.job}, ${girl.age}</b>${girl.about}</figcaption></figure>
     <p>${soon ? 'You unlocked her. Her levels are on the way.' : `You unlocked her. Her story starts at level ${from}.`}</p>`;
+}
+
+/** A small picture for the album, or the level number while there is none. */
+function thumbnail(level: number): string {
+  const picture = pictureFor(level);
+  return picture ? `<img src="${picture}" alt="">` : `<b>${level}</b>`;
 }
 
 /** Every girl unlocked so far with her pictures, and a hint of who comes next. */
@@ -25,7 +32,7 @@ export function albumHtml(beaten: number): string {
     const photos = scenes.map((_, i) => {
       const level = first + i;
       return level <= beaten
-        ? `<li><button type="button" data-photo="${level}" aria-label="Picture from level ${level}"><img src="${pictureFor(level)}" alt=""></button></li>`
+        ? `<li><button type="button" data-photo="${level}" aria-label="Picture from level ${level}">${thumbnail(level)}</button></li>`
         : `<li class="empty" aria-label="Beat level ${level} to see this">${level}</li>`;
     });
     return [`<h3>${GIRLS[c].name}</h3><ul class="album">${photos.join('')}</ul>`];
