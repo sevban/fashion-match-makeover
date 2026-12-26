@@ -91,10 +91,20 @@ body:not([data-screen=loading]) #loading { display: none; }
 dialog[open] { display: flex; flex-direction: column; }
 dialog { width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 30px 26px 26px; border: 0; border-radius: 26px; box-shadow: 0 10px 32px rgb(40 6 24 / .5); background: var(--cream); color: var(--wine); text-align: center; }
 dialog::backdrop { background: rgb(74 16 48 / .6); }
+/* The main pop-up dims the page with this instead of its backdrop, so the page stays dim from one pop-up to the next. */
+#dialog::backdrop { background: none; }
+body::after { content: ''; position: fixed; inset: 0; z-index: 10; background: rgb(74 16 48 / .6); opacity: 0; pointer-events: none; }
+body:has(#dialog[open]:not(.full))::after { opacity: 1; }
+[data-closing] { pointer-events: none; }
+/* Pressing Escape would otherwise flash the ring that shows where the keyboard is. */
+#viewer[data-closing] #swipe article { outline: none; }
 /* The shadow is the same as an open photo's (#swipe article). Pop-ups spring up from below. The ones that fill the screen just appear. */
 @media (prefers-reduced-motion: no-preference) {
   dialog[open]:not(.full, .video, #viewer) { animation: pop .5s cubic-bezier(.2, 1.5, .4, 1) backwards; }
-  dialog[open]:not(.full, .video, #viewer)::backdrop { animation: dim .3s ease-out backwards; }
+  #viewer[open] > #photo { animation: pop .5s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+  #viewer[open]::backdrop { animation: dim .3s ease-out backwards; transition: opacity .18s; }
+  #viewer[data-closing]::backdrop { opacity: 0; }
+  body::after { transition: opacity .22s; }
   @keyframes pop { from { opacity: 0; transform: translateY(90px) scale(.7); } 45% { opacity: 1; } }
   @keyframes dim { from { opacity: 0; } }
 }

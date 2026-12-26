@@ -1,0 +1,26 @@
+const CLOSE_MS = 180;
+const closing = new WeakSet<HTMLDialogElement>();
+
+/**
+ * Closes a pop-up by dropping it the way it came. `moving` is the part that moves, if that isn't all of it.
+ * False if it was already on its way out, so a second tap does nothing.
+ */
+export async function shut(dialog: HTMLDialogElement, moving: HTMLElement = dialog): Promise<boolean> {
+  if (!dialog.open || closing.has(dialog)) return false;
+  // One that fills the screen just goes, as it came.
+  if (dialog.classList.contains('full') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    dialog.close();
+    return true;
+  }
+  closing.add(dialog);
+  dialog.dataset.closing = '';
+  // It starts from wherever the pop-up is, which can be part of the way through opening.
+  const drop = moving.animate({ opacity: 0, transform: 'translateY(70px) scale(.8)' }, { duration: CLOSE_MS, easing: 'ease-in', fill: 'forwards' });
+  // Animations can stand still in a page that isn't showing, and the game must still go on.
+  await Promise.race([drop.finished, new Promise((done) => setTimeout(done, CLOSE_MS * 2))]);
+  dialog.close();
+  drop.cancel();
+  delete dialog.dataset.closing;
+  closing.delete(dialog);
+  return true;
+}
