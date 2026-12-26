@@ -22,8 +22,6 @@ export interface District {
   lots: Lot[];
   /** The road that leads to each level from the one before. */
   roads: string[];
-  /** The path from the road to each place. */
-  paths: string[];
   extras: Extra[];
 }
 
@@ -122,8 +120,9 @@ const noise = (i: number) => {
 
 /** Homes and trees for the free ground of a district. */
 function fill(first: number, bottom: number, top: number): Extra[] {
-  const paths = lots.slice(first, first + CHAPTER).flatMap((lot, i) => [0.2, 0.4, 0.6, 0.8].map((t) => ({ x: stops[first + i].x + (door(lot).x - stops[first + i].x) * t, y: stops[first + i].y + (door(lot).y - stops[first + i].y) * t })));
-  const ways = [...road.slice(first * STEPS, (first + CHAPTER + 1) * STEPS), ...paths];
+  // Nothing stands between a level and its place, so it is clear which one belongs to it.
+  const between = lots.slice(first, first + CHAPTER).flatMap((lot, i) => [0.2, 0.4, 0.6, 0.8].map((t) => ({ x: stops[first + i].x + (door(lot).x - stops[first + i].x) * t, y: stops[first + i].y + (door(lot).y - stops[first + i].y) * t })));
+  const ways = [...road.slice(first * STEPS, (first + CHAPTER + 1) * STEPS), ...between];
   const near = lots.slice(Math.max(0, first - 2), first + CHAPTER + 2);
   const labels = stops.slice(first, first + CHAPTER).flatMap(labelPoints);
   const extras: Extra[] = [];
@@ -158,9 +157,8 @@ export const DISTRICTS: District[] = Array.from({ length: SPOTS.length / CHAPTER
     const [a, b, d, e] = stretch(first + i).map(inside);
     return `M${a}C${b} ${d} ${e}`;
   });
-  const paths = roads.map((_, i) => `M${inside(stops[first + i])}L${inside(door(lots[first + i]))}`);
   const local = <T extends Point>(p: T): T => ({ ...p, y: p.y - bottom });
-  return { bottom, height, stops: stops.slice(first, last + 1).map(local), lots: lots.slice(first, last + 1).map(local), roads, paths, extras: fill(first, bottom, bottom + height).map(local) };
+  return { bottom, height, stops: stops.slice(first, last + 1).map(local), lots: lots.slice(first, last + 1).map(local), roads, extras: fill(first, bottom, bottom + height).map(local) };
 });
 /** Where the sign of a district stands above its lower edge. */
 export const signAt = (c: number) => (c ? 62 : 150);

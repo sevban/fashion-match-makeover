@@ -21,12 +21,12 @@ export function mapHtml(stars: number[]): string {
 }
 
 /** The road through a district, pink as far as the player has come, and the homes and trees around it. */
-function groundHtml({ height, roads, paths, extras }: District, reached: number): string {
+function groundHtml({ height, roads, extras }: District, reached: number): string {
   const line = (d: string, color: string, width: number, more = '') => `<path d="${d}" stroke="${color}" stroke-width="${width}" ${more}/>`;
   const all = roads.join('');
   const walked = roads.slice(0, Math.max(0, reached)).join('');
   const homes = extras.map(({ x, y, what }) => `<use href="#${what}" x="${Math.round(x)}" y="${Math.round(height - y)}"/>`).join('');
-  return `<svg class="ground" viewBox="0 0 ${WIDTH} ${height}" aria-hidden="true"><g fill="none" stroke-linecap="round">${line(paths.join(''), '#c98fb8', 18)}${line(paths.join(''), '#fff', 14)}${line(all, '#c98fb8', 36)}${line(all, '#fff', 32)}${line(all, '#e3cdec', 24)}${walked && line(walked, '#ff5fa2', 24)}${line(all, '#fff', 3.5, 'stroke-dasharray="8 10"')}</g>${homes}</svg>`;
+  return `<svg class="ground" viewBox="0 0 ${WIDTH} ${height}" aria-hidden="true"><g fill="none" stroke-linecap="round">${line(all, '#c98fb8', 36)}${line(all, '#fff', 32)}${line(all, '#e3cdec', 24)}${walked && line(walked, '#ff5fa2', 24)}${line(all, '#fff', 3.5, 'stroke-dasharray="8 10"')}</g>${homes}</svg>`;
 }
 
 function levelHtml(i: number, stars: number[], stop: Point, lot: Lot): string {
