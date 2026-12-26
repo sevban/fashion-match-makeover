@@ -293,7 +293,7 @@ export class Effects {
         // A last squeeze just before the smack.
         const squeeze = 0.08 * Math.sin(Math.PI * Math.max(0, (grow - 0.8) / 0.2));
         puckered.scale.set(full * (calm ? 1 : 0.08 + 0.92 * easeInOut(grow) - squeeze));
-        puckered.alpha = during(0, 120) * (1 - during(KISS_SMACK_MS, 70));
+        puckered.alpha = during(0, 120) * (1 - during(KISS_SMACK_MS + 50, 50));
         relaxed.scale.set(full * (calm ? 1 : 0.85 + 0.15 * backOut(relax) + 0.2 * leave));
         relaxed.alpha = during(KISS_SMACK_MS, 50) * (1 - leave);
         mark.scale.set(full * (calm ? 1 : 1 + 0.1 * fade));
