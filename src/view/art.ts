@@ -222,6 +222,11 @@ function giftSvg(item: string, layers: number): string {
 /** A square of a sushi belt that runs to the right: rails, and arrows that show past the item on top. */
 const BELT = `<rect x="-2" y="3" width="104" height="94" fill="#2b3a5c"/><path d="M-2 8h104M-2 92h104" stroke="#c9d6ee" stroke-width="6"/>
   <path d="M6 30l16 20L6 70M42 30l16 20-16 20M78 30l16 20-16 20" fill="none" stroke="#6f8cc9" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
+/** A square of ice, with light on it and marks from skates. */
+const ICE = `<rect x="-2" y="-2" width="104" height="104" fill="#9fdcf5"/><path d="M-2 62L62-2H96L-2 96z" fill="#c9f0fd"/><path d="M8 -2h12L-2 20V8z" fill="#fff"/>
+  <path d="M58 90q22-6 34-28M12 40q14-2 22-12M72 98q14-6 22-18" stroke="#fff" stroke-width="4.500" fill="none" stroke-linecap="round"/><rect x="-2" y="-2" width="104" height="104" fill="none" stroke="#6fbfe3" stroke-width="3"/>`;
+/** Ice by itself, as the help shows it. */
+export const iceSvg = (px = TEXTURE_PX) => wrap(shadowed(ICE), px);
 /** A belt by itself, as the help shows it. */
 export const beltSvg = (px = TEXTURE_PX) => wrap(shadowed(BELT), px);
 
@@ -339,6 +344,7 @@ export const textureFor = ({ kind, special, layers, gift, key: carries }: Pick<P
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
 export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
 export const clockTexture = (left: number) => textures.get(`clock-${Math.min(left, CLOCK_MAX)}`)!;
+export const iceTexture = () => textures.get('ice')!;
 export const beltTexture = () => textures.get('belt')!;
 export const doorstepTexture = () => textures.get('doorstep')!;
 export const cakeTexture = (slices: number) => textures.get(`cake-${slices}`)!;
@@ -381,6 +387,7 @@ export async function loadTextures() {
       [1, 2, 3].map((n): [string, string] => [`${kind}-gift-${n}`, wrap(shadowed(giftSvg(ITEMS[name].art, n)), TEXTURE_PX)]),
     ),
     ['belt', wrap(BELT, TEXTURE_PX)],
+    ['ice', wrap(ICE, TEXTURE_PX)],
     ['bouquet', bouquetSvg()],
     ['doorstep', wrap(DOORSTEP, TEXTURE_PX)],
     ['golden-glow', wrap(portalGlow(GOLD, true), TEXTURE_PX)],

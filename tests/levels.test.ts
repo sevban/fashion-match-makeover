@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Run } from '../src/core/level';
 import { CHAPTERS, LEVELS } from '../src/core/levels';
-import { findMoves } from '../src/core/matches';
 import { CHAPTER } from '../src/core/shop';
 import { seeded } from '../src/core/rng';
 import { winRate } from '../tools/player';
 
 const playOne = (run: Run) => {
-  const m = findMoves(run.board.grid)[0] ?? run.board.hint()!;
+  const m = run.board.moves()[0] ?? run.board.hint()!;
   const turn = m.a === m.b ? run.board.activate(m.a) : run.board.swap(m.a, m.b);
   run.take(turn);
   return turn;

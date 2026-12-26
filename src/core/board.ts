@@ -1,5 +1,5 @@
 import { beltTurns, readBelts, type BeltMap } from './belts';
-import { findMatches, findMoves, isCombo, swapValue, type Move } from './matches';
+import { findMatches, findMoves, iceIn, isCombo, slide, swapValue, type IceMap, type Move, type Slide } from './matches';
 import { GOLD_EVERY, GOLD_FIRST, goldenIn, readPortals, routesThrough, type GoldenPortal, type Portal, type PortalMap } from './portals';
 import {
   BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, WALL, COLS, KINDS, ROWS, adjacent, colOf, heldBy, isBouquet, isFixed, isGap, rowOf,
@@ -92,6 +92,8 @@ export class Board {
   readonly belts: number[][];
   /** Which way each square of a belt points, for drawing it. */
   readonly beltTurns: Map<number, number>;
+  /** Squares of ice. A swap onto one can carry an item further. */
+  readonly ice: ReadonlySet<number>;
   /** One, unless there are gaps. */
   readonly sections: number[][];
   /** Squares that are filled through a portal. */
@@ -101,7 +103,8 @@ export class Board {
   private taken = new Set<number>();
 
   /** `kinds` are the items in play. Fewer kinds make an easier board. */
-  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = [], portals: PortalMap = [], belts: BeltMap = []) {
+  constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = [], portals: PortalMap = [], belts: BeltMap = [], ice: IceMap = []) {
+    this.ice = iceIn(ice);
     this.belts = readBelts(belts);
     this.beltTurns = beltTurns(belts);
     this.portals = readPortals(portals);
@@ -137,9 +140,19 @@ export class Board {
     };
   }
 
+  /** Every swap that does something. */
+  moves(): Move[] {
+    return findMoves(this.grid, this.ice);
+  }
+
+  /** Where the item at `a` would go if it were swapped onto `b`. */
+  slide(a: number, b: number): Slide {
+    return slide(this.grid, a, b, this.ice);
+  }
+
   /** The best move, and one the player can see if there is any. */
   hint(): Move | null {
-    const moves = findMoves(this.grid);
+    const moves = this.moves();
     const seen = moves.filter((m) => !this.hidden(m));
     return (seen.length ? seen : moves).reduce<Move | null>((best, m) => (!best || m.value > best.value ? m : best), null);
   }
@@ -148,9 +161,7 @@ export class Board {
   hidden({ a, b }: Pick<Move, 'a' | 'b'>): boolean {
     if (!this.dark.size) return false;
     if (this.dark.has(a) || this.dark.has(b)) return true;
-    const next = this.grid.slice();
-    [next[a], next[b]] = [next[b], next[a]];
-    const matches = findMatches(next);
+    const matches = findMatches(this.slide(a, b).grid);
     return matches.length > 0 && matches.every((m) => m.cells.some((c) => this.dark.has(c)));
   }
 
@@ -178,13 +189,16 @@ export class Board {
     return this.sends(cell) || this.lowers(cell) || this.wanted.includes(piece.kind) || (this.puddles.has(cell) && this.wantedObstacles.includes('puddle'));
   }
 
+  /** Push the item at `a` onto `b`. It may slide on from there. */
   swap(a: number, b: number): Turn {
-    if (swapValue(this.grid, a, b) === 0) return { valid: false, steps: [], shuffle: null };
+    if (swapValue(this.grid, a, b, this.ice) === 0) return { valid: false, steps: [], shuffle: null };
 
     const combo = isCombo(this.grid, a, b);
     const pair = this.grid[a]!.special !== 'none' && this.grid[b]!.special !== 'none';
-    [this.grid[a], this.grid[b]] = [this.grid[b], this.grid[a]];
-    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, [b, a], [a, b].filter((c) => this.grid[c]!.special !== 'none'))!, { pair, move: true });
+    const { path, grid } = this.slide(a, b);
+    this.grid = grid;
+    const end = path.at(-1)!;
+    return this.settle(combo ? this.comboStep(a, b) : this.matchStep(1, path.slice().reverse(), [a, end].filter((c) => this.grid[c]!.special !== 'none'))!, { pair, move: true });
   }
 
   /** Set off a special piece where it is. A disco ball used this way clears the commonest item. */
@@ -274,7 +288,7 @@ export class Board {
 
   /** Sections with no move left in them. */
   private stuck(): number[][] {
-    const movable = new Set(findMoves(this.grid).map((m) => m.a));
+    const movable = new Set(this.moves().map((m) => m.a));
     return this.sections.filter((section) => !section.some((cell) => movable.has(cell)));
   }
 
@@ -323,7 +337,7 @@ export class Board {
         }
       }
       // Obstacles can leave a small section with nothing to swap at first, and the dark can hide every move.
-    } while (++attempt < MAX_TRIES ? this.stuck().length || this.hidden(this.hint()!) : !findMoves(this.grid).length);
+    } while (++attempt < MAX_TRIES ? this.stuck().length || this.hidden(this.hint()!) : !this.moves().length);
   }
 
   /** Move the same pieces around within their sections until each has a move and no match. Walls, ivy, doors, cakes, balloons, gift boxes, gaps and bouquets stay where they are. */
@@ -338,7 +352,7 @@ export class Board {
         // Some sets of pieces cannot be arranged, mostly in small sections: change some kinds.
         if (attempt > MAX_TRIES / 2) for (const c of cells) if (this.grid[c]!.special === 'none') this.grid[c]!.kind = this.make().kind;
         if (findMatches(this.grid).some((m) => cells.includes(m.cells[0]))) continue;
-        const moves = findMoves(this.grid);
+        const moves = this.moves();
         // Obstacles can leave a section with nothing to swap. The player can still work on the others.
         if (moves.some((m) => cells.includes(m.a)) || (attempt > MAX_TRIES && (moves.length || i < sections.length - 1))) break;
       }

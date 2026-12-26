@@ -3,7 +3,7 @@ import { Application, Container, Graphics, Sprite } from 'pixi.js';
 import { setsOf, type Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Break, type Piece, type Step, type Turn } from '../core/types';
-import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, portalTexture, puddleTexture, textureFor } from './art';
+import { GOLD, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, iceTexture, portalTexture, puddleTexture, textureFor } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { CELL, centerX, centerY } from './grid';
 import { along } from './route';
@@ -193,6 +193,11 @@ export class BoardView {
         }
       }
     }
+    for (const cell of board.ice) {
+      const sprite = new Sprite({ texture: iceTexture(), anchor: 0.5, scale: PORTAL_SCALE });
+      sprite.position.set(centerX(cell), centerY(cell));
+      this.belts.addChild(sprite);
+    }
     for (const [cell, turns] of board.beltTurns) {
       const sprite = new Sprite({ texture: beltTexture(), anchor: 0.5, scale: PORTAL_SCALE, rotation: (turns * Math.PI) / 2 });
       sprite.position.set(centerX(cell), centerY(cell));
@@ -292,7 +297,11 @@ export class BoardView {
   showHint() {
     if (this.busy || this.locked) return;
     const move = this.board.hint();
-    this.hint = move && [move.a, move.b];
+    if (!move) return;
+    // On ice, the item to push and the square it would reach.
+    const { path } = this.board.slide(move.a, move.b);
+    this.hint = [move.a, path.at(-1)!];
+    if (path.length > 2) this.on.onMessage('Push it along the ice.');
   }
 
   // Input ------------------------------------------------------------------
@@ -426,24 +435,31 @@ export class BoardView {
     if (this.refuse(a) || this.refuse(b)) return;
     this.busy = true;
     this.select(null);
-    const one = this.nodes.get(this.board.grid[a]!.id)!;
-    const two = this.nodes.get(this.board.grid[b]!.id)!;
-    this.pieces.addChild(one.sprite);
-    const slide = (t: number) => {
-      one.sprite.position.set(centerX(a) + (centerX(b) - centerX(a)) * t, centerY(a) + (centerY(b) - centerY(a)) * t);
-      two.sprite.position.set(centerX(b) + (centerX(a) - centerX(b)) * t, centerY(b) + (centerY(a) - centerY(b)) * t);
-    };
     const tool = this.tool;
     this.tool = null;
+    // The Switch power-up only ever swaps neighbours, even on ice.
+    const path = tool === 'switch' ? [a, b] : this.board.slide(a, b).path;
+    const nodes = path.map((cell) => this.nodes.get(this.board.grid[cell]!.id)!);
+    this.pieces.addChild(nodes[0].sprite);
+    const far = path.length - 1;
+    const between = ({ sprite }: Node, from: number, to: number, t: number) =>
+      sprite.position.set(centerX(from) + (centerX(to) - centerX(from)) * t, centerY(from) + (centerY(to) - centerY(from)) * t);
+    const slide = (t: number) => {
+      between(nodes[0], a, path[far], t);
+      // Each item it passes steps back out of its way.
+      for (let i = 1; i <= far; i++) between(nodes[i], path[i], path[i - 1], Math.min(1, Math.max(0, t * far - (i - 1))));
+    };
+    const time = 170 + 80 * (far - 1);
     const turn = tool === 'switch' ? this.board.place(a, b) : this.board.swap(a, b);
-    await this.tweens.to(170, slide, { ease: easeInOut });
+    await this.tweens.to(time, slide, { ease: easeInOut });
     if (!turn.valid) {
-      await this.tweens.to(170, (t) => slide(1 - t), { ease: easeInOut });
+      await this.tweens.to(time, (t) => slide(1 - t), { ease: easeInOut });
       this.on.onMessage('That swap doesn’t line up three. Try another.');
       this.free();
       return;
     }
-    await this.finishTurn(turn, b, tool);
+    if (far > 1) this.effects.burst(path[far], 0xd9f5ff, 8);
+    await this.finishTurn(turn, path[far], tool);
   }
 
   private async kiss(cell: number) {

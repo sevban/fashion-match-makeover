@@ -99,29 +99,58 @@ function matchesAt(grid: Grid, cell: number): boolean {
   return [-1, 1].some((dr) => [-1, 1].some((dc) => same(row + dr, col) && same(row, col + dc) && same(row + dr, col + dc)));
 }
 
+/** Ice as a map of the board. An item swapped onto a square marked = slides on across the ice. */
+export type IceMap = string[];
+export const iceIn = (map: IceMap = []): ReadonlySet<number> => new Set([...map.join('')].flatMap((mark, cell) => (mark === '=' ? [cell] : [])));
+const NO_ICE: ReadonlySet<number> = new Set();
+
+export interface Slide {
+  /** The squares the item at the first one crosses, up to where it stops. The items it passes move back by one. Two squares when there is no ice. */
+  path: number[];
+  /** The board afterwards. */
+  grid: Grid;
+}
+
+/** Swap the item at `a` onto `b`. On ice it goes on until it is in a match, or the ice ends, or something that can't be swapped is in the way. */
+export function slide(grid: Grid, a: number, b: number, ice = NO_ICE): Slide {
+  const path = [a, b];
+  const next = grid.slice();
+  [next[a], next[b]] = [next[b], next[a]];
+  if (!ice.has(b) || isCombo(grid, a, b)) return { path, grid: next };
+  for (let at = b, to = b + b - a; !matchesAt(next, at) && ice.has(to) && adjacent(at, to) && !next[to]!.layers; at = to, to += b - a) {
+    [next[at], next[to]] = [next[to], next[at]];
+    path.push(to);
+  }
+  return { path, grid: next };
+}
+
 /** What a swap is worth: 0 when it does nothing. */
-export function swapValue(grid: Grid, a: number, b: number): number {
+export function swapValue(grid: Grid, a: number, b: number, ice = NO_ICE): number {
   if (!adjacent(a, b) || !grid[a] || !grid[b] || grid[a].layers || grid[b].layers) return 0;
   if (isCombo(grid, a, b)) return 20;
   // A special piece goes off when it is swapped and nothing matches.
   const special = grid[a].special !== 'none' || grid[b].special !== 'none' ? 2 : 0;
-  if (grid[a].kind === grid[b].kind) return special;
-  const next = grid.slice();
-  [next[a], next[b]] = [next[b], next[a]];
-  if (!matchesAt(next, a) && !matchesAt(next, b)) return special;
+  if (grid[a].kind === grid[b].kind && !ice.has(b)) return special;
+  const { path, grid: next } = slide(grid, a, b, ice);
+  if (!path.some((cell) => matchesAt(next, cell))) return special;
   const bonus = { none: 0, wings: 2, row: 3, col: 3, firework: 5, ball: 10 };
   return findMatches(next).reduce((sum, m) => sum + m.cells.length + bonus[m.earns], special);
 }
 
-export function findMoves(grid: Grid): Move[] {
+/** Every swap that does something. `a` is the item to push, which matters on ice. */
+export function findMoves(grid: Grid, ice = NO_ICE): Move[] {
   const moves: Move[] = [];
   for (let a = 0; a < grid.length; a++) {
     const near = [];
     if (colOf(a) < COLS - 1) near.push(a + 1);
     if (rowOf(a) < ROWS - 1) near.push(a + COLS);
     for (const b of near) {
-      const value = swapValue(grid, a, b);
+      const value = swapValue(grid, a, b, ice);
       if (value > 0) moves.push({ a, b, value });
+      // Pushing the other one is a different move only when it slides further.
+      if (!ice.has(a) || slide(grid, b, a, ice).path.length < 3) continue;
+      const back = swapValue(grid, b, a, ice);
+      if (back > 0) moves.push({ a: b, b: a, value: back });
     }
   }
   return moves;
