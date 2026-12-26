@@ -127,13 +127,13 @@ export class Board {
     return this.finish(step);
   }
 
-  /** `setOff` are special pieces that go off whether or not they are in a match. */
+  /** `setOff` are special pieces the player swapped. They go off only when the swap makes no match. */
   private matchStep(chain: number, swapped: number[] = [], setOff: number[] = []): Step | null {
     const matches = findMatches(this.grid);
     if (!matches.length && !setOff.length) return null;
     const step = this.emptyStep(chain);
     const into = new Map<number, number>();
-    const seeds: Hit[] = setOff.map((cell) => ({ cell, delay: 0 }));
+    const seeds: Hit[] = (matches.length ? [] : setOff).map((cell) => ({ cell, delay: 0 }));
     for (const m of matches) {
       for (const cell of m.cells) seeds.push({ cell, delay: 0 });
       if (m.earns === 'none') continue;

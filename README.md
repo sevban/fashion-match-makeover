@@ -31,7 +31,7 @@ npm run difficulty  # how often a casual player beats each level
 | L or T | Firework | The 3x3 around it, then again after everything falls |
 | 5 in a line | Disco ball | Every item of the kind it is swapped with, or the commonest when tapped |
 
-Tap a special piece to set it off, swap it with any neighbour, or swap two together for a bigger blast. Wings swapped with
+Tap a special piece to set it off, swap it with a neighbour that makes no match, or swap two together for a bigger blast. Wings swapped with
 an arrow or a firework carry its power to where they land.
 
 ## Branches

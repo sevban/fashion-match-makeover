@@ -203,10 +203,17 @@ describe('swapping a special piece with a plain item', () => {
     expect(t.valid).toBe(true);
     for (let col = 0; col < COLS; col++) expect(cleared(t).has(cellAt(3, col))).toBe(true);
   });
-  it('also clears a match the plain item makes', () => {
+  it('stays on the board when the plain item makes a match without it', () => {
     const b = boardWith({ '4,1': '0', '4,2': '0', '3,3': '0', '4,3': '1-' });
-    const c = cleared(b.swap(cellAt(3, 3), cellAt(4, 3)));
-    expect(c.size).toBe(8 + 3);
+    const arrow = b.grid[cellAt(4, 3)]!.id;
+    const t = b.swap(cellAt(3, 3), cellAt(4, 3));
+    expect(cleared(t)).toEqual(new Set([cellAt(4, 1), cellAt(4, 2), cellAt(4, 3)]));
+    expect(t.steps[0].blasts).toEqual([]);
+    expect(t.steps[0].falls.find((f) => f.id === arrow)?.from).toBe(cellAt(3, 3));
+  });
+  it('goes off when it is part of the match itself', () => {
+    const b = boardWith({ '4,1': '0', '4,2': '0', '3,3': '0-' });
+    expect(cleared(b.swap(cellAt(3, 3), cellAt(4, 3))).size).toBe(8);
   });
 });
 

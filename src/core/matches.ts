@@ -100,7 +100,7 @@ function matchesAt(grid: Grid, cell: number): boolean {
 export function swapValue(grid: Grid, a: number, b: number): number {
   if (!adjacent(a, b) || !grid[a] || !grid[b]) return 0;
   if (isCombo(grid, a, b)) return 20;
-  // A special piece goes off when it is swapped with anything.
+  // A special piece goes off when it is swapped and nothing matches.
   const special = grid[a].special !== 'none' || grid[b].special !== 'none' ? 2 : 0;
   if (grid[a].kind === grid[b].kind) return special;
   const next = grid.slice();
