@@ -64,6 +64,11 @@ From level 31, gaps (`#` in a level's `layout`) can split the board into section
 they drop past it, and wings, arrows and portals reach over it. `Board.sections` lists the parts. A part that runs out of
 moves is shuffled by itself.
 
+## Golden portals
+
+From level 46, golden portals (`*` in a level's `portals` map) sit at the top of a column. Each counts down four moves, two
+the first time, and then shows a star. The next item it drops is an arrow, a firework or wings. Power-ups don't move the count.
+
 ## Gold, power-ups and boosts
 
 `src/core/shop.ts` holds every price and reward.

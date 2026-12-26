@@ -1,12 +1,26 @@
 import { COLS, ROWS } from './types';
 
-/** Portals as a map of the board. A capital letter is the way in, at the foot of its square, and the same small letter is the way out, at the top of its square. */
+/** Portals as a map of the board. A capital letter is the way in, at the foot of its square, and the same small letter is the way out, at the top of its square. A * is a golden portal, at the top of a column. */
 export type PortalMap = string[];
 
 export interface Portal {
   from: number;
   to: number;
 }
+
+/** A golden portal drops a special piece among the new items that arrive through it. */
+export interface GoldenPortal {
+  cell: number;
+  /** Moves until it is ready. At 0, the next item it drops is a special piece. */
+  left: number;
+}
+
+/** Moves a golden portal takes to get ready again. */
+export const GOLD_EVERY = 4;
+/** The first one comes sooner, so the player sees it work. */
+export const GOLD_FIRST = 2;
+
+export const goldenIn = (map: PortalMap = []) => [...map.join('')].flatMap((mark, cell) => (mark === '*' ? [cell] : []));
 
 export function readPortals(map: PortalMap = []): Portal[] {
   const marks = map.join('');

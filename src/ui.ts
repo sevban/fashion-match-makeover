@@ -4,7 +4,7 @@ import { BOOSTS, CHAPTER, POWERUPS, SHOP, boostCost, type Boost, type ItemId, ty
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
 import { girlFor } from './story/story';
-import { obstacleSvg, pieceSvg, portalSvg } from './view/art';
+import { goldenSvg, obstacleSvg, pieceSvg, portalSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -90,6 +90,7 @@ const HELP = [
   { icon: pieceSvg(4, 'firework', 120), name: 'Firework', about: 'Match an L or T. Explodes twice.' },
   { icon: pieceSvg(-1, 'ball', 120), name: 'Disco ball', about: 'Match 5 in a line. Clears one item everywhere.' },
   { icon: portalSvg(120), name: 'Portals', about: 'From level 16. Items that fall in come out of the one in the same colour.' },
+  { icon: goldenSvg(120), name: 'Golden portals', about: 'From level 46. When one shows a star, the next item it drops is a special piece.' },
 ];
 
 const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';
