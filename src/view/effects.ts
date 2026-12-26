@@ -211,7 +211,7 @@ export class Effects {
       const text = this.words(word);
       text.alpha = 0;
       this.layer.addChildAt(lips, this.layer.getChildIndex(text));
-      const full = (COLS * CELL * 1.05) / KISS_MARK_PX;
+      const full = (COLS * CELL * 1.25) / KISS_MARK_PX;
       const LAND = KISS_LAND_MS / KISS_MS;
       const LEAVE = 0.66;
       let landed = false;
