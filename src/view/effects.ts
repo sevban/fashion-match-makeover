@@ -168,6 +168,23 @@ export class Effects {
   }
 
   /** A soft light that swells and fades. */
+  /** A ribbon of light from a dancer to its partner, which it reaches as that one goes. */
+  ribbon(from: number, to: number, at: number, color: number) {
+    const [x, y, dx, dy] = [centerX(from), centerY(from), centerX(to) - centerX(from), centerY(to) - centerY(from)];
+    // It bends to one side, so it shows even along a row.
+    const bend = 0.22;
+    const point = (t: number) => [x + dx * t - dy * bend * Math.sin(t * Math.PI), y + dy * t + dx * bend * Math.sin(t * Math.PI)] as const;
+    this.flash(Math.max(0, at - 260), 520, (g, t) => {
+      const [tail, head] = [Math.max(0, t * 2 - 1), Math.min(1, t * 2)];
+      g.moveTo(...point(tail));
+      for (let i = 1; i <= 16; i++) g.lineTo(...point(tail + ((head - tail) * i) / 16));
+      g.stroke({ color, width: 16, cap: 'round', join: 'round' });
+      g.moveTo(...point(tail));
+      for (let i = 1; i <= 16; i++) g.lineTo(...point(tail + ((head - tail) * i) / 16));
+      g.stroke({ color: 0xffffff, width: 6, cap: 'round', join: 'round' });
+    });
+  }
+
   private glow(wait: number, ms: number, x: number, y: number, radius: number, color: number) {
     const sprite = new Sprite({ texture: glowTexture(), anchor: 0.5, x, y, tint: color, blendMode: 'add', visible: false });
     this.layer.addChildAt(sprite, 0);

@@ -53,6 +53,9 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   if (run.unlimited !== true && cells.some(([, , , , , clock]) => clock === 0)) return false;
   const { golden = [] } = run.board;
   if (!Array.isArray(golden) || golden.length !== goldenIn(level.portals).length || !golden.every((n) => count(n) && n <= GOLD_EVERY)) return false;
+  const { partners = [] } = run.board;
+  // Partners only ever leave together, and dance on plain items.
+  if (!Array.isArray(partners) || !partners.every(([cell, pair]) => count(cell) && cell < COLS * ROWS && cells[cell][0] >= 0 && cells[cell][1] === 'none' && partners.filter(([, p]) => p === pair).length === 2)) return false;
   const { wheel = WHEEL_EVERY } = run.board;
   if (!count(wheel) || wheel < 1 || wheel > WHEEL_EVERY) return false;
   const kinds = cells.map(([kind]) => kind);
@@ -66,6 +69,7 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
     puddle: puddles.length,
     dark: dark.length,
     diary: kinds.filter(isDiary).length,
+    partner: partners.length,
     lock: cells.filter(([kind, , layers, gift]) => kind >= 0 && layers && !gift).length,
     wall: cells.filter(([kind]) => kind === WALL).length,
     door: cells.filter(([kind]) => kind === DOOR).length,

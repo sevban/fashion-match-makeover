@@ -14,7 +14,7 @@ const ITEM_NAMES: Record<KindName, string> = {
 const ONE: Record<string, string> = {
   'love letters': 'love letter', chocolates: 'box of chocolates', 'squares of ivy': 'square of ivy',
 };
-const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes', ivy: 'squares of ivy', dark: 'dark squares', door: 'doors', cake: 'party cakes', balloon: 'balloons', clock: 'alarm clocks', diary: 'secret diaries' };
+const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes', ivy: 'squares of ivy', dark: 'dark squares', door: 'doors', cake: 'party cakes', balloon: 'balloons', clock: 'alarm clocks', diary: 'secret diaries', partner: 'dance partners' };
 export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', clear: 'Clear', send: 'Send', deliver: 'Deliver' };
 
 export function goalText(g: Goal, count: number): string {
@@ -103,6 +103,7 @@ const HELP = [
   { icon: iceSvg(120), name: 'Ice', about: 'From level 181. An item you swap onto ice slides on until it makes a match or something stops it.' },
   { icon: obstacleSvg('diary', 120), name: 'Secret diaries', about: 'From level 196. Clear the item on the cover, right beside the diary, to open it.' },
   { icon: wheelSvg(120), name: 'Ferris wheels', about: 'From level 211. Every three moves, a wheel makes a quarter turn with everything on it.' },
+  { icon: obstacleSvg('partner', 120), name: 'Dance partners', about: 'From level 226. Two items with the same badge. Clear one, and the other goes too, wherever it is.' },
 ];
 
 const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';
