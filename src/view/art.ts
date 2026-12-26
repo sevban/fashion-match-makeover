@@ -1,7 +1,7 @@
 import { Texture } from 'pixi.js';
 import { CAKE_SLICES } from '../core/board';
 import { BALLOON, BOUQUET, CAKE, DOOR, IVY, RIVAL, WALL, KINDS, coverOf, isDiary, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
-import { GOLD_EVERY } from '../core/portals';
+import { GOLD_EVERY, JUMP_EVERY } from '../core/portals';
 import { WHEEL_EVERY } from '../core/wheels';
 import { PUCKERED, RELAXED } from './lips';
 
@@ -269,6 +269,8 @@ const ICE = `<rect x="-2" y="-2" width="104" height="104" fill="#9fdcf5"/><path 
   <path d="M58 90q22-6 34-28M12 40q14-2 22-12M72 98q14-6 22-18" stroke="#fff" stroke-width="4.500" fill="none" stroke-linecap="round"/><rect x="-2" y="-2" width="104" height="104" fill="none" stroke="#6fbfe3" stroke-width="3"/>`;
 /** Ice by itself, as the help shows it. */
 export const iceSvg = (px = TEXTURE_PX) => wrap(shadowed(ICE), px);
+/** A portal with its countdown, as the help shows moving ones. */
+export const movingSvg = (px = TEXTURE_PX) => wrap(shadowed(`${portalArt()}<g transform="translate(56 52) scale(.46)">${hubArt(JUMP_EVERY)}</g>`), px);
 /** A belt by itself, as the help shows it. */
 export const beltSvg = (px = TEXTURE_PX) => wrap(shadowed(BELT), px);
 
@@ -335,11 +337,12 @@ function goldenRim(left: number): string {
 export const goldenSvg = (px = TEXTURE_PX) => wrap(shadowed(`<g transform="translate(0 38)">${goldenRim(0)}</g>`), px);
 
 /** A portal by itself, as goals show it: a heart on its way through. */
-export function portalSvg(px = TEXTURE_PX): string {
+export const portalSvg = (px = TEXTURE_PX) => wrap(shadowed(portalArt()), px);
+function portalArt(): string {
   const c = hex(PORTAL_COLORS[0]);
-  return wrap(shadowed(`<ellipse cx="50" cy="74" rx="46" ry="20" fill="${c}"/><ellipse cx="50" cy="73" rx="36" ry="13" fill="#2a0420"/>
+  return `<ellipse cx="50" cy="74" rx="46" ry="20" fill="${c}"/><ellipse cx="50" cy="73" rx="36" ry="13" fill="#2a0420"/>
     ${heart(50, 48, 27, 'fill="#ff3d6e" stroke="#5a1236" stroke-width=".14"')}<path d="M14 73a36 13 0 0 0 72 0l10 1a46 20 0 0 1-92 0z" fill="${c}"/>
-    <path d="M22 86q12 6 26 6" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`), px);
+    <path d="M22 86q12 6 26 6" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`;
 }
 
 export function pieceSvg(kind: number, special: Special, px = TEXTURE_PX, locked = false): string {

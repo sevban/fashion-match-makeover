@@ -21,6 +21,8 @@ export interface Level {
   /** Where the obstacles are, if there are any. */
   layout?: Layout;
   portals?: PortalMap;
+  /** Other places for the portals. They go from one to the next every few moves, then back to `portals`. */
+  jumps?: PortalMap[];
   belts?: BeltMap;
   ice?: IceMap;
   wheels?: WheelMap;
@@ -57,7 +59,7 @@ export class Run {
   done: number[];
 
   constructor(readonly number: number, readonly level: Level, rng: Rng = Math.random, saved?: SavedRun) {
-    this.board = new Board(rng, saved?.board, level.kinds, level.layout, level.portals, level.belts, level.ice, level.wheels);
+    this.board = new Board(rng, saved?.board, level.kinds, level.layout, level.portals, level.belts, level.ice, level.wheels, level.jumps);
     this.movesLeft = saved?.movesLeft ?? level.moves;
     this.extra = saved?.extra ?? 0;
     this.unlimited = saved?.unlimited ?? false;

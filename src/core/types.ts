@@ -146,6 +146,8 @@ export interface Step {
   turned?: boolean;
   /** The transforms are love potions at work. Nothing else happens in such a step. */
   brewed?: true;
+  /** The portals changed places. Nothing else happens in such a step. */
+  jumped?: true;
   /** Ivy that spread. `id` is the item it took over, and `from` is the square it came from. Nothing else happens in such a step. */
   grown: { piece: Piece; cell: number; from: number; id: number }[];
   /** Steps the rivals took, and the item each one took. The squares they left fill up as usual. */

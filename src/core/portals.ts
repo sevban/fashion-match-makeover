@@ -20,6 +20,9 @@ export const GOLD_EVERY = 4;
 /** The first one comes sooner, so the player sees it work. */
 export const GOLD_FIRST = 2;
 
+/** Moving portals change places after this many moves. */
+export const JUMP_EVERY = 3;
+
 export const goldenIn = (map: PortalMap = []) => [...map.join('')].flatMap((mark, cell) => (mark === '*' ? [cell] : []));
 
 export function readPortals(map: PortalMap = []): Portal[] {

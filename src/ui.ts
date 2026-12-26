@@ -4,7 +4,7 @@ import { BOOSTS, CHAPTER, POWERUPS, SHOP, boostCost, type Boost, type ItemId, ty
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
 import { girlFor } from './story/story';
-import { beltSvg, bouquetSvg, goldenSvg, iceSvg, obstacleSvg, pieceSvg, portalSvg, wheelSvg } from './view/art';
+import { beltSvg, bouquetSvg, goldenSvg, iceSvg, movingSvg, obstacleSvg, pieceSvg, portalSvg, wheelSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -106,6 +106,7 @@ const HELP = [
   { icon: obstacleSvg('partner', 120), name: 'Dance partners', about: 'From level 226. Two items with the same badge. Clear one, and the other goes too, wherever it is.' },
   { icon: obstacleSvg('potion', 120), name: 'Love potions', about: 'From level 241. After every move, the item turns into the one shown in its bottle. Clear the item to clear the potion.' },
   { icon: obstacleSvg('rival', 120), name: 'The rival', about: 'From level 256. After every move, the rival steps onto an item and takes it. Three hits send them home, and a hit stops them for that move.' },
+  { icon: movingSvg(120), name: 'Moving portals', about: 'From level 271. Every three moves, the portals jump to new squares. The number counts down, and faint portals show where they go next.' },
 ];
 
 const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';

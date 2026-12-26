@@ -1,5 +1,5 @@
 import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
-import { Application, Container, Graphics, Sprite } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { setsOf, type Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Step, type Turn } from '../core/types';
@@ -27,6 +27,8 @@ const BADGE_SCALE = PIECE_SCALE * 1.44;
 const BADGE_AT = CELL * 0.17;
 /** The width of a wheel's hub, in squares. */
 const HUB_SIZE = 0.64;
+/** The width of the countdown on a moving portal, in squares. */
+const TIMER_SIZE = 0.42;
 /** Squares move less than the pieces on them. */
 const TILE_GIVE = 0.4;
 /** The café wall behind the board, seen through its gaps. */
@@ -96,6 +98,13 @@ export class BoardView {
   /** Over the pieces, which sink into one end and drop out of the other. */
   private portals = new Container();
   private golden = new Map<number, Sprite>();
+  /** Everything that belongs to the portals where they are now. Moving ones take it all along. */
+  private gates: Sprite[] = [];
+  /** Faint portals where the moving ones go next, and the numbers that count down to it. */
+  private ghosts: Sprite[] = [];
+  private timers: Sprite[] = [];
+  /** The routes items fall along in the step being played. */
+  private routes: number[][] = [];
   private cursor = new Graphics();
   private nodes = new Map<number, Node>();
   /** Cleared pieces that are still shrinking away. */
@@ -199,15 +208,8 @@ export class BoardView {
     });
     this.cut();
     for (const layer of [this.belts, this.glows, this.portals]) for (const sprite of layer.removeChildren()) sprite.destroy();
-    for (const [pair, portal] of board.portals.entries()) {
-      for (const [end, cell] of [['in', portal.from], ['out', portal.to]] as const) {
-        for (const [part, layer] of [['glow', this.glows], ['rim', this.portals]] as const) {
-          const sprite = new Sprite({ texture: portalTexture(pair, end, part), anchor: 0.5, scale: PORTAL_SCALE });
-          sprite.position.set(centerX(cell), centerY(cell));
-          layer.addChild(sprite);
-        }
-      }
-    }
+    this.ghosts = [];
+    this.drawPortals();
     for (const cell of board.ice) {
       const sprite = new Sprite({ texture: iceTexture(), anchor: 0.5, scale: PORTAL_SCALE });
       sprite.position.set(centerX(cell), centerY(cell));
@@ -226,13 +228,6 @@ export class BoardView {
       const sprite = new Sprite({ texture: beltTexture(), anchor: 0.5, scale: PORTAL_SCALE, rotation: (turns * Math.PI) / 2 });
       sprite.position.set(centerX(cell), centerY(cell));
       this.belts.addChild(sprite);
-    }
-    if (board.grid.some((p) => isBouquet(p!))) {
-      for (const route of board.routes) {
-        const sprite = new Sprite({ texture: doorstepTexture(), anchor: 0.5, scale: PORTAL_SCALE });
-        sprite.position.set(centerX(route.at(-1)!), centerY(route.at(-1)!));
-        this.portals.addChild(sprite);
-      }
     }
     this.golden.clear();
     for (const { cell, left } of board.golden) {
@@ -259,6 +254,64 @@ export class BoardView {
     for (const [i, at] of patter(landings).entries()) void this.tweens.after(at).then(() => this.sounds.land(i));
     await Promise.all(drops);
     this.free();
+  }
+
+  /** Draw the portals where they are now, and what goes with them. */
+  private drawPortals() {
+    const { board } = this;
+    this.routes = board.routes;
+    this.gates = [];
+    this.timers = [];
+    const put = (texture: Texture, cell: number, layer: Container, scale = PORTAL_SCALE, dy = 0) => {
+      const sprite = new Sprite({ texture, anchor: 0.5, scale });
+      sprite.position.set(centerX(cell), centerY(cell) + dy);
+      layer.addChild(sprite);
+      this.gates.push(sprite);
+      return sprite;
+    };
+    for (const [pair, portal] of board.portals.entries()) {
+      for (const [end, cell] of [['in', portal.from], ['out', portal.to]] as const) {
+        for (const [part, layer] of [['glow', this.glows], ['rim', this.portals]] as const) put(portalTexture(pair, end, part), cell, layer);
+      }
+      if (board.stops.length > 1) this.timers.push(put(hubTexture(board.jumpIn), portal.from, this.portals, PORTAL_SCALE * TIMER_SIZE * 2, CELL * 0.4));
+    }
+    if (board.grid.some((p) => isBouquet(p!))) for (const route of board.routes) put(doorstepTexture(), route.at(-1)!, this.portals);
+    this.drawGhosts();
+  }
+
+  /** On the last move before the portals change places, show where they are going. */
+  private drawGhosts() {
+    for (const sprite of this.ghosts.splice(0)) sprite.destroy();
+    const { stops, jumpIn, nextStop } = this.board;
+    if (stops.length < 2 || jumpIn > 1) return;
+    for (const [pair, { from, to }] of stops[nextStop].portals.entries()) {
+      for (const [end, cell] of [['in', from], ['out', to]] as const) {
+        const sprite = new Sprite({ texture: portalTexture(pair, end, 'rim'), anchor: 0.5, scale: PORTAL_SCALE, alpha: 0.65 });
+        sprite.position.set(centerX(cell), centerY(cell));
+        this.portals.addChild(sprite);
+        this.ghosts.push(sprite);
+      }
+    }
+  }
+
+  /** The portals close, and open again in their next places. */
+  private async jump() {
+    this.sounds.portal();
+    const squeeze = (sprites: Sprite[], from: number, to: number) => {
+      const wide = sprites.map((s) => s.scale.x);
+      return this.tweens.to(220, (t) => {
+        for (const [i, s] of sprites.entries()) {
+          s.scale.x = wide[i] * Math.max(0.001, from + (to - from) * t);
+          s.alpha = from + (to - from) * t;
+        }
+      }, { ease: easeInOut });
+    };
+    const old = this.gates;
+    await squeeze(old, 1, 0);
+    for (const sprite of old) sprite.destroy();
+    this.drawPortals();
+    for (const [pair, { from, to }] of this.board.portals.entries()) for (const cell of [from, to]) this.effects.burst(cell, PORTAL_COLORS[pair], 6);
+    await squeeze(this.gates, 0, 1);
   }
 
   /** Cut the board into the shape of the level. */
@@ -558,9 +611,11 @@ export class BoardView {
     this.on.onSettled();
   }
 
-  /** Bring the numbers on golden portals, wheels and alarm clocks up to date. */
+  /** Bring the numbers on portals, wheels and alarm clocks up to date. */
   showCounts() {
     for (const { hub } of this.wheels) hub.texture = hubTexture(this.board.wheelIn);
+    for (const timer of this.timers) timer.texture = hubTexture(this.board.jumpIn);
+    this.drawGhosts();
     for (const piece of this.board.grid) {
       if (piece!.clock !== undefined) this.nodes.get(piece!.id)!.badge!.texture = clockTexture(piece!.clock);
     }
@@ -590,6 +645,7 @@ export class BoardView {
   }
 
   private async play(step: Step, swapCell: number) {
+    if (step.jumped) return this.jump();
     if (step.brewed) return this.brew(step.transforms);
     if (step.turned) return this.turnWheels(step.slides);
     if (step.slides.length) return this.carry(step.slides);
@@ -681,7 +737,7 @@ export class BoardView {
 
     const dropMs = (cells: number) => 150 + 95 * Math.sqrt(cells) + cells * 14;
     const drop = (node: Node, to: number, cells: number) => {
-      const route = this.board.routes.find((r) => r.includes(to))!;
+      const route = this.routes.find((r) => r.includes(to))!;
       const start = route.indexOf(to) - cells;
       return this.tweens.to(dropMs(cells), (t) => {
         const { x, y, scale } = along(route, start + cells * t);
@@ -690,7 +746,7 @@ export class BoardView {
       }, { ease: fall });
     };
     const fallen = (from: number, to: number) => {
-      const route = this.board.routes.find((r) => r.includes(to))!;
+      const route = this.routes.find((r) => r.includes(to))!;
       return route.indexOf(to) - route.indexOf(from);
     };
     if (step.gifts.length) {
