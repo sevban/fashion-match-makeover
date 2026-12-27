@@ -1,5 +1,6 @@
 import { CHAPTER } from '../core/shop';
-import { isPlot } from './buildings';
+import { BLOCK, SLOPE, TILE, isPlot } from './buildings';
+import { GREEN_KINDS, HOME_COLORS, HOME_KINDS, HOME_SCALE, homeId } from './homes';
 import { SPOTS } from './places';
 
 /** The city is this wide on a phone. Its heights count up from the bottom, where the first level is. */
@@ -13,7 +14,8 @@ const START = 110;
 export interface Point { x: number; y: number }
 /** The middle of the front of a building, and what it takes up. */
 export interface Lot extends Point { scale: number; plot: boolean }
-export interface Extra extends Point { what: 'home0' | 'home1' | 'home2' | 'tree0' | 'tree1' | 'pine' }
+/** A home or something green, by the name of its drawing. */
+export interface Extra extends Point { what: string; scale: number }
 export interface District {
   bottom: number;
   height: number;
@@ -83,6 +85,21 @@ const body = ({ x, y, scale, plot }: Lot): Point[] =>
     ? [[0, 8], [-55, 70], [0, 70], [55, 70], [-100, 70], [100, 70], [-50, 100], [50, 100], [0, 132]].map(([dx, dy]) => ({ x: x + dx * scale, y: y + dy * scale }))
     : [[-55, 5], [0, 5], [55, 5], [-55, 60], [0, 60], [55, 60], [-45, 120], [0, 135], [45, 120]].map(([dx, dy]) => ({ x: x + dx * scale, y: y + dy * scale }));
 
+/** The lower edge of a district. */
+const bottomOf = (c: number) => (c ? stops[c * CHAPTER - 1].y + ABOVE : 0);
+/** Room for a street, on both sides of its middle. */
+const STREET = 8;
+/** How far something reaches over the streets around its block. `p` counts up from the lower edge of its district, and `from` to `to` is what it stands on. */
+export function overStreet(p: Point, from: number, to: number): number {
+  const [x, y] = [p.x - (WIDTH - TILE.width) / 2 - TILE.x, (p.y - TILE.y) / SLOPE];
+  return [(y - x) / 2, (y + x) / 2].reduce((sum, steps) => {
+    const at = ((steps % BLOCK) + BLOCK) % BLOCK;
+    return sum + Math.max(0, STREET - at - from) + Math.max(0, at + to - (BLOCK - STREET));
+  }, 0);
+}
+/** The same for a lot. A building stands on less ground than an open plot. */
+export const lotOverStreet = ({ scale, plot, ...p }: Lot) => overStreet(p, (plot ? -1 : 4) * scale, (plot ? 115 : 68) * scale);
+
 export const nearRoad = (i: number, count = 2) => road.slice(Math.max(0, (i - count) * STEPS), (i + count + 1) * STEPS);
 
 /** Finds each place the nearest free spot beside its level: off the road, and clear of other levels and places. */
@@ -94,15 +111,16 @@ for (const [i, stop] of stops.entries()) {
   const labels = stops.slice(Math.max(0, i - 2), i + 3).flatMap(labelPoints);
   const others = lots.slice(-4);
   const edge = plot ? 76 : 52;
+  const bottom = bottomOf(Math.floor(i / CHAPTER));
   let best = Infinity;
   let found: Lot | undefined;
-  for (let dx = -200; dx <= 200; dx += 10) {
+  for (let dx = -200; dx <= 200; dx += 8) {
     if (stop.x + dx < edge || stop.x + dx > WIDTH - edge) continue;
-    for (let dy = -120; dy <= 40; dy += 10) {
+    for (let dy = -144; dy <= 60; dy += 6) {
       const lot: Lot = { x: stop.x + dx, y: stop.y + dy, scale, plot };
       const count = (points: Point[], gap: number) => points.reduce((sum, p) => sum + (covers(lot, p, gap) ? 1 : 0), 0);
       const mine = body(lot);
-      const cost = count(ways, ROAD + 3) * 60 + count(labels, 2) * 50 + others.reduce((sum, other) => sum + mine.filter((p) => covers(other, p)).length + count(body(other), 0), 0) * 25 + Math.hypot(dx, dy + 50) * 0.4;
+      const cost = count(ways, ROAD + 3) * 150 + count(labels, 2) * 50 + others.reduce((sum, other) => sum + mine.filter((p) => covers(other, p, 4)).length + count(body(other), 4), 0) * 60 + lotOverStreet({ ...lot, y: lot.y - bottom }) * 12 + Math.hypot(dx, dy + 50) * 0.7;
       if (cost < best) [best, found] = [cost, lot];
     }
   }
@@ -127,20 +145,31 @@ function fill(first: number, bottom: number, top: number): Extra[] {
   const labels = stops.slice(first, first + CHAPTER).flatMap(labelPoints);
   const extras: Extra[] = [];
   const taken: Lot[] = [];
-  const free = (lot: Lot) => !ways.some((p) => covers(lot, p, ROAD + 2)) && !labels.some((p) => covers(lot, p, 1)) && ![...near, ...taken].some((other) => body(lot).some((p) => covers(other, p, 3)) || body(other).some((p) => covers(lot, p, 3)));
-  const place = (scale: number, edge: number, across: number, up: number, kinds: Extra['what'][]) => {
-    for (let y = top - 60; y > bottom + 20; y -= up) {
-      for (let x = edge; x <= WIDTH - edge; x += across) {
-        const seed = x * 3 + y;
-        const lot: Lot = { x: x + noise(seed) * 10, y: y + noise(seed + 5) * 10, scale, plot: false };
-        if (!free(lot)) continue;
-        taken.push(lot);
-        extras.push({ x: lot.x, y: lot.y, what: kinds[Math.floor(noise(seed + 9) * kinds.length)] });
-      }
-    }
+  const free = (lot: Lot, gap: number) => !ways.some((p) => covers(lot, p, ROAD + gap)) && !labels.some((p) => covers(lot, p, 1)) && ![...near, ...taken].some((other) => body(lot).some((p) => covers(other, p, 4)) || body(other).some((p) => covers(lot, p, 4)));
+  /** Goes over the ground from the back, a little unevenly. */
+  const spots = (across: number, up: number, edge: number) => {
+    const all: (Point & { seed: number })[] = [];
+    for (let y = top - 60; y > bottom + 20; y -= up) for (let x = edge; x <= WIDTH - edge; x += across) all.push({ x: x + noise(x * 3 + y) * across * 0.6, y: y + noise(x * 3 + y + 5) * up * 0.6, seed: x * 7 + y });
+    return all;
   };
-  place(0.52, 48, 24, 24, ['home0', 'home1', 'home2']);
-  place(0.24, 28, 26, 22, ['tree0', 'tree1', 'tree0', 'pine']);
+  // Homes stand well apart, and a kind comes back only after most others have had their turn.
+  const homes: { at: Point; kind: number }[] = [];
+  for (const { seed, ...p } of spots(12, 12, 40)) {
+    const lot: Lot = { ...p, scale: HOME_SCALE, plot: false };
+    if (lotOverStreet({ ...lot, y: p.y - bottom }) || homes.some(({ at }) => Math.hypot(at.x - p.x, (at.y - p.y) * 1.1) < 265) || !free(lot, 8)) continue;
+    const recent = homes.slice(-Math.ceil(HOME_KINDS * 0.6)).map(({ kind }) => kind);
+    const fresh = Array.from({ length: HOME_KINDS }, (_, kind) => kind).filter((kind) => !recent.includes(kind));
+    const kind = fresh[Math.floor(noise(seed) * fresh.length)];
+    homes.push({ at: p, kind });
+    taken.push(lot);
+    extras.push({ ...p, what: homeId(kind, Math.floor(noise(seed + 3) * HOME_COLORS)), scale: HOME_SCALE });
+  }
+  for (const { seed, ...p } of spots(34, 30, 22)) {
+    const lot: Lot = { ...p, scale: 0.24, plot: false };
+    if (noise(seed + 1) < 0.25 || overStreet({ x: p.x, y: p.y - bottom }, -7, 7) || !free(lot, 2)) continue;
+    taken.push(lot);
+    extras.push({ ...p, what: GREEN_KINDS[Math.floor(noise(seed + 9) * GREEN_KINDS.length)], scale: 0.24 });
+  }
   // What is nearer goes in front.
   return extras.sort((a, b) => b.y - a.y);
 }
@@ -149,7 +178,7 @@ const n = (v: number) => Math.round(v * 10) / 10;
 export const DISTRICTS: District[] = Array.from({ length: SPOTS.length / CHAPTER }, (_, c) => {
   const first = c * CHAPTER;
   const last = first + CHAPTER - 1;
-  const bottom = c ? stops[first - 1].y + ABOVE : 0;
+  const bottom = bottomOf(c);
   const height = stops[last].y + ABOVE - bottom;
   // Heights in a drawing count down from its top.
   const inside = ({ x, y }: Point) => `${n(x)} ${n(bottom + height - y)}`;
