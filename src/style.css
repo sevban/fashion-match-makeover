@@ -525,22 +525,24 @@ dialog.offer { padding: 0; overflow: hidden; }
 .sheet { position: relative; flex: 1 1 auto; min-height: 0; margin-top: -26px; border-radius: 26px 26px 0 0; overflow-y: auto; }
 /* What a level starts with, in sections as wide as the panel. A dark line with a light one under it makes a bevelled edge between them. */
 .sheet { background: var(--paper); }
-:is(.sheet, .parts) { --dark: rgb(0 0 0 / .4); --light: rgb(255 255 255 / .7); display: grid; }
+:is(.sheet, .parts) { --dark: rgb(0 0 0 / .3); --light: rgb(255 255 255 / .7); display: grid; }
 :is(.sheet, .parts) > * { display: grid; align-content: center; justify-items: center; padding: 8px max(16px, 50% - 220px); }
 :is(.sheet, .parts) > * + * { border-top: 1px solid var(--dark); box-shadow: inset 0 1px var(--light); }
 /* The last edge is above the Play button, which stands on the dialog itself. */
-.sheet, .offer #dialog-body { border-bottom: 1px solid rgb(0 0 0 / .4); box-shadow: 0 1px rgb(255 255 255 / .7); }
+.sheet, .offer #dialog-body { border-bottom: 1px solid rgb(0 0 0 / .3); box-shadow: 0 1px rgb(255 255 255 / .7); }
 .caption { font-size: 17px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
-/* The level and its moves on the left, and next to them its goals over the words for them. */
-:is(.sheet, .parts) > .task { grid-template-columns: auto auto; justify-content: space-between; justify-items: start; align-items: start; gap: 24px; padding-block: 10px; text-align: left; }
-#dialog-body .task h2 { display: grid; gap: 4px; font: 800 26px/32px 'Outfit Variable', system-ui, sans-serif; white-space: nowrap; }
+/* The level and its moves on the left, and its goals over the words for them on the right. They meet at a line in the middle. */
+:is(.sheet, .parts) > .task { --gap: 24px; grid-template-columns: 1fr 1fr; justify-items: stretch; padding-block: 11px; }
+#dialog-body .task h2 { display: grid; align-content: start; gap: 4px; padding-right: var(--gap); text-align: right; font: 800 28px/32px 'Outfit Variable', system-ui, sans-serif; white-space: nowrap; }
 .task small { font-size: 15px; font-weight: 700; line-height: 1.25; }
-.goal { display: grid; gap: 4px; }
+.goal { display: grid; align-content: start; gap: 4px; padding-left: var(--gap); border-left: 1px solid var(--dark); box-shadow: inset 1px 0 var(--light); text-align: left; }
 .goal .goals { justify-content: start; gap: 4px 14px; }
 .goal .goals li { grid-auto-flow: column; align-items: center; gap: 5px; font-size: 20px; }
 .goal .goals svg { width: 32px; height: 32px; }
 .goal p { font-size: 15px; font-weight: 600; line-height: 1.25; }
-/* From three goals on, the numbers go under the icons, so that all of them keep to one row. */
+/* From three goals on, the goals take the room that the level leaves. */
+:is(.sheet, .parts) > .task:has(li:nth-child(3)) { --gap: 16px; grid-template-columns: auto minmax(0, 1fr); }
+/* Their numbers go under the icons, so that all of them keep to one row. */
 .goal .goals:has(li:nth-child(3)) { flex-wrap: nowrap; gap: 9px; }
 .goals:has(li:nth-child(3)) > li:is(.goal li) { grid-auto-flow: row; gap: 1px; font-size: 16px; }
 .goal:has(li:nth-child(3)) p { font-size: 14px; }
@@ -558,7 +560,8 @@ dialog.offer { padding: 0; overflow: hidden; }
 .offer > #dialog-no { margin-bottom: 8px; }
 @media (max-height: 640px) {
   :is(.sheet, .parts) > * { padding-block: 6px; }
-  :is(.sheet, .parts) > .task { gap: 14px; }
+  :is(.sheet, .parts) > .task { --gap: 16px; }
+  :is(.sheet, .parts) > .task:has(li:nth-child(3)) { --gap: 10px; }
   #dialog-body .task h2 { font-size: 22px; }
   .goal p { font-size: 14px; }
   .goal .goals:has(li:nth-child(3)) { gap: 6px; }
