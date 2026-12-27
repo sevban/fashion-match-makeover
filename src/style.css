@@ -510,8 +510,8 @@ dialog.full {
 }
 
 /* A story screen: the picture before a level, or the animation that ends a girl's story. The picture gives way to the words. */
-dialog.story { padding: 0; background: var(--cream); overflow: hidden; }
-dialog.offer { padding: 0; overflow: hidden; }
+/* The Play button stands on a deeper peach and pink than the cream above it, so that the light line between them shows. */
+dialog:is(.story, .offer) { padding: 0; background: linear-gradient(100deg, #ffe0c8, #ffd3de); overflow: hidden; }
 .story #dialog-body { display: contents; }
 .scene { flex: 0 1000 calc(100vw * 4 / 3); min-height: 32dvh; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: var(--wall); overflow: hidden; }
 .scene picture { display: contents; }
@@ -524,7 +524,7 @@ dialog.offer { padding: 0; overflow: hidden; }
 .ending + .sheet { flex: none; }
 .sheet { position: relative; flex: 1 1 auto; min-height: 0; margin-top: -26px; border-radius: 26px 26px 0 0; overflow-y: auto; }
 /* What a level starts with, in sections as wide as the panel. A dark line with a light one under it makes a bevelled edge between them. */
-.sheet { background: var(--paper); }
+.sheet, .offer #dialog-body { background: var(--paper); }
 :is(.sheet, .parts) { --dark: rgb(0 0 0 / .3); --light: rgb(255 255 255 / .6); display: grid; }
 :is(.sheet, .parts) > * { display: grid; align-content: center; justify-items: center; padding: 8px max(16px, 50% - 220px); }
 :is(.sheet, .parts) > * + * { border-top: 1px solid var(--dark); box-shadow: inset 0 1px var(--light); }
