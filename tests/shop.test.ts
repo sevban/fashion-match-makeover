@@ -122,10 +122,10 @@ describe('the saved game', () => {
 describe('the goals in words', () => {
   const collect = (kind: number) => ({ type: 'collect' as const, kind, count: 10 });
   const text = (...goals: Level['goals']) => goalsText({ ...level(1), goals });
-  it('puts all of them in one sentence', () => {
-    expect(text(collect(0))).toBe('Collect 10 roses to beat the level.');
-    expect(text(collect(0), collect(1))).toBe('Collect 10 roses and 10 coffees to beat the level.');
-    expect(text({ type: 'clear', obstacle: 'ivy', count: 4 }, collect(0))).toBe('Clear 4 squares of ivy and collect 10 roses to beat the level.');
-    expect(text({ type: 'clear', obstacle: 'ivy', count: 4 }, { type: 'clear', obstacle: 'wall', count: 2 }, collect(0))).toBe('Clear 4 squares of ivy and 2 stone walls, and collect 10 roses to beat the level.');
+  it('joins all of them', () => {
+    expect(text(collect(0))).toBe('Collect 10 roses');
+    expect(text(collect(0), collect(1))).toBe('Collect 10 roses and 10 coffees');
+    expect(text({ type: 'clear', obstacle: 'ivy', count: 4 }, collect(0))).toBe('Clear 4 squares of ivy and collect 10 roses');
+    expect(text({ type: 'clear', obstacle: 'ivy', count: 4 }, { type: 'clear', obstacle: 'wall', count: 2 }, collect(0))).toBe('Clear 4 squares of ivy and 2 stone walls, and collect 10 roses');
   });
 });

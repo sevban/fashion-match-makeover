@@ -24,14 +24,14 @@ export function goalText(g: Goal, count: number): string {
   const name = g.type === 'collect' ? ITEM_NAMES[KINDS[g.kind]] : OBSTACLE_NAMES[g.obstacle];
   return `${count} ${count === 1 ? ONE[name] ?? name.replace(/(?<=x)es$|s$/, '') : name}`;
 }
-/** All the goals of a level in one sentence. Goals with the same verb share it, and a long one is cut short. */
+/** All the goals of a level in a few words. Goals with the same verb share it. */
 export function goalsText({ goals }: Level): string {
   const and = (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]);
   const verbs = [...new Set(goals.map((g) => VERBS[g.type]))];
   const parts = verbs.map((verb) => `${verb.toLowerCase()} ${and(goals.filter((g) => VERBS[g.type] === verb).map((g) => goalText(g, g.count)))}`);
   // A list inside a list needs a comma to keep them apart.
   const all = parts.length > 1 && goals.length > parts.length ? `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}` : and(parts);
-  return `${all[0].toUpperCase()}${all.slice(1)}${goals.length > 3 ? '' : ' to beat the level'}.`;
+  return `${all[0].toUpperCase()}${all.slice(1)}`;
 }
 const goalIcon = (g: Goal) =>
   g.type === 'love' ? loveSvg(120) : g.type === 'send' ? portalSvg(120) : g.type === 'deliver' ? bouquetSvg(120) : g.type === 'clear' ? obstacleSvg(g.obstacle, 120) : pieceSvg(g.kind, 'none', 120);

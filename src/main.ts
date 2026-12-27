@@ -288,7 +288,7 @@ async function offerAgain(number: number) {
 function offer(number: number, story = true) {
   const picked: Boost[] = [];
   const level = LEVELS[number - 1];
-  const task = `<h2 class="task">Level ${number}<small>${level.moves} moves</small></h2><div class="goal"><ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul><p>${goalsText(level)}</p></div>`;
+  const task = `<div class="task"><h2>Level ${number}<small>${level.moves} moves</small></h2><div class="goal"><ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul><p>${goalsText(level)}</p></div></div>`;
   const hardest = number % CHAPTER === 0 ? '<p><b>The hardest level of the chapter.</b></p>' : '';
   const tip = (level.layout || level.portals || level.belts || level.drain) && level.tip ? `<p>${level.tip}</p>` : '';
   const rest = `${hardest || tip ? `<div class="tip">${hardest}${tip}</div>` : ''}<div id="boosts"></div>`;
