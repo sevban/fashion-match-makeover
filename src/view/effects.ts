@@ -23,6 +23,8 @@ const MIDDLE_Y = (ROWS * CELL) / 2;
 const MAX_STARS = 360;
 /** Milliseconds a frame spent on painting messages ahead of time. */
 const PAINT_MS = 4;
+/** How long a combo message stays. */
+const MESSAGE_MS = 1500;
 const MESSAGE_ROOM = COLS * CELL - 80;
 /** Wings are drawn larger in flight than on the board, so the flapping shows. */
 const WING = 0.72;
@@ -301,7 +303,7 @@ export class Effects {
     return this.inTurn(async () => {
       onShow();
       const text = this.words(word);
-      await this.tweens.to(1000, (t) => this.pop(text, t, 0.3), { ease: (t) => t });
+      await this.tweens.to(MESSAGE_MS, (t) => this.pop(text, t * MESSAGE_MS), { ease: (t) => t });
       text.destroy({ texture: true, textureSource: true });
     });
   }
@@ -373,10 +375,10 @@ export class Effects {
     return text;
   }
 
-  /** Springs up over the first `grow` of the time, and fades at the end. */
-  private pop(text: Sprite, t: number, grow: number) {
-    text.scale.set(this.calm() ? 1 : 0.4 + 0.6 * backOut(Math.min(1, t / grow)));
-    text.alpha = Math.min(1, (1 - t) * 4);
+  /** Springs up at the start, and fades at the end. */
+  private pop(text: Sprite, ms: number) {
+    text.scale.set(this.calm() ? 1 : 0.4 + 0.6 * backOut(Math.min(1, ms / 300)));
+    text.alpha = Math.min(1, (MESSAGE_MS - ms) / 250);
   }
 
   private flash(wait: number, ms: number, draw: (g: Graphics, t: number) => void) {
