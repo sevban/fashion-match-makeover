@@ -77,7 +77,7 @@ const HELP = [
   { icon: pieceSvg(0, 'wings', 120), name: 'Wings', about: 'Match a 2x2 square. Clears a plus, then flies to one more.' },
   { icon: pieceSvg(1, 'row', 120), name: 'Arrow', about: 'Match 4 in a line. Clears a row or column.' },
   { icon: pieceSvg(4, 'firework', 120), name: 'Firework', about: 'Match an L or T. Explodes twice.' },
-  { icon: pieceSvg(-1, 'ball', 120), name: 'Disco ball', about: 'Match 5 in a line. Clears one item everywhere.' },
+  { icon: pieceSvg(-1, 'ball', 120), name: 'Disco ball', about: 'Match 5 in a line. Clears one item everywhere, and hits walls and other obstacles beside each one.' },
   { icon: portalSvg(120), name: 'Portals', about: 'From level 16. Items that fall in come out of the one in the same colour.' },
   { icon: goldenSvg(120), name: 'Golden portals', about: 'From level 46. When one shows a star, the next item it drops is a special piece.' },
   { icon: bouquetSvg(120), name: 'Bouquets', about: 'From level 61. Clear what is under one to bring it down to the bottom.' },
