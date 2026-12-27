@@ -1,9 +1,9 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { COLS, ROWS } from '../core/types';
 import { heartTexture } from './art';
-import { MAUVE_CANDY, PINK_CANDY, letterSprites, paintAhead, setLine } from './bubbleText';
 import { CELL } from './grid';
 import { backOut, easeOut, type Tweens } from './tween';
+import { MAUVE_CANDY, PINK_CANDY, letterSprites, paintAhead, setLine } from './bubbleText';
 
 /** How a level ended. Each line of the message is short enough to fill the board. */
 export interface Ending {
