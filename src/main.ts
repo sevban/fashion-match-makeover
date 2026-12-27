@@ -288,12 +288,13 @@ async function offerAgain(number: number) {
 function offer(number: number, story = true) {
   const picked: Boost[] = [];
   const level = LEVELS[number - 1];
-  const goals = `<ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>`;
-  const tip = (level.layout || level.portals || level.belts || level.drain) && level.tip ? `<p class="tip">${level.tip}</p>` : '';
-  const hardest = number % CHAPTER === 0 ? '<p>The hardest level of the chapter.</p>' : '';
+  const task = `<h2 class="task">Level ${number}<small><b>${level.moves}</b> moves</small></h2><ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>`;
+  const hardest = number % CHAPTER === 0 ? '<p><b>The hardest level of the chapter.</b></p>' : '';
+  const tip = (level.layout || level.portals || level.belts || level.drain) && level.tip ? `<p>${level.tip}</p>` : '';
+  const rest = `${hardest || tip ? `<div class="tip">${hardest}${tip}</div>` : ''}<div id="boosts"></div>`;
   const start = () => play(number, picked.slice());
   if (story) {
-    ask(sceneHtml(number, `<div class="task"><h2>Level ${number}<small>${level.moves} moves</small></h2>${goals}</div>${hardest}${tip}<div id="boosts"></div>`), 'Play', start);
+    ask(sceneHtml(number, task + rest), 'Play', start);
     fillScreen();
     $('dialog-no').innerHTML = BACK_ICON;
     $('dialog-no').setAttribute('aria-label', 'Back to the map');
@@ -313,12 +314,11 @@ function offer(number: number, story = true) {
       showMap();
       void fade();
     });
-  } else ask(
-    `<h2>Level ${number}</h2>${hardest}${goals}
-    <p class="spelled">${level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>')}</p>${tip}<p><b>${level.moves} moves</b></p><div id="boosts"></div>`,
-    'Play',
-    start,
-  );
+  } else {
+    const spelled = level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>');
+    ask(`<div class="parts">${task}<p class="spelled">${spelled}</p>${rest}</div>`, 'Play', start);
+    dialog.className = 'offer';
+  }
   const show = () => {
     $('boosts').innerHTML = boostsHtml(wallet, picked);
   };
