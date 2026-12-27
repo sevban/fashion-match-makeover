@@ -56,7 +56,7 @@ export const chapter3: Level[] = [
     ],
   },
   {
-    moves: 26, kinds: ALL, goals: [clear('puddle', 12), collect('letter', 14)],
+    moves: 26, kinds: ALL, goals: [clear('bubble', 12), collect('letter', 14)],
     tip: 'Wings and arrows reach over gaps.',
     layout: [
       '........',
@@ -120,8 +120,8 @@ export const chapter3: Level[] = [
     ],
   },
   {
-    moves: 28, kinds: ALL, goals: [clear('puddle', 16)],
-    tip: 'The puddles are all on the island.',
+    moves: 28, kinds: ALL, goals: [clear('bubble', 16)],
+    tip: 'The bubbles are all on the island.',
     layout: [
       '...#~~~~',
       '...#~~~~',
@@ -174,7 +174,7 @@ export const chapter3: Level[] = [
     ],
   },
   {
-    moves: 28, kinds: ALL, goals: [send(20), clear('puddle', 12)],
+    moves: 28, kinds: ALL, goals: [send(20), clear('bubble', 12)],
     layout: [
       '....#...',
       '....#...',
@@ -197,7 +197,7 @@ export const chapter3: Level[] = [
     ],
   },
   {
-    moves: 36, kinds: ALL, goals: [clear('puddle', 12), clear('gift', 2), collect('ticket', 14)],
+    moves: 36, kinds: ALL, goals: [clear('bubble', 12), clear('gift', 2), collect('ticket', 14)],
     layout: [
       '...#~~~~',
       '...#....',
@@ -233,7 +233,7 @@ export const chapter3: Level[] = [
     ],
   },
   {
-    moves: 31, kinds: ALL, goals: [clear('puddle', 14), clear('wall', 4), clear('lock', 4), send(30)],
+    moves: 31, kinds: ALL, goals: [clear('bubble', 14), clear('wall', 4), clear('lock', 4), send(30)],
     tip: 'Three parts, with work to do in each of them.',
     layout: [
       '........',

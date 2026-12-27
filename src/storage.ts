@@ -52,9 +52,9 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   if (!Array.isArray(run.done) || run.done.length !== level.goals.length || !run.done.every(Number.isInteger)) return false;
   // Only ivy can leave a level further from its goal than it started.
   if (!level.goals.every((g, i) => run.done[i] >= 0 || (g.type === 'clear' && g.obstacle === 'ivy'))) return false;
-  const { score, cells, puddles = [], dark = [] } = run.board ?? {};
+  const { score, cells, puddles: bubbles = [], dark = [] } = run.board ?? {};
   if (!count(score) || !Array.isArray(cells) || cells.length !== COLS * ROWS || !cells.every(validCell)) return false;
-  for (const squares of [puddles, dark]) if (!Array.isArray(squares) || !squares.every((c) => count(c) && c < COLS * ROWS)) return false;
+  for (const squares of [bubbles, dark]) if (!Array.isArray(squares) || !squares.every((c) => count(c) && c < COLS * ROWS)) return false;
   // Items fall round the gaps in the level, so the saved board has to have the same ones.
   const gaps = gapsIn(level.layout);
   if (!cells.every(([kind], cell) => (kind === GAP) === gaps.has(cell))) return false;
@@ -81,7 +81,7 @@ function validRun(run: SavedRun | null | undefined, unlocked: number): run is Sa
   const left = {
     cake: cakes.length,
     balloon: kinds.filter((kind) => kind === BALLOON).length,
-    puddle: puddles.length,
+    bubble: bubbles.length,
     dark: dark.length,
     diary: kinds.filter(isDiary).length,
     partner: partners.length,

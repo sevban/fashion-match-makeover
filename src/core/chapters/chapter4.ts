@@ -56,7 +56,7 @@ export const chapter4: Level[] = [
     ],
   },
   {
-    moves: 21, kinds: ALL, goals: [clear('puddle', 20), collect('rose', 16)],
+    moves: 21, kinds: ALL, goals: [clear('bubble', 20), collect('rose', 16)],
     layout: [
       '........',
       '........',
@@ -140,7 +140,7 @@ export const chapter4: Level[] = [
     ],
   },
   {
-    moves: 32, kinds: ALL, goals: [clear('puddle', 16), collect('chocolates', 16)],
+    moves: 32, kinds: ALL, goals: [clear('bubble', 16), collect('chocolates', 16)],
     tip: 'The island has the only golden portal.',
     layout: [
       '...#~~~~',
@@ -210,7 +210,7 @@ export const chapter4: Level[] = [
     ],
   },
   {
-    moves: 30, kinds: ALL, goals: [clear('puddle', 24), clear('lock', 4)],
+    moves: 30, kinds: ALL, goals: [clear('bubble', 24), clear('lock', 4)],
     layout: [
       '~~~~~~~~',
       '........',
@@ -256,7 +256,7 @@ export const chapter4: Level[] = [
     ],
   },
   {
-    moves: 34, kinds: ALL, goals: [send(25), clear('puddle', 16), collect('letter', 16)],
+    moves: 34, kinds: ALL, goals: [send(25), clear('bubble', 16), collect('letter', 16)],
     layout: [
       '~~~~~~~~',
       '........',
@@ -302,7 +302,7 @@ export const chapter4: Level[] = [
     ],
   },
   {
-    moves: 34, kinds: ALL, goals: [clear('wall', 10), clear('puddle', 14), clear('gift', 4), send(32)],
+    moves: 34, kinds: ALL, goals: [clear('wall', 10), clear('bubble', 14), clear('gift', 4), send(32)],
     tip: 'Aim your golden pieces at whatever is hardest to reach.',
     layout: [
       '........',

@@ -17,7 +17,7 @@ npm run difficulty  # how often a casual player beats each level, or only some: 
 ## How it is laid out
 
 - `src/core/`: the rules, with no drawing. `Board.swap()` settles the whole board and returns the steps it took.
-- `src/view/`: PixiJS. `BoardView` plays those steps back, `effects.ts` draws blasts and sparkles, `shockwave.ts` works out how a blast pushes the pieces around it, `art.ts` holds the placeholder art, and `sound.ts` makes the sound effects in code, so there are no audio files.
+- `src/view/`: PixiJS. `BoardView` plays those steps back, `effects.ts` draws blasts and sparkles, `shockwave.ts` works out how a blast pushes the pieces around it, `icons/` holds the icons, `art.ts` puts them together with the badges and numbers that are drawn in code, and `sound.ts` makes the sound effects in code, so there are no audio files.
 - `src/core/level.ts`: goals, move limits, winning and losing. `src/core/levels.ts` lists the chapters, and `src/core/chapters/` has 15 levels in each.
 - `src/main.ts`, `src/ui.ts`, `src/storage.ts`: the level map, dialogs and saved game.
 - `tools/`: a simulated casual player, used to set the move limits.
@@ -58,7 +58,7 @@ The level map is a city that runs upwards, with a district for each girl. `src/c
 
 | Obstacle | What it does | Cleared by |
 | --- | --- | --- |
-| Puddle | Lies under an item | Clearing the item on top |
+| Bubble | Floats round the item on its square, and stays there while items come and go | Clearing the item inside |
 | Love lock | Stops an item from being swapped | A match that includes the item, or a blast. The item stays |
 | Stone wall | Fills a square, and items drop past behind it | A match beside it, or a blast. Walls with no cracks take two hits |
 | Ivy | Fills a square like a wall, and spreads to one item beside it after a move that clears none. From level 91 | A match beside it, or a blast |
@@ -149,7 +149,7 @@ or a blast. Hitting the diary itself does nothing, except with the hammer, which
 
 From level 211, a level can have wheels (`wheels` in the level, a letter for every square of each one). A wheel is a square with an
 even number of squares a side. After every third move, once the board has settled and belts have run, all wheels make a quarter turn
-clockwise with everything on them, and any matches that makes are cleared. The number on the hub is the moves left. Puddles and dark
+clockwise with everything on them, and any matches that makes are cleared. The number on the hub is the moves left. Bubbles and dark
 squares belong to the board, so they stay. Power-ups are not moves, so they don't count. The rules are in `src/core/wheels.ts`.
 
 ## Dance partners

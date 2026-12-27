@@ -11,7 +11,7 @@ export type KindName = (typeof KINDS)[number];
 export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
 
 /**
- * puddle: lies under an item, and dries up when that item is cleared. lock: holds an item so it cannot be swapped
+ * bubble: floats round an item, and pops when that item is cleared. It keeps to its square while items come and go. lock: holds an item so it cannot be swapped
  * until a match or blast opens it. wall: fills a square until enough matches beside it, or blasts, clear it.
  * gift: a box round an item, unwrapped a layer at a time in the same way. The item stays when the last layer goes.
  * ivy: fills a square until a match beside it, or a blast, clears it. After any move that clears none, it takes over the item next to it.
@@ -26,7 +26,7 @@ export type Special = 'none' | 'row' | 'col' | 'firework' | 'ball' | 'wings';
  * rival: takes three hits, from matches beside or blasts. After every move without one, the rival steps onto an item beside them and takes it.
  * clock: an alarm clock on an item. It counts down with every move, and the level is lost if it rings. Clearing the item turns it off.
  */
-export type Obstacle = 'puddle' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon' | 'clock' | 'diary' | 'partner' | 'potion' | 'rival';
+export type Obstacle = 'bubble' | 'lock' | 'wall' | 'gift' | 'ivy' | 'dark' | 'door' | 'cake' | 'balloon' | 'clock' | 'diary' | 'partner' | 'potion' | 'rival';
 /** The kind of a stone wall. It never matches or falls, and items drop past behind it. */
 export const WALL = -2;
 /** The kind of a gap: a square that isn't part of the board. It holds nothing, and items drop past it. */
@@ -74,7 +74,7 @@ export interface Piece {
 export const carries = (p: Piece) => !!p.key || p.clock !== undefined || !!p.partner || p.potion !== undefined;
 
 /** What is stopping a piece from being swapped. */
-export const heldBy = (p: Piece): Exclude<Obstacle, 'puddle' | 'dark' | 'clock' | 'partner' | 'potion'> | null =>
+export const heldBy = (p: Piece): Exclude<Obstacle, 'bubble' | 'dark' | 'clock' | 'partner' | 'potion'> | null =>
   p.kind === GAP ? null : p.kind === WALL ? 'wall' : p.kind === IVY ? 'ivy' : p.kind === DOOR ? 'door' : p.kind === CAKE ? 'cake' : p.kind === BALLOON ? 'balloon' : isDiary(p.kind) ? 'diary' : p.kind === RIVAL ? 'rival' : p.gift ? 'gift' : p.layers ? 'lock' : null;
 export const isBouquet = (p: Piece) => p.kind === BOUQUET;
 export const isGap = (p: Piece) => p.kind === GAP;
@@ -96,7 +96,7 @@ export interface Clear {
 
 export interface Break {
   type: Obstacle;
-  /** The wall, ivy, door, balloon, diary, rival or quarter of a cake, or the item in the lock or gift box or with the clock or potion, or the dancer. Puddles and dark squares are known by their cell. */
+  /** The wall, ivy, door, balloon, diary, rival or quarter of a cake, or the item in the lock or gift box or with the clock or potion, or the dancer. Bubbles and dark squares are known by their cell. */
   id?: number;
   cell: number;
   delay: number;

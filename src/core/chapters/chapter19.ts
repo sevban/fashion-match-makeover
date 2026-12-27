@@ -92,7 +92,7 @@ export const chapter19: Level[] = [
     ],
   },
   {
-    moves: 26, kinds: ALL, goals: [send(16), clear('puddle', 16)],
+    moves: 26, kinds: ALL, goals: [send(16), clear('bubble', 16)],
     layout: [
       '........',
       '........',

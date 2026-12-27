@@ -46,7 +46,7 @@ export const chapter7: Level[] = [
     ],
   },
   {
-    moves: 25, kinds: ALL, goals: [clear('ivy', 4), clear('puddle', 12)],
+    moves: 25, kinds: ALL, goals: [clear('ivy', 4), clear('bubble', 12)],
     layout: [
       '........',
       '........',
@@ -197,7 +197,7 @@ export const chapter7: Level[] = [
     ],
   },
   {
-    moves: 40, kinds: ALL, goals: [clear('ivy', 4), clear('puddle', 8), send(20)],
+    moves: 40, kinds: ALL, goals: [clear('ivy', 4), clear('bubble', 8), send(20)],
     layout: [
       '........',
       '..~~~~..',
@@ -243,7 +243,7 @@ export const chapter7: Level[] = [
     ],
   },
   {
-    moves: 25, kinds: ALL, goals: [clear('ivy', 8), clear('wall', 8), deliver(2), clear('puddle', 8)],
+    moves: 25, kinds: ALL, goals: [clear('ivy', 8), clear('wall', 8), deliver(2), clear('bubble', 8)],
     tip: 'A whole garden of it. Keep cutting.',
     layout: [
       '........',

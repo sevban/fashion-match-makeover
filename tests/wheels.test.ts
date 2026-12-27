@@ -50,12 +50,12 @@ describe('wheels', () => {
     expect(match(b).steps.some((s) => s.turned)).toBe(false);
     expect(b.wheelIn).toBe(2);
   });
-  it('leave the puddles where they are', () => {
+  it('leave the bubbles where they are', () => {
     const b = quiet(1);
-    b.puddles.add(cellAt(7, 7));
+    b.bubbles.add(cellAt(7, 7));
     const { steps } = match(b);
-    if (!steps.some((s) => s.breaks.length)) expect([...b.puddles]).toEqual([cellAt(7, 7)]);
-    else expect(b.puddles.size).toBe(0);
+    if (!steps.some((s) => s.breaks.length)) expect([...b.bubbles]).toEqual([cellAt(7, 7)]);
+    else expect(b.bubbles.size).toBe(0);
   });
   it('keep their count in a save', () => {
     const b = quiet(3);

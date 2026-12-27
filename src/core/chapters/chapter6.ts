@@ -46,7 +46,7 @@ export const chapter6: Level[] = [
     ],
   },
   {
-    moves: 22, kinds: ALL, goals: [clear('puddle', 16), collect('rose', 32)],
+    moves: 22, kinds: ALL, goals: [clear('bubble', 16), collect('rose', 32)],
     layout: [
       '........',
       '........',
@@ -187,7 +187,7 @@ export const chapter6: Level[] = [
     ],
   },
   {
-    moves: 25, kinds: ALL, goals: [clear('puddle', 20), collect('rose', 45)],
+    moves: 25, kinds: ALL, goals: [clear('bubble', 20), collect('rose', 45)],
     layout: [
       '........',
       '.~~~~~~.',
@@ -267,7 +267,7 @@ export const chapter6: Level[] = [
     ],
   },
   {
-    moves: 22, kinds: ALL, goals: [deliver(3), clear('puddle', 12)],
+    moves: 22, kinds: ALL, goals: [deliver(3), clear('bubble', 12)],
     layout: [
       '........',
       '.@.@..@.',
@@ -323,7 +323,7 @@ export const chapter6: Level[] = [
     ],
   },
   {
-    moves: 33, kinds: ALL, goals: [deliver(3), clear('puddle', 16), clear('wall', 8), collect('rose', 60)],
+    moves: 33, kinds: ALL, goals: [deliver(3), clear('bubble', 16), clear('wall', 8), collect('rose', 60)],
     tip: 'Belts round the edge, and everything else in the middle.',
     layout: [
       '~~~~~~~~',

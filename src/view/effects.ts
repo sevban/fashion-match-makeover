@@ -5,18 +5,17 @@ import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, sta
 import { playFinale, type Ending } from './finale';
 import { messageSprite, orderMessage, paintAhead } from './glassText';
 import { CELL, centerX, centerY } from './grid';
-import { LIPS_PX } from './lips';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
 
 const GOLD = 0xffd34d;
 const ORANGE = 0xff9a2e;
 const PINK = 0xff5fae;
 /**
- * The big kiss, in two pictures: puckered lips grow until the smack, then relaxed lips take over and fade away.
+ * The big kiss, in two pictures: puckered lips grow, pull back and push out to the smack, then spring open into a smile and fade away.
  * The message shows after that.
  */
 export const KISS_SMACK_MS = 750;
-const KISS_FADE_MS = 1350;
+const KISS_FADE_MS = 1380;
 export const KISS_MS = 1750;
 const MIDDLE_X = (COLS * CELL) / 2;
 const MIDDLE_Y = (ROWS * CELL) / 2;
@@ -55,6 +54,20 @@ export class Effects {
 
   burst(cell: number, color: number, count = 7) {
     this.sparkle(centerX(cell), centerY(cell), color, count);
+  }
+
+  /** What is left of a bubble: a thin ring that breaks up as it spreads, and drops. */
+  splash(cell: number, color: number) {
+    const [x, y] = [centerX(cell), centerY(cell)];
+    if (this.calm()) return;
+    this.sparkle(x, y, color, 6, 0.8);
+    this.flash(0, 260, (g, t) => {
+      const r = CELL * (0.56 + 0.2 * easeOut(t));
+      for (let i = 0; i < 9; i++) {
+        const [from, to] = [i, i + 0.75 * (1 - t)].map((n) => (n * Math.PI * 2) / 9);
+        g.moveTo(x + r * Math.cos(from), y + r * Math.sin(from)).arc(x, y, r, from, to).stroke({ width: 5 * (1 - t) + 1, color, alpha: 1 - t, cap: 'round' });
+      }
+    });
   }
 
   private sparkle(x: number, y: number, color: number, count: number, force = 1, texture = starTexture()) {
@@ -260,7 +273,7 @@ export class Effects {
   hammer(cell: number): Promise<void> {
     // Swung from the side with more room, turning about the end of its handle.
     const side = cell % COLS < COLS / 2 ? 1 : -1;
-    const sprite = new Sprite({ texture: hammerTexture(), anchor: { x: 0.72, y: 0.814 }, scale: { x: 0.5 * side, y: 0.5 } });
+    const sprite = new Sprite({ texture: hammerTexture(), anchor: { x: 0.82, y: 0.849 }, scale: { x: 0.5 * side, y: 0.5 } });
     // From here, a turn of HIT brings the hammer's face down on the middle of the cell.
     const HIT = -0.61;
     sprite.position.set(centerX(cell) + 73 * side, centerY(cell) - 8);
@@ -313,26 +326,33 @@ export class Effects {
     void this.inTurn(async () => {
       onShow();
       const [puckered, relaxed] = bigKissTextures().map((texture) => new Sprite({ texture, anchor: 0.5, alpha: 0 }));
-      const kiss = new Container({ children: [relaxed, puckered], rotation: -0.05 });
+      const kiss = new Container({ children: [puckered, relaxed], rotation: -0.05 });
       kiss.position.set(MIDDLE_X, MIDDLE_Y);
       this.layer.addChild(kiss);
-      const full = (COLS * CELL * 1.05) / LIPS_PX;
+      // The bleed round the lips goes past the sides of the board.
+      const full = (COLS * CELL * 1.03) / puckered.texture.width;
       const calm = this.calm();
       let smacked = false;
       await this.tweens.to(KISS_MS, (t) => {
         const ms = t * KISS_MS;
         /** 0 to 1 over a stretch of the kiss. */
         const during = (from: number, length: number) => Math.min(1, Math.max(0, (ms - from) / length));
-        const grow = during(0, KISS_SMACK_MS);
-        const relax = during(KISS_SMACK_MS, 220);
+        const open = during(KISS_SMACK_MS, 520);
         const fade = during(KISS_FADE_MS, KISS_MS - KISS_FADE_MS);
-        // A last squeeze just before the smack.
-        const squeeze = 0.08 * Math.sin(Math.PI * Math.max(0, (grow - 0.8) / 0.2));
-        puckered.scale.set(full * (calm ? 1 : 0.08 + 0.92 * easeInOut(grow) - squeeze));
-        puckered.alpha = during(0, 120) * (1 - during(KISS_SMACK_MS + 50, 50));
-        relaxed.scale.set(full * (calm ? 1 : 0.85 + 0.15 * backOut(relax) + 0.12 * fade));
-        relaxed.alpha = during(KISS_SMACK_MS, 50) * (1 - fade);
-        if (relax > 0 && !smacked) {
+        const grow = 0.08 + 0.86 * easeInOut(during(0, 560)) - 0.14 * Math.sin((Math.PI / 2) * during(560, 130));
+        const push = 0.26 * backOut(during(690, 110)) - 0.06 * during(800, 160);
+        // From 0, narrow for the kiss, to 1, as wide as the smile. It goes a little past that and comes back.
+        const smile = 1 - Math.exp(-5.5 * open) * Math.cos(11 * open) * (1 - open);
+        // Both pictures keep the same shape, so that one turns into the other without a jump.
+        const size = grow + push;
+        for (const lips of [puckered, relaxed]) {
+          if (calm) lips.scale.set(full);
+          else lips.scale.set(full * (size * (0.75 + 0.25 * smile) + 0.08 * fade), full * (size * (1.06 - 0.06 * smile) + 0.08 * fade));
+        }
+        const swap = during(KISS_SMACK_MS, 90);
+        puckered.alpha = swap < 1 ? during(0, 120) : 0;
+        relaxed.alpha = swap * (1 - fade);
+        if (swap > 0 && !smacked) {
           smacked = true;
           this.sparkle(MIDDLE_X, MIDDLE_Y, 0xff5b8d, 36, 2.2);
         }

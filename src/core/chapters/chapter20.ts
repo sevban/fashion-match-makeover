@@ -19,7 +19,7 @@ export const chapter20: Level[] = [
     drain: 13,
   },
   {
-    moves: 29, kinds: ALL, goals: [love, clear('puddle', 12), clear('wall', 6)],
+    moves: 29, kinds: ALL, goals: [love, clear('bubble', 12), clear('wall', 6)],
     layout: [
       '........',
       '..~~~~..',
@@ -133,7 +133,7 @@ export const chapter20: Level[] = [
     drain: 10,
   },
   {
-    moves: 25, kinds: ALL, goals: [deliver(2), clear('puddle', 12)],
+    moves: 25, kinds: ALL, goals: [deliver(2), clear('bubble', 12)],
     layout: [
       '........',
       '..@..@..',

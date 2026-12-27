@@ -8,13 +8,13 @@ import { BALLOON, CAKE, DOOR, IVY, RIVAL, WALL, COLS, ROWS, cellAt, isDiary, isF
 
 const SPECIAL: Record<string, Special> = { '-': 'row', '#': 'firework', '*': 'ball', w: 'wings' };
 
-/** Quiet filler with changes: "0" a kind, "0-" a kind with a special, "0x" a locked item, "o" and "O" walls, "0g" a gift box, "0~" on a puddle. */
+/** Quiet filler with changes: "0" a kind, "0-" a kind with a special, "0x" a locked item, "o" and "O" walls, "0g" a gift box, "0~" on a bubble. */
 function boardWith(changes: Record<string, string>): Board {
   const board = new Board(seeded(1));
   board.grid = Array.from({ length: COLS * ROWS }, (_, cell) => {
     const [r, c] = [Math.floor(cell / COLS), cell % COLS];
     const text = changes[`${r},${c}`] ?? String(3 + ((c + r * 2 + (r >> 1)) % 3));
-    if (text.includes('~')) board.puddles.add(cell);
+    if (text.includes('~')) board.bubbles.add(cell);
     if (text === 'o' || text === 'O') return { id: 1000 + cell, kind: WALL, special: 'none', layers: text === 'O' ? 2 : 1 };
     const piece = { id: 1000 + cell, kind: text[0] === '*' ? -1 : Number(text[0]), special: SPECIAL[text.at(-1)!] ?? 'none' };
     if (text.includes('g')) return { ...piece, layers: 3, gift: true };
@@ -27,12 +27,12 @@ function boardWith(changes: Record<string, string>): Board {
 const match = (b: Board) => b.swap(cellAt(3, 3), cellAt(4, 3));
 const ROW = { '4,1': '0', '4,2': '0', '3,3': '0' };
 
-describe('puddles', () => {
+describe('bubbles', () => {
   it('dry up when the item on top is cleared, and only then', () => {
     const b = boardWith({ ...ROW, '4,1': '0~', '7,7': '3~' });
     const { breaks } = match(b).steps[0];
-    expect(breaks).toEqual([{ type: 'puddle', cell: cellAt(4, 1), delay: 0, left: 0 }]);
-    expect(b.puddles.has(cellAt(4, 1))).toBe(false);
+    expect(breaks).toEqual([{ type: 'bubble', cell: cellAt(4, 1), delay: 0, left: 0 }]);
+    expect(b.bubbles.has(cellAt(4, 1))).toBe(false);
   });
 });
 
@@ -156,7 +156,7 @@ describe('gift boxes', () => {
 
 describe('wings', () => {
   it('fly to the obstacles a level asks for', () => {
-    for (const [mark, type] of [['o', 'wall'], ['0x', 'lock'], ['4~', 'puddle']] as const) {
+    for (const [mark, type] of [['o', 'wall'], ['0x', 'lock'], ['4~', 'bubble']] as const) {
       const b = boardWith({ '4,3': '0w', '0,7': mark });
       b.wantedObstacles = [type];
       const { blasts, breaks } = b.activate(cellAt(4, 3)).steps[0];
@@ -180,7 +180,7 @@ describe('levels with obstacles', () => {
     expect(withLayout[0][0]).toBe(4);
     for (const [, level] of withLayout) {
       expect(level.layout!.map((row) => row.length)).toEqual(Array(ROWS).fill(COLS));
-      const marks = { puddle: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g, dark: /d/g, door: /D/g, cake: /CC/g, balloon: /b/g, clock: /[1-9]/g, diary: /[mnpqrs]/g, partner: /[uvw]/g, potion: /t/g, rival: /R/g };
+      const marks = { bubble: /~/g, lock: /x/g, wall: /o/gi, gift: /g/g, ivy: /i/g, dark: /d/g, door: /D/g, cake: /CC/g, balloon: /b/g, clock: /[1-9]/g, diary: /[mnpqrs]/g, partner: /[uvw]/g, potion: /t/g, rival: /R/g };
       for (const g of level.goals) if (g.type === 'clear') expect(level.layout!.join('').match(marks[g.obstacle])).toHaveLength(g.count * (g.obstacle === 'cake' ? 2 : 1));
     }
   });
@@ -226,7 +226,7 @@ describe('levels with obstacles', () => {
         expect(board.moves().length).toBeGreaterThan(0);
       }
       const left = {
-        puddle: board.puddles.size,
+        bubble: board.bubbles.size,
         dark: board.dark.size,
         balloon: board.grid.filter((p) => p!.kind === BALLOON).length,
         cake: board.grid.filter((p) => p!.kind === CAKE).length / 4,
@@ -249,7 +249,7 @@ describe('levels with obstacles', () => {
 
 describe('power-ups', () => {
   it('Kiss clears any obstacle, even a solid wall, in one', () => {
-    for (const [mark, type] of [['0g', 'gift'], ['O', 'wall'], ['0x', 'lock'], ['0~', 'puddle']] as const) {
+    for (const [mark, type] of [['0g', 'gift'], ['O', 'wall'], ['0x', 'lock'], ['0~', 'bubble']] as const) {
       const b = boardWith({ '4,3': mark });
       expect(b.zap(cellAt(4, 3)).steps[0].breaks).toMatchObject([{ type, left: 0 }]);
     }

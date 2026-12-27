@@ -14,7 +14,7 @@ const ITEM_NAMES: Record<KindName, string> = {
 const ONE: Record<string, string> = {
   'love letters': 'love letter', chocolates: 'box of chocolates', 'squares of ivy': 'square of ivy',
 };
-const OBSTACLE_NAMES: Record<Obstacle, string> = { puddle: 'puddles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes', ivy: 'squares of ivy', dark: 'dark squares', door: 'doors', cake: 'party cakes', balloon: 'balloons', clock: 'alarm clocks', diary: 'secret diaries', partner: 'dance partners', potion: 'love potions', rival: 'rivals' };
+const OBSTACLE_NAMES: Record<Obstacle, string> = { bubble: 'bubbles', lock: 'love locks', wall: 'stone walls', gift: 'gift boxes', ivy: 'squares of ivy', dark: 'dark squares', door: 'doors', cake: 'party cakes', balloon: 'balloons', clock: 'alarm clocks', diary: 'secret diaries', partner: 'dance partners', potion: 'love potions', rival: 'rivals' };
 export const VERBS: Record<Goal['type'], string> = { collect: 'Collect', clear: 'Clear', send: 'Send', deliver: 'Deliver', love: 'Fill' };
 
 export function goalText(g: Goal, count: number): string {
@@ -52,9 +52,8 @@ export function meterHtml(love: number, drain: number): string {
   return `${loveSvg(60)}<i role="meter" aria-label="Love meter" aria-valuemin="0" aria-valuemax="${LOVE_FULL}" aria-valuenow="${love}" class="${low ? 'low' : ''}"><i style="width: ${(love / LOVE_FULL) * 100}%"></i></i><b>−${drain} a move</b>`;
 }
 
-const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 6.7 7.3 1-5.3 5.1 1.3 7.3L12 18l-6.5 3.6 1.3-7.3L1.5 9.2l7.3-1z"/></svg>';
 export const starsHtml = (n: number) =>
-  `<span class="stars" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}">${STAR}</i>`).join('')}</span>`;
+  `<span class="stars" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 
 export const goldHtml = (amount: number | string) => `<span class="gold">${COIN}<b>${amount}</b><span class="sr"> gold</span></span>`;
 

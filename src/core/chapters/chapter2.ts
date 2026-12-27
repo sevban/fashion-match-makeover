@@ -46,7 +46,7 @@ export const chapter2: Level[] = [
     ],
   },
   {
-    moves: 22, kinds: ALL, goals: [clear('puddle', 8), send(15)],
+    moves: 22, kinds: ALL, goals: [clear('bubble', 8), send(15)],
     tip: 'Wings fly to squares that pull items through a portal.',
     portals: [
       '......a.',
@@ -155,7 +155,7 @@ export const chapter2: Level[] = [
     ],
   },
   {
-    moves: 27, kinds: ALL, goals: [clear('puddle', 18), send(35)],
+    moves: 27, kinds: ALL, goals: [clear('bubble', 18), send(35)],
     portals: [
       '........',
       '........',
@@ -192,7 +192,7 @@ export const chapter2: Level[] = [
     ],
   },
   {
-    moves: 23, kinds: ALL, goals: [clear('wall', 8), clear('puddle', 12)],
+    moves: 23, kinds: ALL, goals: [clear('wall', 8), clear('bubble', 12)],
     portals: [
       '........',
       '........',
@@ -238,7 +238,7 @@ export const chapter2: Level[] = [
     ],
   },
   {
-    moves: 26, kinds: ALL, goals: [clear('puddle', 20), collect('letter', 25), send(50)],
+    moves: 26, kinds: ALL, goals: [clear('bubble', 20), collect('letter', 25), send(50)],
     portals: [
       '...b...a',
       '........',
@@ -284,7 +284,7 @@ export const chapter2: Level[] = [
     ],
   },
   {
-    moves: 38, kinds: ALL, goals: [clear('wall', 8), clear('puddle', 16), clear('gift', 4), send(80)],
+    moves: 38, kinds: ALL, goals: [clear('wall', 8), clear('bubble', 16), clear('gift', 4), send(80)],
     tip: 'Portals and everything before them. Save a big blast for the walls.',
     portals: [
       'a.......',
