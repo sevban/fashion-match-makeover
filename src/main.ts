@@ -5,6 +5,7 @@ import { LOVE_EACH, LOVE_FULL, Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, CHAPTER, SHOP, VIDEO_GOLD, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
+import { layLens } from './lens';
 import { layNumbers, type ButtonStyle, type Look } from './city/looks';
 import { drawPlaces, mapHtml, layGround } from './city/map';
 import { shut } from './closing';
@@ -756,6 +757,8 @@ $('dialog-body').addEventListener('keydown', (e) => {
 async function boot() {
   layGround($('streets'));
   layNumbers();
+  layLens(document.querySelector('header')!, 'header');
+  layLens(document.querySelector<HTMLElement>('.bar')!, 'bar');
   await Promise.all([
     loadTextures(),
     document.fonts.load('40px Shrikhand').catch(() => []),

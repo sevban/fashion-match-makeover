@@ -52,9 +52,8 @@ header, .bar {
   width: min(560px, 100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   margin: calc(8px + env(safe-area-inset-top, 0px)) auto 6px;
   border-radius: 26px;
-  box-shadow: var(--lift);
 }
-/* The glass itself, over the blur. */
+/* The glass itself, over the blur. Its shadow is here too, because the lens would bend it into the glass. */
 :is(header, .bar)::after {
   content: '';
   position: absolute;
@@ -64,7 +63,7 @@ header, .bar {
   /* Without anything moving behind it, glass needs no blur, which is slow on a phone. */
   --fill: rgb(255 255 255 / .8), rgb(255 235 245 / .68);
   background: linear-gradient(var(--fill));
-  box-shadow: var(--rim);
+  box-shadow: var(--rim), var(--lift);
 }
 /* The levels and the photos scroll behind it, and only then does it blur them. Never while pop-ups or curtains move, which would blur it again for every frame. */
 body[data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::after, body:not(:has(#viewer[open])) .bar::after { --fill: rgb(255 255 255 / .52), rgb(255 235 245 / .34); }
@@ -79,19 +78,19 @@ body[data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::be
   backdrop-filter: blur(12px) saturate(1.7);
   pointer-events: none;
 }
-/* The glass look is shinier. A window is mirrored along the upper edge, and the lower edge splits light into colours. */
+/* The glass look is a clear lens, see src/lens.ts: hardly blurred, a thin bright rim, and light that falls from above. */
 [data-look=glass] :is(header, .bar)::after {
-  background:
-    radial-gradient(78% 170% at 56% 190%, #0000 99.4%, rgb(255 255 255 / .5) 100%, rgb(255 255 255 / .95) 125%),
-    radial-gradient(30% 60% at 82% 100%, rgb(255 226 150 / .75), #0000),
-    radial-gradient(34% 55% at 56% 104%, rgb(150 205 255 / .7), #0000),
-    radial-gradient(30% 60% at 22% 104%, rgb(255 150 215 / .6), #0000),
-    linear-gradient(var(--fill));
+  --fill: rgb(255 255 255 / .72), rgb(255 240 248 / .5) 55%, rgb(255 240 248 / .62);
   box-shadow:
-    inset 0 0 0 1.5px rgb(255 255 255 / .95), inset 0 0 0 2.5px rgb(190 60 130 / .16),
-    inset 0 -5px 4px -3px rgb(255 255 255 / .95), inset 7px 0 6px -5px rgb(255 255 255 / .9), inset -7px 0 6px -5px rgb(255 255 255 / .9),
-    0 0 0 .5px rgb(150 20 90 / .3);
+    inset 0 0 0 1.5px rgb(255 255 255 / .9), inset 0 2px 5px rgb(255 255 255 / .8), inset 0 -3px 6px -1px rgb(255 255 255 / .6),
+    0 0 0 .5px rgb(150 20 90 / .35), var(--lift);
 }
+[data-look=glass][data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::after, [data-look=glass]:not(:has(#viewer[open])) .bar::after { --fill: rgb(255 255 255 / .42), rgb(255 255 255 / .16) 55%, rgb(255 255 255 / .26); }
+[data-look=glass][data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::before, [data-look=glass]:not(:has(#viewer[open])) .bar::before { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+[data-lens] [data-look=glass][data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::before { backdrop-filter: blur(1.5px) url(#lens-header); }
+[data-lens] [data-look=glass]:not(:has(#viewer[open])) .bar::before { backdrop-filter: blur(1.5px) url(#lens-bar); }
+/* A soft light behind the letters keeps them easy to read over the city. */
+[data-look=glass] :is(#title, .bar h2) { filter: drop-shadow(0 0 3px rgb(255 255 255 / .9)) drop-shadow(0 0 7px rgb(255 255 255 / .7)); }
 header { height: var(--island); text-align: center; }
 h1 {
   display: grid;
