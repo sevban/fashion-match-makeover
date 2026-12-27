@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTER } from '../src/core/shop';
-import { HOME_KINDS } from '../src/city/homes';
-import { DISTRICTS, WIDTH, covers, lotOverStreet, nearRoad, overStreet } from '../src/city/layout';
+import { HOME_HIGH, HOME_SORTS, sideKinds } from '../src/city/homes';
+import { DISTRICTS, WIDTH, covers, lotOverStreet, nearRoad, overStreet, sideKindsNear } from '../src/city/layout';
 
 describe('the road through the city', () => {
   const stops = DISTRICTS.flatMap((d) => d.stops.map((s) => ({ x: s.x, y: s.y + d.bottom })));
@@ -48,7 +48,37 @@ describe('the homes between the places', () => {
       const homes = extras.filter(({ what }) => what.startsWith('home')).map(({ what }) => what.split('-')[0]);
       expect(homes.length).toBeGreaterThan(4);
       expect(homes.length).toBeLessThan(13);
-      expect(new Set(homes).size).toBeGreaterThanOrEqual(Math.min(homes.length, HOME_KINDS) - 3);
+      expect(new Set(homes).size).toBe(homes.length);
+      const sorts = homes.map((home) => HOME_SORTS[Number(home.slice(4))]);
+      expect(new Set(sorts).size).toBeGreaterThan(2);
+    }
+  });
+  it('are not the same as one nearby at the sides', () => {
+    for (const [c, { extras }] of DISTRICTS.entries()) {
+      for (const { what, ...p } of extras.filter((extra) => extra.what.startsWith('home'))) expect(sideKindsNear(p, c)).not.toContain(Number(what.slice(4).split('-')[0]));
+    }
+  });
+  it('are tall buildings in most districts', () => {
+    const tall = DISTRICTS.filter(({ extras }) => extras.some(({ what }) => what.startsWith('home') && HOME_SORTS[Number(what.slice(4).split('-')[0])] === 1));
+    expect(tall.length).toBeGreaterThan(DISTRICTS.length / 2);
+  });
+  it('never hide the road behind a tall building', () => {
+    for (const [c, { extras, bottom }] of DISTRICTS.entries()) {
+      const road = Array.from({ length: CHAPTER }, (_, i) => nearRoad(c * CHAPTER + i, 1)).flat();
+      for (const { what, scale, ...p } of extras.filter((extra) => extra.what.startsWith('home'))) {
+        const high = HOME_HIGH[Number(what.slice(4).split('-')[0])];
+        expect(road.filter((r) => covers({ x: p.x, y: p.y + bottom, scale, plot: false, high }, r, 17)), what).toEqual([]);
+      }
+    }
+  });
+  it('differ from their neighbours at the sides too', () => {
+    const sorts = sideKinds(40).map((kind) => HOME_SORTS[kind]);
+    for (let row = 0; row < 10; row++) {
+      for (let col = 0; col < 4; col++) {
+        const here = sorts[row * 4 + col];
+        const below = ((row + 1) % 10) * 4;
+        expect([sorts[row * 4 + ((col + 1) % 4)], sorts[below + col], sorts[below + ((col + (row % 2 ? 3 : 1)) % 4)]]).not.toContain(here);
+      }
     }
   });
   it('leave most places clear of the streets too', () => {
