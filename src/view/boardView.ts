@@ -91,8 +91,8 @@ export class BoardView {
   /** Keeps items inside the board, and out of sight as they drop past a gap. */
   private mask = new Graphics();
   private belts = new Container();
-  /** The floor and the hub of each wheel, in the order of the board's wheels. */
-  private wheels: { floor: Sprite; hub: Sprite }[] = [];
+  /** The part of each wheel that turns, and its hub, in the order of the board's wheels. */
+  private wheels: { disc: Sprite; hub: Sprite }[] = [];
   private glows = new Container();
   /** Over the pieces, which sink into one end and drop out of the other. */
   private portals = new Container();
@@ -223,13 +223,14 @@ export class BoardView {
       this.belts.addChild(sprite);
     }
     this.wheels = board.wheels.map(({ corner, size }) => {
-      const floor = new Sprite({ texture: wheelTexture(), anchor: 0.5, scale: (PORTAL_SCALE * size) / 2 });
+      const tile = new Sprite({ texture: wheelTexture('tile'), anchor: 0.5, scale: PORTAL_SCALE * size });
+      const disc = new Sprite({ texture: wheelTexture('disc'), anchor: 0.5, scale: ((PORTAL_SCALE * size) / 2) * 0.93 });
       const hub = new Sprite({ texture: hubTexture(board.wheelIn), anchor: 0.5, scale: PORTAL_SCALE * HUB_SIZE * 2 });
-      for (const [sprite, layer] of [[floor, this.belts], [hub, this.portals]] as const) {
+      for (const [sprite, layer] of [[tile, this.belts], [disc, this.belts], [hub, this.portals]] as const) {
         sprite.position.set((colOf(corner) + size / 2) * CELL, (rowOf(corner) + size / 2) * CELL);
         layer.addChild(sprite);
       }
-      return { floor, hub };
+      return { disc, hub };
     });
     for (const [cell, turns] of board.beltTurns) {
       const sprite = new Sprite({ texture: beltTexture(), anchor: 0.5, scale: PORTAL_SCALE, rotation: (turns * Math.PI) / 2 });
@@ -820,9 +821,10 @@ export class BoardView {
         return { node: this.nodes.get(slides.find((s) => s.from === from)!.id)!, x, y, dx: centerX(from) - x, dy: centerY(from) - y };
       }),
     );
+    const from = this.wheels.map(({ disc }) => disc.rotation);
     await this.tweens.to(620, (t) => {
       const [cos, sin] = [Math.cos((t * Math.PI) / 2), Math.sin((t * Math.PI) / 2)];
-      for (const { floor } of this.wheels) floor.rotation = (t % 1) * (Math.PI / 2);
+      for (const [i, { disc }] of this.wheels.entries()) disc.rotation = from[i] + (t * Math.PI) / 2;
       for (const { node, x, y, dx, dy } of going) node.sprite.position.set(x + dx * cos - dy * sin, y + dx * sin + dy * cos);
     }, { ease: easeInOut });
   }

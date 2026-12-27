@@ -202,10 +202,8 @@ body:not([data-look=plain]) #streets {
   @keyframes call { from { opacity: 1; transform: none; } 80%, to { opacity: 0; transform: scale(1.7); } }
 }
 .stars { display: flex; justify-content: center; gap: 2px; }
-.stars i { width: 20px; height: 20px; }
-.stars svg { display: block; fill: #fff4ec; stroke: var(--wine); stroke-width: 2; stroke-linejoin: round; }
-.stars .on { background: url('./view/icons/star.webp') center / contain no-repeat; }
-.stars .on svg { visibility: hidden; }
+.stars i { width: 20px; height: 20px; background: url('./view/icons/star-empty.webp') center / contain no-repeat; }
+.stars .on { background-image: url('./view/icons/star.webp'); }
 
 /* Velvet curtains, hung behind the glass island, for going in and out of a level. */
 #curtain { position: fixed; inset: 0; z-index: 5; overflow: hidden; }

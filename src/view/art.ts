@@ -4,14 +4,17 @@ import { BALLOON, BOUQUET, CAKE, DOOR, IVY, RIVAL, WALL, KINDS, coverOf, isDiary
 import { GOLD_EVERY, JUMP_EVERY } from '../core/portals';
 import { WHEEL_EVERY } from '../core/wheels';
 import { icon, loadIcon, loadImage, markup, shift, type Art } from './icons';
-import { PUCKERED, RELAXED } from './lips';
 
 /**
  * Everything on the board, drawn on a 100x100 square with 10 units of bleed on every side.
- * Finished icons are images in `icons/`. What is still drawn here as SVG is placeholder art.
+ * The icons are images in `icons/`. The SVG here goes round them: plates, badges, chains and numbers.
  */
 export const TEXTURE_UNITS = 120;
 const TEXTURE_PX = 240;
+/** The big kiss covers the board. */
+const LIPS_PX = 480;
+/** How wide the lips are in their texture. */
+export const LIPS_WIDTH = (LIPS_PX * 100) / TEXTURE_UNITS;
 
 /** A heart centred on 0,0, about 2 units wide. */
 const HEART = 'M0 .95C-1.25 .1-1.05-.85-.5-.85-.2-.85 0-.62 0-.4 0-.62 .2-.85 .5-.85 1.05-.85 1.25 .1 0 .95z';
@@ -69,63 +72,46 @@ const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 const LOCK: Art = ['<path d="M-1 12L101 88" stroke="#33203a" stroke-width="13" stroke-linecap="round"/><path d="M-1 12L101 88" stroke="#dfe6f2" stroke-width="8" stroke-linecap="round" stroke-dasharray="11 10"/>', icon('lock', 64, 72, 70)];
 
 /** An alarm clock with the moves left on its face. It turns red for the last three. */
-const clockArt = (left: number | string) => {
-  const late = typeof left === 'number' && left <= 3;
-  return `<path d="M28 84l-9 12M72 84l9 12" stroke="#4a1030" stroke-width="10" stroke-linecap="round"/><path d="M8 34A20 20 0 0 1 38 9zM92 34A20 20 0 0 0 62 9z" fill="#ffc21f" stroke="#4a1030" stroke-width="5" stroke-linejoin="round"/>
-    <circle cx="50" cy="54" r="42" fill="${late ? '#e0284f' : '#1fa7b8'}" stroke="#4a1030" stroke-width="5"/><circle cx="50" cy="54" r="34" fill="${late ? '#ffe3ea' : '#fff'}"/>
-    ${left === '' ? '<path d="M50 34v21l14 8" stroke="#4a1030" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : `<text x="50" y="71" text-anchor="middle" font-family="system-ui, sans-serif" font-size="${String(left).length > 1 ? 48 : 54}" font-weight="800" fill="${late ? '#b3123a' : '#4a1030'}">${left}</text>`}`;
+const clockArt = (left: number | null): Art => {
+  const late = left !== null && left <= 3;
+  return [
+    icon('clock', 114, 50, 48),
+    ...(late ? ['<circle cx="50" cy="61" r="33" fill="#ffd0da" stroke="#e0284f" stroke-width="5"/>'] : []),
+    left === null
+      ? '<path d="M50 42v19l12 8" stroke="#4a1030" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+      : `<text x="50" y="${left > 9 ? 76 : 79}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="${left > 9 ? 43 : 52}" font-weight="800" fill="${late ? '#b3123a' : '#4a1030'}">${left}</text>`,
+  ];
 };
 /** The highest number a clock can show. Bought moves can take it further. */
 const CLOCK_MAX = 40;
 
 /** The badge on each pair of dance partners. They differ in shape as well as colour. */
-const PARTNER_FACES = [
-  ['#ff3d6e', heart(50, 53, 27, 'fill="#fff"')],
-  ['#1f7ae0', '<path d="M50 21l8.500 18 19.500 2.700-14.200 13.700 3.500 19.600L50 65.600 32.700 75l3.500-19.600L22 41.700 41.500 39z" fill="#fff"/>'],
-  ['#259a52', '<path d="M42 68V30l28-6v36" stroke="#fff" stroke-width="7" fill="none" stroke-linejoin="round"/><circle cx="35" cy="68" r="10" fill="#fff"/><circle cx="63" cy="61" r="10" fill="#fff"/>'],
-];
-export const PARTNER_COLORS = [0xff3d6e, 0x1f7ae0, 0x259a52];
-const partnerArt = (pair: number) => `<circle cx="50" cy="50" r="42" fill="${PARTNER_FACES[pair - 1][0]}" stroke="#fff" stroke-width="6"/><circle cx="50" cy="50" r="46" fill="none" stroke="#4a1030" stroke-width="4"/>${PARTNER_FACES[pair - 1][1]}`;
+const PARTNER_ICONS = ['partner-1', 'partner-2', 'partner-3'] as const;
+export const PARTNER_COLORS = [0xf0506a, 0x2f8fe0, 0x3fae45];
 
 /** A smooth rival in dark glasses and a sharp suit, with a heart for each hit left. */
-const rivalArt = (left: number) => `<path d="M6 98q0-26 24-31h40q24 5 24 31z" fill="#23233f" stroke="#120f24" stroke-width="4" stroke-linejoin="round"/><path d="M36 66l14 24 14-24z" fill="#fff"/><path d="M46 70h8l3 18-7 8-7-8z" fill="#e0284f"/>
-  <path d="M30 66l-8 10 20 14 8-12zM70 66l8 10-20 14-8-12z" fill="#3b3b66" stroke="#120f24" stroke-width="2.500" stroke-linejoin="round"/>
-  <path d="M25 34q-6 0-6 9t8 10M75 34q6 0 6 9t-8 10" fill="#e8a878" stroke="#5a2a1a" stroke-width="3"/><path d="M25 26q0-14 25-14t25 14v22q0 24-25 24T25 48z" fill="#f2b98c" stroke="#5a2a1a" stroke-width="3.500"/>
-  <path d="M21 36Q14 6 44 1q34-6 38 18 1 9-3 17-3-13-12-16-20 7-38 1-5 5-8 15z" fill="#2b1a3a" stroke="#120f24" stroke-width="3.500" stroke-linejoin="round"/><path d="M32 12q12-7 28-5" stroke="#7a5aa0" stroke-width="4.500" fill="none" stroke-linecap="round"/>
-  <path d="M26 34h48l-2 9q-2 7-10 7t-10-9h-4q-2 9-10 9t-10-7z" fill="#120f24"/><path d="M32 38l7 6M57 38l7 6" stroke="#8fb8ff" stroke-width="3.500" stroke-linecap="round"/>
-  <path d="M50 54q-5-4-9 0-4 4-9 1 5 7 12 6 4 0 6-3 2 3 6 3 7 1 12-6-5 3-9-1-4-4-9 0z" fill="#2b1a3a"/><path d="M44 65q8 3 13-2" stroke="#5a2a1a" stroke-width="3" fill="none" stroke-linecap="round"/>
-  ${Array.from({ length: left }, (_, i) => heart(50 + (i - (left - 1) / 2) * 30, 88, 15, 'fill="#ff3d6e" stroke="#fff" stroke-width=".28"')).join('')}`;
+const rivalArt = (left: number): Art => [icon('rival', 108, 50, 48), ...Array.from({ length: left }, (_, i) => icon('heart', 32, 50 + (i - (left - 1) / 2) * 31, 88))];
 
 /** A potion bottle, with whatever is in it. */
-const potionArt = (inside: Art): Art => [`<path d="M37 4h26v16c20 6 35 21 35 42 0 22-20 36-48 36S2 84 2 62c0-21 15-36 35-42z" fill="#fff" stroke="#4a1030" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M8 58c0-6 1-11 4-16h76c3 5 4 10 4 16 0 22-16 34-42 34S8 80 8 58z" fill="#ffb8dc"/><rect x="33" y="1" width="34" height="13" rx="5" fill="#b0703a" stroke="#4a1030" stroke-width="4"/>`, ...shift(inside, 19, 27, 0.62)];
+const potionArt = (inside: Art): Art => [icon('potion', 114, 50, 48), ...shift(inside, 21, 35, 0.58)];
 
 /** A shut diary with a strap, and an item on its cover. */
-const diaryArt = (item: Art): Art => [`<path d="M14 6h70a10 10 0 0 1 10 10v72a8 8 0 0 1-8 8H14z" fill="#fff6e6" stroke="#3a1a5e" stroke-width="4"/><path d="M24 90h66" stroke="#d9c3a5" stroke-width="4"/>
-  <path d="M14 2h70a10 10 0 0 1 10 10v66a8 8 0 0 1-8 8H16q-4 0-4 5 0 4 4 5-10 0-10-10V12A10 10 0 0 1 14 2z" fill="#7a3fc0" stroke="#3a1a5e" stroke-width="4"/><path d="M8 12a8 8 0 0 1 8-8h4v82h-5q-5 0-7 3z" fill="#5a2a96"/>
-  <circle cx="53" cy="43" r="37" fill="#ffe9f3" stroke="#ffc21f" stroke-width="4"/>`, ...shift(item, 18.5, 8.5, 0.69),
-  `<path d="M86 36h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H86z" fill="#ffc21f" stroke="#3a1a5e" stroke-width="3.500"/>`];
+const diaryArt = (item: Art): Art => [icon('diary', 106), '<circle cx="43" cy="47" r="33" fill="#ffe9f3" stroke="#ffc94a" stroke-width="3.500"/>', ...shift(item, 14, 18, 0.58)];
 
 /** A round cake on a plate, seen from above, with some of its slices left. */
-function cakeArt(slices: number): string {
-  const at = (r: number, turn: number) => `${(50 + r * Math.sin((turn * 2 * Math.PI) / CAKE_SLICES)).toFixed(1)} ${(50 - r * Math.cos((turn * 2 * Math.PI) / CAKE_SLICES)).toFixed(1)}`;
-  const slice = Array.from({ length: slices }, (_, i) => {
-    const berry = at(27, i + 0.5).split(' ');
-    return `<path d="M50 50L${at(41, i)}A41 41 0 0 1 ${at(41, i + 1)}z" fill="${i % 2 ? '#ffb3d1' : '#ffe3ee'}" stroke="#8a1552" stroke-width="2.200" stroke-linejoin="round"/>
-      <path d="M${at(35, i + 0.12)}A35 35 0 0 1 ${at(35, i + 0.88)}" stroke="#fff" stroke-width="4" stroke-dasharray="1 6.500" fill="none" stroke-linecap="round"/>
-      <circle cx="${berry[0]}" cy="${berry[1]}" r="5.500" fill="#e0284f" stroke="#8a1552" stroke-width="2"/><circle cx="${+berry[0] - 2}" cy="${+berry[1] - 2}" r="1.600" fill="#ffc4d4"/>`;
-  }).join('');
-  return `<circle cx="50" cy="50" r="49" fill="#8d7cc4"/><circle cx="50" cy="50" r="47" fill="#fff"/><circle cx="50" cy="50" r="41" fill="#e9e2f7"/>
-    ${slice}${slices ? heart(50, 50, 12, 'fill="#8a1552"') + heart(50, 50, 9, 'fill="#ffc21f"') : ''}`;
+function cakeArt(slices: number): Art {
+  // The first slice is at the top, and the cuts are half a slice to either side of it.
+  const at = (cut: number) => {
+    const angle = ((cut - 0.5) * 2 * Math.PI) / CAKE_SLICES;
+    return `${(50 + 60 * Math.sin(angle)).toFixed(1)} ${(50 - 60 * Math.cos(angle)).toFixed(1)}`;
+  };
+  const cake = icon('cake', 88);
+  if (slices < CAKE_SLICES) cake.clip = `M50 50L${Array.from({ length: slices + 1 }, (_, i) => at(i)).join('L')}z`;
+  return ['<circle cx="50" cy="50" r="49" fill="#8d7cc4"/><circle cx="50" cy="50" r="47" fill="#fff"/><circle cx="50" cy="50" r="41" fill="#e9e2f7"/>', cake];
 }
 
 /** Behind the key an item carries, which would be lost against anything gold. */
 const KEY_BADGE = '<circle cx="74" cy="74" r="29" fill="#4a1030" stroke="#ffd34d" stroke-width="3.500"/>';
-
-/** A square with its light off. It covers whatever is on it. */
-const DARK = `<rect width="100" height="100" rx="14" fill="#1b1033"/><path d="M5 22Q5 5 22 5h56q17 0 17 17-6-8-18-8H23Q11 14 5 22z" fill="#3a2a63"/>
-  <path d="M50 24a24 24 0 0 0-14 43q4 4 4 9h20q0-5 4-9a24 24 0 0 0-14-43z" fill="#33255a" stroke="#8d7cc4" stroke-width="4.500" stroke-linejoin="round"/>
-  <path d="M42 82h16M45 89h10M43 54l7 6 7-6M50 60v15" stroke="#8d7cc4" stroke-width="4.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 /** A gift box round an item. It starts closed, then the paper tears open in two steps until the item is free. */
 const INSIDE = '<rect x="6" y="6" width="88" height="88" rx="8" fill="#7a1048"/>';
@@ -134,58 +120,42 @@ function giftArt(item: Art, layers: number): Art {
   return layers === 2 ? [INSIDE, ...shift(item, 24, 24, 0.52), icon('gift-torn')] : [INSIDE, ...shift(item, 17, 17, 0.66), icon('gift-open')];
 }
 
-/** A square of a sushi belt that runs to the right: rails, and arrows that show past the item on top. */
-const BELT = `<rect x="-2" y="3" width="104" height="94" fill="#2b3a5c"/><path d="M-2 8h104M-2 92h104" stroke="#c9d6ee" stroke-width="6"/>
-  <path d="M6 30l16 20L6 70M42 30l16 20-16 20M78 30l16 20-16 20" fill="none" stroke="#6f8cc9" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
-/** The floor of a wheel, seen from the front: a rim with lights, and spokes that show between the items. */
-const WHEEL = (() => {
-  const round = (n: number, r: number, draw: (x: number, y: number, i: number) => string) =>
-    Array.from({ length: n }, (_, i) => draw(50 + r * Math.cos((i * 2 * Math.PI) / n), 50 + r * Math.sin((i * 2 * Math.PI) / n), i)).join('');
-  return `<rect width="100" height="100" rx="8" fill="#1d5c72"/><circle cx="50" cy="50" r="47" fill="#2c8aa3" stroke="#ffd34d" stroke-width="3.500"/><circle cx="50" cy="50" r="24" fill="none" stroke="#ffd34d" stroke-width="2"/>
-    ${round(8, 45, (x, y) => `<path d="M50 50L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#ffd34d" stroke-width="2"/>`)}${round(16, 47, (x, y, i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.900" fill="${i % 2 ? '#fff' : '#ff5b8d'}"/>`)}`;
-})();
 /** The hub of a wheel, with the moves left until it turns. */
 const hubArt = (left: number) => `<circle cx="50" cy="50" r="44" fill="${left === 1 ? '#e0284f' : '#ffd34d'}" stroke="#4a1030" stroke-width="7"/><path d="M20 40a32 32 0 0 1 52-14M74 10v18H56" fill="none" stroke="${left === 1 ? '#fff' : '#a86400'}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="50" y="74" text-anchor="middle" font-family="system-ui, sans-serif" font-size="50" font-weight="800" fill="${left === 1 ? '#fff' : '#4a1030'}">${left}</text>`;
-/** A wheel by itself, as the help shows it. */
-export const wheelSvg = (px = TEXTURE_PX) => wrap(shadowed(`${WHEEL}<g transform="translate(29 29) scale(.42)">${hubArt(WHEEL_EVERY)}</g>`), px);
-
-/** A square of ice, with light on it and marks from skates. */
-const ICE = `<rect x="-2" y="-2" width="104" height="104" fill="#9fdcf5"/><path d="M-2 62L62-2H96L-2 96z" fill="#c9f0fd"/><path d="M8 -2h12L-2 20V8z" fill="#fff"/>
-  <path d="M58 90q22-6 34-28M12 40q14-2 22-12M72 98q14-6 22-18" stroke="#fff" stroke-width="4.500" fill="none" stroke-linecap="round"/><rect x="-2" y="-2" width="104" height="104" fill="none" stroke="#6fbfe3" stroke-width="3"/>`;
-/** Ice by itself, as the help shows it. */
-export const iceSvg = (px = TEXTURE_PX) => wrap(shadowed(ICE), px);
+export const wheelSvg = (px = TEXTURE_PX) => picture([icon('wheel')], px);
+export const iceSvg = (px = TEXTURE_PX) => picture([icon('ice')], px);
 /** The love meter's heart. */
 export const loveSvg = (px = TEXTURE_PX) => picture([icon('heart')], px);
 /** A portal with its countdown, as the help shows moving ones. */
 export const movingSvg = (px = TEXTURE_PX) => picture([...portalArt(), ...shift([hubArt(JUMP_EVERY)], 56, 52, 0.46)], px);
-/** A belt by itself, as the help shows it. */
-export const beltSvg = (px = TEXTURE_PX) => wrap(shadowed(BELT), px);
-
+/** A square of a sushi belt that runs to the right. It fills its square from side to side, so that squares join up. */
+const BELT = icon('belt', 105, 50, 50, 0, 0.9);
+export const beltSvg = (px = TEXTURE_PX) => picture([BELT], px);
 export const bouquetSvg = (px = TEXTURE_PX) => picture([icon('bouquet')], px);
 /** Marks the end of a route, where bouquets are handed over. */
 const DOORSTEP = '<path d="M4 91h92v7q0 3-4 3H8q-4 0-4-3z" fill="#ffd34d" stroke="#5a1236" stroke-width="2.500"/><path d="M41 93l9 5 9-5" fill="none" stroke="#5a1236" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>';
 
 /** An obstacle by itself, as goals show it. */
 export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
-  const alone: Record<Obstacle, string | Art> = {
+  const alone: Record<Obstacle, Art> = {
     // A little blue inside, or it would hardly show on a light panel.
     bubble: ['<circle cx="50" cy="50" r="46" fill="#5fb8f5" fill-opacity=".5"/>', icon('bubble')],
     lock: [icon('lock')],
     wall: [icon('wall')],
     gift: [icon('gift')],
     ivy: [icon('ivy')],
-    dark: DARK,
+    dark: [icon('dark')],
     door: [icon('door')],
     cake: cakeArt(CAKE_SLICES),
     balloon: [icon('balloon')],
     rival: rivalArt(3),
-    clock: clockArt(''),
-    partner: `<g transform="translate(-2 -2) scale(.62)">${partnerArt(1)}</g><g transform="translate(40 40) scale(.62)">${partnerArt(1)}</g>`,
+    clock: clockArt(null),
+    partner: [icon('partner-1', 62, 29, 29), icon('partner-1', 62, 71, 71)],
     potion: potionArt([icon('heart', 90)]),
     diary: diaryArt([icon('heart', 90)]),
   };
-  return picture([alone[type]].flat(), px);
+  return picture(alone[type], px);
 }
 
 /** One for each pair of portals. They differ in brightness as well as hue. */
@@ -264,7 +234,7 @@ export const textureFor = ({ kind, special, layers, gift, key: carries }: Pick<P
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
 export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
 export const clockTexture = (left: number) => textures.get(`clock-${Math.min(left, CLOCK_MAX)}`)!;
-export const wheelTexture = () => textures.get('wheel')!;
+export const wheelTexture = (part: 'tile' | 'disc') => textures.get(part === 'tile' ? 'wheel' : 'wheel-disc')!;
 export const hubTexture = (left: number) => textures.get(`hub-${left}`)!;
 export const iceTexture = () => textures.get('ice')!;
 export const partnerTexture = (pair: number) => textures.get(`partner-${pair}`)!;
@@ -277,6 +247,7 @@ export const darkTexture = () => textures.get('dark')!;
 export const bubbleTexture = () => textures.get('bubble')!;
 /** A star earned at the end of a level. */
 export const goldStarTexture = () => textures.get('gold-star')!;
+export const emptyStarTexture = () => textures.get('empty-star')!;
 export const starTexture = () => textures.get('star')!;
 export const heartTexture = () => textures.get('heart')!;
 export const glowTexture = () => textures.get('glow')!;
@@ -315,6 +286,11 @@ async function paint(art: Art, px: number, shadow: boolean): Promise<Texture> {
     }
     const half = (layer.size * unit) / 2;
     ctx.save();
+    if (layer.clip) {
+      ctx.setTransform(unit, 0, 0, unit, 10 * unit, 10 * unit);
+      ctx.clip(new Path2D(layer.clip));
+      ctx.resetTransform();
+    }
     ctx.translate((layer.x + 10) * unit + half, (layer.y + 10) * unit + half);
     ctx.rotate((layer.turn * Math.PI) / 180);
     ctx.scale(1, layer.flat);
@@ -343,11 +319,6 @@ export async function loadTextures() {
     ['star', STAR],
     ['heart', SPARK_HEART],
     ['glow', GLOW],
-    ['puckered', PUCKERED],
-    ['relaxed', RELAXED],
-    ['belt', wrap(BELT, TEXTURE_PX)],
-    ['ice', wrap(ICE, TEXTURE_PX)],
-    ['wheel', wrap(WHEEL, TEXTURE_PX * 2)],
     ...Array.from({ length: WHEEL_EVERY }, (_, i): [string, string] => [`hub-${i + 1}`, wrap(hubArt(i + 1), TEXTURE_PX / 2)]),
     ['doorstep', wrap(DOORSTEP, TEXTURE_PX)],
     ['golden-glow', wrap(portalGlow(GOLD, true), TEXTURE_PX)],
@@ -358,12 +329,6 @@ export async function loadTextures() {
     ),
     // The quarters of a cake show nothing themselves. One picture covers all four.
     ['nothing', wrap('', 8)],
-    ...Array.from({ length: CAKE_SLICES }, (_, i): [string, string] => [`cake-${i + 1}`, wrap(cakeArt(i + 1), TEXTURE_PX * 2)]),
-    ...[1, 2, 3].map((left): [string, string] => [`rival-${left}`, wrap(shadowed(rivalArt(left)), TEXTURE_PX)]),
-    // Drawn at half the size of a piece.
-    ...PARTNER_FACES.map((_, i): [string, string] => [`partner-${i + 1}`, wrap(partnerArt(i + 1), TEXTURE_PX / 2)]),
-    ...Array.from({ length: CLOCK_MAX + 1 }, (_, left): [string, string] => [`clock-${left}`, wrap(clockArt(left), TEXTURE_PX / 2)]),
-    ['dark', wrap(DARK, TEXTURE_PX)],
   ];
   /** Anything with an icon in it. */
   const painted: [name: string, art: Art, px?: number, shadow?: boolean][] = [
@@ -371,6 +336,19 @@ export async function loadTextures() {
     ['gold-star', [icon('star')]],
     ['balloon', [icon('balloon')]],
     ['bouquet', [icon('bouquet')]],
+    ['empty-star', [icon('star-empty')]],
+    ['puckered', [icon('lips-puckered')], LIPS_PX, false],
+    ['relaxed', [icon('lips-relaxed')], LIPS_PX, false],
+    ['belt', [BELT], TEXTURE_PX, false],
+    ['ice', [icon('ice', 102)], TEXTURE_PX, false],
+    ['wheel', [icon('wheel-tile')], TEXTURE_PX, false],
+    ['wheel-disc', [icon('wheel-disc')], TEXTURE_PX * 2, false],
+    ['dark', [icon('dark')], TEXTURE_PX, false],
+    ...Array.from({ length: CAKE_SLICES }, (_, i): (typeof painted)[number] => [`cake-${i + 1}`, cakeArt(i + 1), TEXTURE_PX * 2, false]),
+    ...[1, 2, 3].map((left): (typeof painted)[number] => [`rival-${left}`, rivalArt(left)]),
+    // Badges are drawn at half the size of a piece.
+    ...PARTNER_ICONS.map((name, i): (typeof painted)[number] => [`partner-${i + 1}`, [icon(name)], TEXTURE_PX / 2, false]),
+    ...Array.from({ length: CLOCK_MAX + 1 }, (_, left): (typeof painted)[number] => [`clock-${left}`, clockArt(left), TEXTURE_PX / 2, false]),
     ['ivy', [icon('ivy')]],
     ['door', [icon('door')]],
     ['wall-1', [icon('wall-cracked')]],
