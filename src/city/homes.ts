@@ -1,6 +1,7 @@
+import { LOW, OPEN, TALL } from './blocks';
 import { BUILDINGS, FRONT, GLASS, LIT, TILE, at, box, dark, door, drum, gable, light, n, onRight, pine, poly, shade, svg, times, tree, windows, type Paint } from './buildings';
 
-/** The homes that fill the city. Nobody visits them, so their colours are quiet and the places in the story stand out. */
+/** What fills the city between the places in the story: homes, and the buildings of src/city/blocks.ts. Nobody visits them, so their colours are quiet and the places stand out. */
 type Draw = (paint: Paint) => string;
 
 const window = (x: number, y: number, w: number, h: number, fill = GLASS) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${fill}"/><path d="M${x + w / 2} ${y}v${h}" stroke="#fff" stroke-width="2"/>`;
@@ -12,7 +13,7 @@ function hip(a: number, b: number, w: number, d: number, z: number, rise: number
   return `${under}${poly(roof, [a - 4, b - 4, z], [a + w + 4, b - 4, z], top)}${poly(dark(roof, 0.22), [a - 4, b - 4, z], [a - 4, b + d + 4, z], top)}`;
 }
 
-const DRAWINGS: Record<string, Draw> = {
+const HOMES: Record<string, Draw> = {
   cottage: BUILDINGS.house,
   /** Two floors under a pointed roof. */
   townhouse: ({ wall, trim }) =>
@@ -48,12 +49,17 @@ const DRAWINGS: Record<string, Draw> = {
 
 const WALLS = ['#f7dfe8', '#fdebcf', '#dff0fb', '#e8defa', '#dcf3e4', '#fff5da', '#fbded4'];
 const ROOFS = ['#d98aa6', '#e9a878', '#8fb9e2', '#ab95dc', '#7fc3a2', '#dcb765', '#c98a94', '#7fb8c4'];
-/** Every home in three sets of colours. */
+/** Every building in three sets of colours. */
 const PAINTED = 3;
+const DRAWINGS: Record<string, Draw> = { ...HOMES, ...TALL, ...LOW, ...OPEN };
 const kinds = Object.keys(DRAWINGS);
+/** What each kind belongs to, so that two of a sort don't stand side by side. */
+export const HOME_SORTS = [HOMES, TALL, LOW, OPEN].flatMap((sort, i) => Object.keys(sort).map((kind) => (kind === 'flats' ? 1 : i)));
+/** How far up each kind reaches in its drawing, from its front corner. */
+export const HOME_HIGH = kinds.map((kind) => (kind in TALL || kind === 'flats' || kind === 'site' ? 225 : kind === 'turbine' || kind === 'chapel' ? 200 : 140));
 const paint = (kind: number, set: number): Paint => ({ wall: WALLS[(kind * 2 + set * 3) % WALLS.length], trim: ROOFS[(kind * 3 + set * 3 + 1) % ROOFS.length] });
 
-/** How many kinds of home there are, and how large they are drawn. */
+/** How many kinds there are, and how large they are drawn. */
 export const HOME_KINDS = kinds.length;
 export const HOME_COLORS = PAINTED;
 export const HOME_SCALE = 0.56;
@@ -73,24 +79,40 @@ const GREENS: Record<string, string> = {
 export const GREEN_KINDS = Object.keys(GREENS);
 
 /** Homes and trees to fill the city with, drawn once and used many times. Each has its front at 0,0. */
-export const extrasHtml = (): string => {
-  const homes = kinds.flatMap((kind, k) => Array.from({ length: PAINTED }, (_, set) => `<g id="${homeId(k, set)}" transform="scale(${HOME_SCALE}) translate(0 ${FRONT})">${DRAWINGS[kind](paint(k, set))}</g>`));
+export const extrasHtml = (used: Set<string>): string => {
+  const homes = kinds.flatMap((kind, k) => Array.from({ length: PAINTED }, (_, set) => (used.has(homeId(k, set)) ? `<g id="${homeId(k, set)}" transform="scale(${HOME_SCALE}) translate(0 ${FRONT})">${DRAWINGS[kind](paint(k, set))}</g>` : '')));
   const greens = Object.entries(GREENS).map(([id, art]) => `<g id="${id}">${art}</g>`);
   return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${homes.join('')}${greens.join('')}</defs></svg>`;
 };
 
-/** Homes for both sides of the city, which show on a wide screen. This picture is two tiles wide and high. */
-export const SIDES = { width: TILE.width * 2, height: TILE.height * 2 };
+/** The blocks at both sides of the city, which show on a wide screen. This picture is as many tiles wide and high as this. */
+const ACROSS = 4;
+const UP = 5;
+export const SIDES = { width: TILE.width * ACROSS, height: TILE.height * UP };
+/** The kinds for the blocks at the sides, row by row. The sorts take turns, and a kind comes back only once the others of its sort have been. */
+export const sideKinds = (count: number): number[] => {
+  const sorts = [0, 1, 2, 3].map((sort) => kinds.map((_, k) => k).filter((k) => HOME_SORTS[k] === sort));
+  const next = [0, 0, 0, 0];
+  // How much further along the sorts each row starts, so that all the neighbours of a block are of other sorts.
+  const starts = [0, 1, 3, 0, 2, 3, 1, 2, 0, 1];
+  return Array.from({ length: count }, (_, i) => {
+    const sort = ((i % ACROSS) + starts[Math.floor(i / ACROSS) % starts.length]) % 4;
+    return sorts[sort][(next[sort]++ * (sort ? 1 : 3)) % sorts[sort].length];
+  });
+};
+/** The blocks of that picture: where the front of each is, from its top left corner, and what stands there. */
+export const SIDE_BLOCKS = sideKinds(ACROSS * UP * 2).map((kind, i) => {
+  const [row, col] = [Math.floor(i / ACROSS), i % ACROSS];
+  // Just behind the crossing at the front of the block.
+  return { kind, x: 90 + (row % 2 ? 0 : 180) + col * 360, y: 54 + row * 108 };
+});
 export const homesUrl = (): string => {
   const { width: w, height: h } = SIDES;
-  // One home to a block, just behind the crossing at its front.
-  const blocks = Array.from({ length: 8 }, (_, i) => {
-    const [row, col] = [Math.floor(i / 2), i % 2];
-    const kind = (i * 4 + 1) % kinds.length;
-    const [x, y] = [90 + (row % 2 ? 0 : 180) + col * 360, 54 + row * 108];
-    return { x, y, art: `${i % 3 ? tree(118, 52, 1, i % 2 ? '#8fdc7a' : undefined) : pine(52, 118, 1.1)}${DRAWINGS[kinds[kind]](paint(kind, (i * 2) % PAINTED))}` };
+  const blocks = SIDE_BLOCKS.map(({ kind, x, y }, i) => {
+    const trees = HOME_SORTS[kind] === 3 ? '' : i % 3 ? tree(118, 52, 1, i % 2 ? '#8fdc7a' : undefined) : pine(52, 118, 1.1);
+    return { x, y, art: `${trees}${DRAWINGS[kinds[kind]](paint(kind, i % PAINTED))}` };
   });
   // What sticks out at one edge comes back in at the other. From the back to the front.
-  const all = blocks.flatMap(({ x, y, art }) => [-w, 0, w].flatMap((dx) => [0, h].map((dy) => ({ x: x + dx, y: y + dy, art })))).sort((a, b) => a.y - b.y);
+  const all = blocks.flatMap(({ x, y, art }) => [-w, 0, w].flatMap((dx) => [0, h].map((dy) => ({ x: x + dx, y: y + dy, art })))).filter(({ x, y }) => x > -90 && x < w + 90 && y < h + 190).sort((a, b) => a.y - b.y);
   return svg(w, h, `0 0 ${w} ${h}`, all.map(({ x, y, art }) => `<g transform="translate(${x} ${y}) scale(.7)">${art}</g>`).join(''));
 };

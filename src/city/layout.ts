@@ -1,6 +1,6 @@
 import { CHAPTER } from '../core/shop';
 import { BLOCK, SLOPE, TILE, isPlot } from './buildings';
-import { GREEN_KINDS, HOME_COLORS, HOME_KINDS, HOME_SCALE, homeId } from './homes';
+import { GREEN_KINDS, HOME_COLORS, HOME_HIGH, HOME_KINDS, HOME_SCALE, HOME_SORTS, SIDES, SIDE_BLOCKS, homeId } from './homes';
 import { SPOTS } from './places';
 
 /** The city is this wide on a phone. Its heights count up from the bottom, where the first level is. */
@@ -13,7 +13,7 @@ const START = 110;
 
 export interface Point { x: number; y: number }
 /** The middle of the front of a building, and what it takes up. */
-export interface Lot extends Point { scale: number; plot: boolean }
+export interface Lot extends Point { scale: number; plot: boolean; high?: number }
 /** A home or something green, by the name of its drawing. */
 export interface Extra extends Point { what: string; scale: number }
 export interface District {
@@ -72,9 +72,9 @@ const ROAD = 17;
 const LABEL = { half: 62, up: 28, down: 54 };
 
 /** Whether a point is on a lot, or closer to it than `gap`. */
-export function covers({ x, y, scale, plot }: Lot, p: Point, gap = 0): boolean {
+export function covers({ x, y, scale, plot, high = 140 }: Lot, p: Point, gap = 0): boolean {
   const [dx, dy] = [Math.abs(p.x - x), p.y - y];
-  if (!plot) return dx < 62 * scale + gap && dy > -gap && dy < 140 * scale + gap;
+  if (!plot) return dx < 62 * scale + gap && dy > -gap && dy < high * scale + gap;
   const [w, h] = [116 * scale + gap * 1.2, 70 * scale + gap];
   return dx / w + Math.abs(dy - 70 * scale) / h < 1;
 }
@@ -136,6 +136,18 @@ const noise = (i: number) => {
   return x - Math.floor(x);
 };
 
+/** How far to the left the picture for the sides is moved in a district, so that they don't all have the same one. */
+export const sideShift = (c: number) => (c % (SIDES.width / TILE.width)) * TILE.width;
+/** What stands near a point of a district at the sides of a wide screen. The picture starts in the middle, at the lower edge of the district. */
+export const sideKindsNear = ({ x, y }: Point, c: number): number[] =>
+  SIDE_BLOCKS.filter((block) =>
+    [-1, 0, 1].some((over) => {
+      const [bx, by] = [WIDTH / 2 + block.x - sideShift(c) + over * SIDES.width, SIDES.height - block.y];
+      const up = ((((y - by) % SIDES.height) + SIDES.height * 1.5) % SIDES.height) - SIDES.height / 2;
+      return Math.abs(bx - WIDTH / 2) > WIDTH / 2 && Math.hypot(bx - x, up) < 330;
+    }),
+  ).map(({ kind }) => kind);
+
 /** Homes and trees for the free ground of a district. */
 function fill(first: number, bottom: number, top: number): Extra[] {
   // Nothing stands between a level and its place, so it is clear which one belongs to it.
@@ -157,9 +169,17 @@ function fill(first: number, bottom: number, top: number): Extra[] {
   for (const { seed, ...p } of spots(12, 12, 40)) {
     const lot: Lot = { ...p, scale: HOME_SCALE, plot: false };
     if (lotOverStreet({ ...lot, y: p.y - bottom }) || homes.some(({ at }) => Math.hypot(at.x - p.x, (at.y - p.y) * 1.1) < 265) || !free(lot, 8)) continue;
-    const recent = homes.slice(-Math.ceil(HOME_KINDS * 0.6)).map(({ kind }) => kind);
-    const fresh = Array.from({ length: HOME_KINDS }, (_, kind) => kind).filter((kind) => !recent.includes(kind));
-    const kind = fresh[Math.floor(noise(seed) * fresh.length)];
+    const recent = [...sideKindsNear({ x: p.x, y: p.y - bottom }, first / CHAPTER), ...homes.slice(-Math.ceil(HOME_KINDS * 0.6)).map(({ kind }) => kind)];
+    // Never the sort of the one before it. A tall one needs more free ground behind it.
+    const last = homes.length ? HOME_SORTS[homes[homes.length - 1].kind] : -1;
+    const fits = (kind: number) => HOME_HIGH[kind] <= 140 || free({ ...lot, high: HOME_HIGH[kind] }, 8);
+    const fresh = Array.from({ length: HOME_KINDS }, (_, kind) => kind).filter((kind) => !recent.includes(kind) && HOME_SORTS[kind] !== last && fits(kind));
+    // The sorts get equal chances, though there are more kinds of home than of anything else. Few spots have room for a tall one, so it goes first there.
+    const sorts = [...new Set(fresh.map((kind) => HOME_SORTS[kind]))];
+    const sort = sorts.includes(1) && noise(seed + 5) < 0.6 ? 1 : sorts[Math.floor(noise(seed + 17) * sorts.length)];
+    const ofSort = fresh.filter((kind) => HOME_SORTS[kind] === sort);
+    const kind = ofSort[Math.floor(noise(seed) * ofSort.length)];
+    lot.high = HOME_HIGH[kind];
     homes.push({ at: p, kind });
     taken.push(lot);
     extras.push({ ...p, what: homeId(kind, Math.floor(noise(seed + 3) * HOME_COLORS)), scale: HOME_SCALE });
