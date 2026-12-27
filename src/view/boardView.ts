@@ -1,11 +1,11 @@
 import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
 import { Application, Container, FillGradient, Graphics, Sprite, type Texture } from 'pixi.js';
 import { setsOf, type Board } from '../core/board';
-import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
+import { BIG_COMBO, COMBO_LEVELS, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Step, type Turn } from '../core/types';
 import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, puddleTexture, textureFor, wheelTexture } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
-import { STAR_GAP, starsAt, type Ending } from './finale';
+import { STAR_GAP, orderEndings, starsAt, type Ending } from './finale';
 import { CELL, centerX, centerY } from './grid';
 import { along } from './route';
 import { isOver, shove, wavesOf, type Wave } from './shockwave';
@@ -134,8 +134,8 @@ export class BoardView {
   private focus: number | null = null;
   private hint: [number, number] | null = null;
   private idle = 0;
-  /** The last combo message. */
-  private word = '';
+  /** The next message for each size of combo, picked early so that it can be painted ahead of time. */
+  private words = Array.from({ length: COMBO_LEVELS }, (_, level) => comboWord(level));
   private clock = 0;
   private motion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -152,6 +152,8 @@ export class BoardView {
     this.host.append(this.app.canvas);
     this.tweens = new Tweens(this.app.ticker);
     this.effects = new Effects(this.app.ticker, this.tweens, () => this.motion.matches);
+    for (const word of this.words) this.effects.expect(word);
+    orderEndings();
 
     // The gaps are cut right through, so the page shows behind the board.
     this.holes.blendMode = 'erase';
@@ -658,13 +660,15 @@ export class BoardView {
   private cheer(turn: Turn) {
     const level = comboLevel(turn);
     if (level === null) return;
-    this.word = comboWord(level, this.word);
+    const word = this.words[level];
+    this.words[level] = comboWord(level, word);
+    this.effects.expect(this.words[level]);
     if (level < BIG_COMBO) {
-      void this.effects.praise(this.word, () => this.sounds.combo(level));
+      void this.effects.praise(word, () => this.sounds.combo(level));
       return;
     }
     // The smack comes a moment into its sound, so that starts before the lips do it. The fanfare goes with the message.
-    void this.effects.bigKiss(this.word, () =>
+    void this.effects.bigKiss(word, () =>
       this.sounds.play([
         { sound: 'smooch', at: KISS_SMACK_MS - SMACK_MS, size: 0 },
         { sound: 'combo', at: KISS_MS, size: level },

@@ -3,6 +3,7 @@ import { BEAM_MS, FLY_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
 import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, starTexture, textureFor, wingTexture } from './art';
 import { playFinale, type Ending } from './finale';
+import { messageSprite, orderMessage, paintAhead } from './glassText';
 import { CELL, centerX, centerY } from './grid';
 import { LIPS_PX } from './lips';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
@@ -20,6 +21,11 @@ export const KISS_MS = 1750;
 const MIDDLE_X = (COLS * CELL) / 2;
 const MIDDLE_Y = (ROWS * CELL) / 2;
 const MAX_STARS = 360;
+/** Milliseconds a frame spent on painting messages ahead of time. */
+const PAINT_MS = 4;
+/** How long a combo message stays. */
+const MESSAGE_MS = 1500;
+const MESSAGE_ROOM = COLS * CELL - 80;
 /** Wings are drawn larger in flight than on the board, so the flapping shows. */
 const WING = 0.72;
 
@@ -43,6 +49,8 @@ export class Effects {
 
   constructor(ticker: Ticker, private tweens: Tweens, private calm: () => boolean) {
     ticker.add((t) => this.moveStars(Math.min(t.deltaMS, 50) / 1000));
+    // Painting glass is slow, so it is done bit by bit while nothing on the board moves.
+    ticker.add(() => this.tweens.idle && paintAhead(PAINT_MS));
   }
 
   burst(cell: number, color: number, count = 7) {
@@ -295,8 +303,8 @@ export class Effects {
     return this.inTurn(async () => {
       onShow();
       const text = this.words(word);
-      await this.tweens.to(1000, (t) => this.pop(text, t, 0.3), { ease: (t) => t });
-      text.destroy();
+      await this.tweens.to(MESSAGE_MS, (t) => this.pop(text, t * MESSAGE_MS), { ease: (t) => t });
+      text.destroy({ texture: true, textureSource: true });
     });
   }
 
@@ -354,26 +362,23 @@ export class Effects {
     return this.showing;
   }
 
-  private words(word: string): Text {
-    const text = new Text({
-      text: word,
-      resolution: 2,
-      anchor: 0.5,
-      rotation: -0.06,
-      style: {
-        fontFamily: 'Lobster, serif', fontSize: 120, lineHeight: 118, align: 'center', wordWrap: true, wordWrapWidth: COLS * CELL - 60,
-        fill: GOLD, stroke: { color: 0x5a1236, width: 20, join: 'round' }, padding: 24,
-      },
-    });
+  /** Gets a message ready to be shown later. */
+  expect(word: string) {
+    orderMessage(word, MESSAGE_ROOM);
+  }
+
+  private words(word: string): Sprite {
+    const text = messageSprite(word, MESSAGE_ROOM);
+    text.rotation = -0.06;
     text.position.set(MIDDLE_X, MIDDLE_Y);
     this.layer.addChild(text);
     return text;
   }
 
-  /** Springs up over the first `grow` of the time, and fades at the end. */
-  private pop(text: Text, t: number, grow: number) {
-    text.scale.set(this.calm() ? 1 : 0.4 + 0.6 * backOut(Math.min(1, t / grow)));
-    text.alpha = Math.min(1, (1 - t) * 4);
+  /** Springs up at the start, and fades at the end. */
+  private pop(text: Sprite, ms: number) {
+    text.scale.set(this.calm() ? 1 : 0.4 + 0.6 * backOut(Math.min(1, ms / 300)));
+    text.alpha = Math.min(1, (MESSAGE_MS - ms) / 250);
   }
 
   private flash(wait: number, ms: number, draw: (g: Graphics, t: number) => void) {

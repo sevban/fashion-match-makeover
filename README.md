@@ -41,6 +41,8 @@ Each item a beam clears also hits the obstacles beside it, as a match would: wal
 `src/core/combo.ts` decides how big a combo was and holds the messages. A move counts from three cascades or 15 items cleared.
 From five cascades, 28 items, or any two special pieces swapped together, huge lips kiss the board before the message.
 
+`src/view/glassText.ts` paints combo messages and the end of a level as glossy glass in the Lobster font, and `src/view/glassLetters.ts` works out how the light falls on them. It takes a while, so they are painted bit by bit ahead of time, while the board is still.
+
 ## The end of a level
 
 `src/view/finale.ts` plays "Level complete!" with the stars earned, or "Out of moves!", before the dialog opens. A last combo finishes

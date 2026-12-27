@@ -18,6 +18,7 @@ import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, sw
 import { $, AD_ICON, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
+import { ENDINGS } from './view/finale';
 
 const TIP = 'Swap to match three. Tap special pieces.';
 const save = load();
@@ -661,7 +662,7 @@ async function settled() {
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
     const rang = run!.board.rang && run!.movesLeft > 0;
     const cold = !rang && run!.heartbroken && run!.movesLeft > 0;
-    await view.finale({ lines: rang ? ['An alarm', 'rang!'] : cold ? ['Out of', 'love!'] : ['Out of', 'moves!'], stars: null });
+    await view.finale({ lines: rang ? ENDINGS.alarm : cold ? ENDINGS.love : ENDINGS.moves, stars: null });
     ask(`<h2>${rang ? 'An alarm rang' : cold ? 'Out of love' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}${run!.heartbroken ? ' Extra moves fill the love meter half way too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void offerAgain(number));
     $('rescue').onclick = async (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
@@ -674,7 +675,7 @@ async function settled() {
   wallet.gold += earned;
   save.stars[number - 1] = Math.max(save.stars[number - 1] ?? 0, run!.stars);
   store(save);
-  await view.finale({ lines: [number % CHAPTER === 0 ? 'Chapter' : 'Level', 'complete!'], stars: run!.stars });
+  await view.finale({ lines: number % CHAPTER === 0 ? ENDINGS.chapter : ENDINGS.level, stars: run!.stars });
   const last = number === LEVELS.length;
   const text = last ? 'That was the last level. You have beaten them all!' : run!.unlimited ? 'Beaten with unlimited moves.' : `${run!.movesLeft} ${run!.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
   const kept = isNew && pictureFor(number) ? '<p>The photo is in your album now.</p>' : '';
