@@ -46,8 +46,8 @@ export const chapter15: Level[] = [
     ],
   },
   {
-    moves: 23, kinds: ALL, goals: [clear('puddle', 16), collect('rose', 24)],
-    tip: 'Puddles stay put while the wheel turns.',
+    moves: 23, kinds: ALL, goals: [clear('bubble', 16), collect('rose', 24)],
+    tip: 'Bubbles stay put while the wheel turns.',
     layout: [
       '........',
       '........',
@@ -188,7 +188,7 @@ export const chapter15: Level[] = [
     ],
   },
   {
-    moves: 30, kinds: ALL, goals: [clear('gift', 4), clear('puddle', 8), collect('rose', 20)],
+    moves: 30, kinds: ALL, goals: [clear('gift', 4), clear('bubble', 8), collect('rose', 20)],
     layout: [
       '~~....~~',
       '........',
@@ -291,7 +291,7 @@ export const chapter15: Level[] = [
     ],
   },
   {
-    moves: 22, kinds: ALL, goals: [clear('wall', 8), clear('puddle', 12), collect('letter', 36)],
+    moves: 22, kinds: ALL, goals: [clear('wall', 8), clear('bubble', 12), collect('letter', 36)],
     layout: [
       'oo....oo',
       '........',

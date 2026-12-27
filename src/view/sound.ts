@@ -1,7 +1,7 @@
 import { BEAM_MS, FLY_MS } from '../core/board';
 import type { Blast, Step } from '../core/types';
 
-export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'fall' | 'land' | 'win' | 'star' | 'lose' | 'curtain';
+export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'pop' | 'fall' | 'land' | 'win' | 'star' | 'lose' | 'curtain';
 
 /** A sound to play `at` milliseconds from now. */
 export interface Cue {
@@ -60,6 +60,8 @@ export class Sounds {
   muted = false;
   private ctx: AudioContext | null = null;
   private synth: Synth | null = null;
+  /** When the last bubble popped. */
+  private popped = -Infinity;
 
   constructor() {
     // Browsers only allow sound once the player has touched the page, and phones can take it away again later.
@@ -125,6 +127,14 @@ export class Sounds {
   /** Items going through portals. */
   portal() {
     this.play([{ sound: 'portal', at: 0, size: 0 }]);
+  }
+
+  /** A bubble pops. Ones that go almost together share a sound. */
+  pop() {
+    const now = performance.now();
+    if (now - this.popped < GAP_MS) return;
+    this.popped = now;
+    this.play([{ sound: 'pop', at: 0, size: Math.floor(Math.random() * 4) }]);
   }
 
   /** A big kiss. */
@@ -248,6 +258,12 @@ export class Synth {
     this.tone(t, 'sine', { length: 0.16, gain: 0.2, from: 740, to: 330, attack: 0.02 });
     this.tone(t, 'sine', { at: 0.14, length: 0.22, gain: 0.2, from: 330, to: 990, attack: 0.03 });
     this.noise(t, 'bandpass', 2.5, { length: 0.34, gain: 0.35, from: 700, to: 2400, attack: 0.1 });
+  }
+
+  /** A small wet pop, a little higher or lower each time. */
+  private pop(t: number, up: number) {
+    this.tone(t, 'sine', { length: 0.07, gain: 0.5, from: note(420, up), to: note(1250, up), attack: 0.002 });
+    this.noise(t, 'bandpass', 1.5, { length: 0.03, gain: 0.5, from: 3200, to: 1800, attack: 0.001 });
   }
 
   /** Lips press together with a squeak, then part with a smack. */

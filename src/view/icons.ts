@@ -4,24 +4,27 @@ const FILES = import.meta.glob<string>('./icons/*.webp', { eager: true, query: '
 export type IconName =
   | 'rose' | 'coffee' | 'letter' | 'chocolates' | 'teddy' | 'ticket'
   | 'hammer' | 'switch' | 'mixtape' | 'moves' | 'unlimited'
-  | 'arrow' | 'firework' | 'balloon' | 'heart' | 'star';
+  | 'arrow' | 'firework' | 'wings' | 'wing' | 'ball' | 'balloon' | 'heart' | 'star'
+  | 'bubble' | 'lock' | 'wall' | 'wall-cracked' | 'gift' | 'gift-torn' | 'gift-open' | 'ivy' | 'door' | 'key'
+  | 'portal-1' | 'portal-2' | 'portal-3' | 'golden' | 'bouquet';
 
 const urlOf = (name: IconName) => FILES[`./icons/${name}.webp`];
 
-/** An icon in a drawing: the corner and size of its square, and a turn about its middle in degrees. */
+/** An icon in a drawing: the corner and size of its square, a turn about its middle in degrees, and how much it is flattened towards its middle. */
 interface Icon {
   icon: IconName;
   x: number;
   y: number;
   size: number;
   turn: number;
+  flat: number;
 }
 
 /** A drawing in layers, from the back to the front: SVG markup, or icons. */
 export type Art = (string | Icon)[];
 
 /** An icon centred on a point. By default it fills the 100x100 square that everything is drawn on. */
-export const icon = (name: IconName, size = 100, x = 50, y = 50, turn = 0): Icon => ({ icon: name, x: x - size / 2, y: y - size / 2, size, turn });
+export const icon = (name: IconName, size = 100, x = 50, y = 50, turn = 0, flat = 1): Icon => ({ icon: name, x: x - size / 2, y: y - size / 2, size, turn, flat });
 
 /** The same drawing, smaller and moved. */
 export const shift = (art: Art, x: number, y: number, scale: number): Art =>
@@ -36,8 +39,8 @@ export const markup = (art: Art) =>
   art
     .map((layer) => {
       if (typeof layer === 'string') return layer;
-      const { icon: name, x, y, size, turn } = layer;
-      return `<image href="${urlOf(name)}" x="${x}" y="${y}" width="${size}" height="${size}"${turn ? ` transform="rotate(${turn} ${x + size / 2} ${y + size / 2})"` : ''}/>`;
+      const { icon: name, x, y, size, turn, flat } = layer;
+      return `<image href="${urlOf(name)}" x="${x}" y="${y + (size * (1 - flat)) / 2}" width="${size}" height="${size * flat}"${flat === 1 ? '' : ' preserveAspectRatio="none"'}${turn ? ` transform="rotate(${turn} ${x + size / 2} ${y + size / 2})"` : ''}/>`;
     })
     .join('');
 

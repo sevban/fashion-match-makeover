@@ -49,6 +49,20 @@ export class Effects {
     this.sparkle(centerX(cell), centerY(cell), color, count);
   }
 
+  /** What is left of a bubble: a thin ring that breaks up as it spreads, and drops. */
+  splash(cell: number, color: number) {
+    const [x, y] = [centerX(cell), centerY(cell)];
+    if (this.calm()) return;
+    this.sparkle(x, y, color, 6, 0.8);
+    this.flash(0, 260, (g, t) => {
+      const r = CELL * (0.56 + 0.2 * easeOut(t));
+      for (let i = 0; i < 9; i++) {
+        const [from, to] = [i, i + 0.75 * (1 - t)].map((n) => (n * Math.PI * 2) / 9);
+        g.moveTo(x + r * Math.cos(from), y + r * Math.sin(from)).arc(x, y, r, from, to).stroke({ width: 5 * (1 - t) + 1, color, alpha: 1 - t, cap: 'round' });
+      }
+    });
+  }
+
   private sparkle(x: number, y: number, color: number, count: number, force = 1, texture = starTexture()) {
     if (this.calm()) return;
     for (let i = 0; i < count && this.stars.length < MAX_STARS; i++) {

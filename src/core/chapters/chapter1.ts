@@ -1,14 +1,14 @@
 import type { Level } from '../level';
 import { ALL, clear, collect, without } from './goals';
 
-/** Puddles arrive at level 4, love locks at 6, stone walls at 9 and gift boxes at 11. */
+/** Bubbles arrive at level 4, love locks at 6, stone walls at 9 and gift boxes at 11. */
 export const chapter1: Level[] = [
   { moves: 20, kinds: without('ticket'), goals: [collect('rose', 10)], tip: 'Swap two neighbours to line up three roses.' },
   { moves: 20, kinds: without('ticket'), goals: [collect('coffee', 15)], tip: 'Match four in a line to make an arrow, then tap it.' },
   { moves: 20, kinds: without('rose'), goals: [collect('letter', 12), collect('teddy', 12)], tip: 'Match a 2x2 square to make wings. They fly to something you need.' },
   {
-    moves: 20, kinds: without('coffee'), goals: [clear('puddle', 8), collect('chocolates', 15)],
-    tip: 'Clear the item on top of a puddle to dry it up.',
+    moves: 20, kinds: without('coffee'), goals: [clear('bubble', 8), collect('chocolates', 15)],
+    tip: 'Clear the item inside a bubble to pop it.',
     layout: [
       '........',
       '........',
@@ -37,8 +37,8 @@ export const chapter1: Level[] = [
   },
   { moves: 23, kinds: ALL, goals: [collect('coffee', 18), collect('letter', 18)], tip: 'Swap two special pieces together for a bigger blast.' },
   {
-    moves: 25, kinds: ALL, goals: [collect('letter', 16), clear('puddle', 16)],
-    tip: 'Wings fly to puddles too.',
+    moves: 25, kinds: ALL, goals: [collect('letter', 16), clear('bubble', 16)],
+    tip: 'Wings fly to bubbles too.',
     layout: [
       '........',
       '........',
@@ -92,7 +92,7 @@ export const chapter1: Level[] = [
     ],
   },
   {
-    moves: 29, kinds: ALL, goals: [clear('puddle', 18), clear('wall', 8)],
+    moves: 29, kinds: ALL, goals: [clear('bubble', 18), clear('wall', 8)],
     layout: [
       '........',
       '........',
@@ -119,7 +119,7 @@ export const chapter1: Level[] = [
     ],
   },
   {
-    moves: 36, kinds: ALL, goals: [clear('lock', 4), clear('puddle', 12), clear('gift', 2)],
+    moves: 36, kinds: ALL, goals: [clear('lock', 4), clear('bubble', 12), clear('gift', 2)],
     layout: [
       '~~....~~',
       '~......~',
@@ -132,7 +132,7 @@ export const chapter1: Level[] = [
     ],
   },
   {
-    moves: 35, kinds: ALL, goals: [clear('wall', 8), clear('puddle', 20), clear('lock', 4), clear('gift', 4)],
+    moves: 35, kinds: ALL, goals: [clear('wall', 8), clear('bubble', 20), clear('lock', 4), clear('gift', 4)],
     tip: 'Everything at once. Use your special pieces.',
     layout: [
       '........',

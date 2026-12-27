@@ -46,7 +46,7 @@ export const chapter16: Level[] = [
     ],
   },
   {
-    moves: 26, kinds: ALL, goals: [clear('partner', 4), clear('puddle', 16)],
+    moves: 26, kinds: ALL, goals: [clear('partner', 4), clear('bubble', 16)],
     layout: [
       'u......v',
       '........',
@@ -164,7 +164,7 @@ export const chapter16: Level[] = [
     ],
   },
   {
-    moves: 22, kinds: ALL, goals: [clear('partner', 6), clear('ivy', 4), clear('puddle', 12), collect('coffee', 23)],
+    moves: 22, kinds: ALL, goals: [clear('partner', 6), clear('ivy', 4), clear('bubble', 12), collect('coffee', 23)],
     layout: [
       '........',
       '.u....v.',

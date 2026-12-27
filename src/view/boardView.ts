@@ -3,7 +3,7 @@ import { Application, Container, FillGradient, Graphics, Sprite, type Texture } 
 import { setsOf, type Board } from '../core/board';
 import { BIG_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Step, type Turn } from '../core/types';
-import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, puddleTexture, textureFor, wheelTexture } from './art';
+import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { STAR_GAP, starsAt, type Ending } from './finale';
 import { CELL, centerX, centerY } from './grid';
@@ -21,7 +21,7 @@ const PORTAL_SCALE = (CELL / 100) * (TEXTURE_UNITS / 240);
 const CAKE_SCALE = ((CELL * 1.94) / 100) * (TEXTURE_UNITS / 480);
 /** Hides a whole piece, and leaves room for the ring round a chosen square. */
 const COVER_SCALE = ((CELL * 0.92) / 100) * (TEXTURE_UNITS / 240);
-const PUDDLE_SCALE = ((CELL - 4) / 100) * (TEXTURE_UNITS / 240);
+const BUBBLE_SCALE = ((CELL - 2) / 100) * (TEXTURE_UNITS / 240);
 /** About two thirds as wide as the item, from a texture half as wide, and how far from its middle. */
 const BADGE_SCALE = PIECE_SCALE * 1.44;
 const BADGE_AT = CELL * 0.17;
@@ -29,7 +29,7 @@ const BADGE_AT = CELL * 0.17;
 const HUB_SIZE = 0.64;
 /** The width of the countdown on a moving portal, in squares. */
 const TIMER_SIZE = 0.42;
-/** Puddles and the dark move less than the pieces on them. */
+/** Bubbles and the dark move less than the pieces in them. */
 const FLOOR_GIVE = 0.4;
 /** How much of the tray shows between a gap and the squares beside it. */
 const GAP_RIM = 8;
@@ -42,7 +42,7 @@ const COL_WAIT_MS = 34;
 const REFILL_VOLUME = 0.75;
 const HINT_AFTER_MS = 7000;
 const SKIP_AFTER_MS = 500;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xf0479a, clock: 0x5fd8e6, diary: 0xb27aff, partner: 0xff7ab8, potion: 0xff8fd0, rival: 0x8a6bd8 };
+const BREAK_COLORS = { bubble: 0xc9efff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xf0479a, clock: 0x5fd8e6, diary: 0xb27aff, partner: 0xff7ab8, potion: 0xff8fd0, rival: 0x8a6bd8 };
 const HELD = {
   wall: 'Match beside a wall to knock it down.',
   ivy: 'Match beside ivy to clear it, or it spreads.',
@@ -81,7 +81,8 @@ export class BoardView {
   readonly app = new Application();
   readonly sounds = new Sounds();
   private world = new Container();
-  private puddles = new Container();
+  /** Over the items, which show through. */
+  private bubbles = new Container();
   private pieces = new Container();
   /** Above the pieces, which drop past behind them. */
   private fixed = new Container();
@@ -113,7 +114,8 @@ export class BoardView {
   private edges = new Graphics();
   /** Blasts still pushing on the pieces around them. */
   private waves: Wave[] = [];
-  private wet = new Map<number, Sprite>();
+  /** The bubble on each square that has one. */
+  private films = new Map<number, Sprite>();
   /** Covers over the dark squares. Items move about underneath. */
   private unlit = new Map<number, Sprite>();
   private covers = new Container();
@@ -167,7 +169,7 @@ export class BoardView {
     const items = new Container();
     items.addChild(this.pieces, this.covers, this.badges);
     items.mask = this.mask;
-    this.world.addChild(tray, this.lines, this.holes, rim, this.edges, this.belts, this.puddles, this.glows, this.mask, this.cursor, items, this.portals, this.fixed, this.effects.layer);
+    this.world.addChild(tray, this.lines, this.holes, rim, this.edges, this.belts, this.glows, this.mask, this.cursor, items, this.bubbles, this.portals, this.fixed, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -187,13 +189,13 @@ export class BoardView {
     this.wake();
     for (const node of this.nodes.values()) node.sprite.destroy();
     this.nodes.clear();
-    for (const sprite of this.wet.values()) sprite.destroy();
-    this.wet.clear();
-    for (const cell of board.puddles) {
-      const sprite = new Sprite({ texture: puddleTexture(), anchor: 0.5, scale: PUDDLE_SCALE });
+    for (const sprite of this.films.values()) sprite.destroy();
+    this.films.clear();
+    for (const cell of board.bubbles) {
+      const sprite = new Sprite({ texture: bubbleTexture(), anchor: 0.5, scale: BUBBLE_SCALE });
       sprite.position.set(centerX(cell), centerY(cell));
-      this.puddles.addChild(sprite);
-      this.wet.set(cell, sprite);
+      this.bubbles.addChild(sprite);
+      this.films.set(cell, sprite);
     }
     for (const sprite of this.unlit.values()) sprite.destroy();
     this.unlit.clear();
@@ -935,15 +937,14 @@ export class BoardView {
     // A badge goes with its item.
     if (type === 'partner' && from !== undefined) this.effects.ribbon(from, cell, delay, PARTNER_COLORS[this.nodes.get(id!)!.piece.partner! - 1]);
     if (type === 'clock' || type === 'partner' || type === 'potion') return;
-    if (type === 'puddle') {
-      const sprite = this.wet.get(cell)!;
-      this.wet.delete(cell);
+    if (type === 'bubble') {
+      const sprite = this.films.get(cell)!;
+      this.films.delete(cell);
       await this.tweens.after(delay);
-      this.effects.burst(cell, BREAK_COLORS.puddle, 4);
-      await this.tweens.to(240, (t) => {
-        sprite.scale.set(PUDDLE_SCALE * (1 - t));
-        sprite.alpha = 1 - t;
-      });
+      // It swells, then pops into drops.
+      await this.tweens.to(90, (t) => sprite.scale.set(BUBBLE_SCALE * (1 + 0.16 * t)));
+      this.sounds.pop();
+      this.effects.splash(cell, BREAK_COLORS.bubble);
       sprite.destroy();
       return;
     }
@@ -1034,11 +1035,11 @@ export class BoardView {
     }
   }
 
-  /** Puddles and covers over dark squares give a little too. */
+  /** Bubbles and covers over dark squares give a little too. */
   private ripple() {
     if (!this.waves.length) return;
     this.waves = this.waves.filter((w) => !isOver(w, this.clock));
-    for (const [cell, sprite] of [...this.wet, ...this.unlit]) {
+    for (const [cell, sprite] of [...this.films, ...this.unlit]) {
       const [x, y] = [centerX(cell), centerY(cell)];
       const { dx, dy } = shove(this.waves, x, y, this.clock);
       sprite.position.set(x + dx * FLOOR_GIVE, y + dy * FLOOR_GIVE);

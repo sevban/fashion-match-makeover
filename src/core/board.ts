@@ -37,7 +37,7 @@ const CREATE_BONUS: Record<Special, number> = { none: 0, wings: 40, row: 60, col
 export interface SavedBoard {
   cells: [kind: number, special: Special, layers?: number, gift?: boolean, key?: boolean, clock?: number][];
   score: number;
-  /** Cells with a puddle. Missing from games saved before there were obstacles. */
+  /** Cells with a bubble. Saved games know bubbles by their first name, puddles. Missing from games saved before there were obstacles. */
   puddles?: number[];
   /** Cells that are still dark. Missing when there are none. */
   dark?: number[];
@@ -53,7 +53,7 @@ export interface SavedBoard {
   jump?: [stop: number, left: number];
 }
 
-/** Obstacles as a map of the board: ~ puddle, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, b balloon, 1 to 9 item with an alarm clock that rings after twice that many moves, m n p q r s diary with each of the KINDS on its cover, u v w dance partners, two of each letter, t item with a love potion, R rival, # gap, @ bouquet. */
+/** Obstacles as a map of the board: ~ bubble, x love lock, o cracked stone wall, O solid wall that takes two hits, g gift box that takes three, i ivy, d dark square, k item with a key, D door, C quarter of a cake, b balloon, 1 to 9 item with an alarm clock that rings after twice that many moves, m n p q r s diary with each of the KINDS on its cover, u v w dance partners, two of each letter, t item with a love potion, R rival, # gap, @ bouquet. */
 export type Layout = string[];
 const DIARIES = 'mnpqrs';
 const PARTNERS = 'uvw';
@@ -98,7 +98,7 @@ export class Board {
   wantsSent = false;
   /** The level still needs bouquets delivered. */
   wantsDelivered = false;
-  puddles = new Set<number>();
+  bubbles = new Set<number>();
   dark = new Set<number>();
   portals: Portal[] = [];
   /** All the places the portals go to, in turn, with the routes each one makes. Just one when they stay put. */
@@ -149,7 +149,7 @@ export class Board {
       this.grid = saved.cells.map(([kind, special, layers, gift, key, clock]) => ({ ...this.make(kind, special), ...(layers ? { layers } : {}), ...(gift ? { gift } : {}), ...(key ? { key } : {}), ...(clock === undefined ? {} : { clock }) }));
       for (const [cell, pair] of saved.partners ?? []) this.grid[cell]!.partner = pair;
       for (const [cell, next] of saved.potions ?? []) this.grid[cell]!.potion = next;
-      this.puddles = new Set(saved.puddles);
+      this.bubbles = new Set(saved.puddles);
       this.dark = new Set(saved.dark);
       this.score = saved.score;
       if (findMatches(this.grid).length) this.rearrange();
@@ -179,7 +179,7 @@ export class Board {
     return {
       cells: this.grid.map((p) => (p!.clock !== undefined ? [p!.kind, p!.special, 0, false, false, p!.clock] : p!.key ? [p!.kind, p!.special, p!.layers ?? 0, false, true] : p!.gift ? [p!.kind, p!.special, p!.layers, true] : p!.layers ? [p!.kind, p!.special, p!.layers] : [p!.kind, p!.special])),
       score: this.score,
-      puddles: [...this.puddles],
+      puddles: [...this.bubbles],
       ...(this.dark.size ? { dark: [...this.dark] } : {}),
       ...(this.golden.length ? { golden: this.golden.map((g) => g.left) } : {}),
       ...(this.grid.some((p) => p!.partner) ? { partners: this.grid.flatMap((p, cell): [number, number][] => (p!.partner ? [[cell, p!.partner]] : [])) } : {}),
@@ -237,7 +237,7 @@ export class Board {
     if (piece.partner && this.wantedObstacles.includes('partner')) return true;
     if (piece.potion !== undefined && this.wantedObstacles.includes('potion')) return true;
     if (piece.clock !== undefined && this.wantedObstacles.includes('clock')) return true;
-    return this.sends(cell) || this.lowers(cell) || this.wanted.includes(piece.kind) || (this.puddles.has(cell) && this.wantedObstacles.includes('puddle'));
+    return this.sends(cell) || this.lowers(cell) || this.wanted.includes(piece.kind) || (this.bubbles.has(cell) && this.wantedObstacles.includes('bubble'));
   }
 
   /** Push the item at `a` onto `b`. It may slide on from there. */
@@ -386,7 +386,7 @@ export class Board {
       }
       for (const [cell, mark] of [...marks].entries()) {
         const piece = this.grid[cell]!;
-        if (mark === '~') this.puddles.add(cell);
+        if (mark === '~') this.bubbles.add(cell);
         else if (mark === 'd') this.dark.add(cell);
         else if (mark === 'k') piece.key = true;
         else if (PARTNERS.includes(mark)) piece.partner = PARTNERS.indexOf(mark) + 1;
@@ -695,7 +695,7 @@ export class Board {
         ((type === 'wall' || type === 'ivy' || type === 'balloon' || type === 'diary' || type === 'rival') && !left ? done : spared).add(cell);
         continue;
       }
-      if (this.puddles.delete(cell)) step.breaks.push({ type: 'puddle', cell, delay, left: 0 });
+      if (this.bubbles.delete(cell)) step.breaks.push({ type: 'bubble', cell, delay, left: 0 });
       if (piece.special === 'firework' && !used.has(piece.id)) {
         this.fire(step, queue, 'firework', cell, delay, 1);
         this.prime(step, piece, delay, 1);

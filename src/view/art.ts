@@ -65,47 +65,8 @@ const COLORS: Record<KindName, number> = { rose: 0xe8323a, coffee: 0x2fa8ea, let
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
-/** The left wing. The right one is its mirror image. */
-const wing = `<path d="M46 60C30 66 14 60 8 50c6 1 9 0 11-2C6 44-4 32-5 16c8 7 14 8 19 7C8 17 6 8 8-1 18 18 42 20 50 46z" fill="#fff" stroke="#5a1236" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M10 26c8 10 18 14 30 20M20 48c8 3 14 3 22 4" stroke="#a9c8f0" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-const WINGS = `${wing}<g transform="translate(100 0) scale(-1 1)">${wing}</g>`;
-
-const BALL = (() => {
-  const colors = [...KINDS.map((k) => hex(COLORS[k])), '#ffffff'];
-  let tiles = '';
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      // Columns bunch up towards the edge so the flat tiles read as a sphere.
-      const x = (i: number) => 50 + 42 * Math.sin(((i - 4) / 4) * (Math.PI / 2));
-      tiles += `<rect x="${x(c) + 0.7}" y="${x(r) + 2.7}" width="${x(c + 1) - x(c) - 1.4}" height="${x(r + 1) - x(r) - 1.4}" fill="${colors[(r * 3 + c * 5 + ((r * c) % 3)) % 7]}"/>`;
-    }
-  }
-  return `<defs><clipPath id="b"><circle cx="50" cy="52" r="41"/></clipPath>
-    <radialGradient id="g" cx=".33" cy=".28" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".35" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#3d0f3a" stop-opacity=".7"/></radialGradient></defs>
-    <rect x="44" y="0" width="12" height="12" rx="3" fill="#ffd34d"/><circle cx="50" cy="52" r="42" fill="#4a1a44"/>
-    <g clip-path="url(#b)">${tiles}</g><circle cx="50" cy="52" r="41" fill="url(#g)"/>
-    <path d="M30 22l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#fff"/>`;
-})();
-
-/** A heart-shaped love lock, and the chain it holds across an item. */
-const PADLOCK = `<path d="M61 62v-9a13 13 0 0 1 26 0v9" stroke="#33203a" stroke-width="13" fill="none"/><path d="M61 63V53a13 13 0 0 1 26 0v10" stroke="#dfe6f2" stroke-width="6.5" fill="none"/>
-  ${heart(74, 77, 25, 'fill="#33203a"')}${heart(74, 76.5, 21, 'fill="#ffc21f"')}<path d="M59 69c0-5 3-7 7-7" stroke="#fff3c4" stroke-width="4" fill="none" stroke-linecap="round"/>
-  <circle cx="74" cy="74" r="4.5" fill="#33203a"/><path d="M74 75v9" stroke="#33203a" stroke-width="4.5" stroke-linecap="round"/>`;
-const LOCK = `<path d="M-1 12L101 88" stroke="#33203a" stroke-width="13" stroke-linecap="round"/><path d="M-1 12L101 88" stroke="#dfe6f2" stroke-width="8" stroke-linecap="round" stroke-dasharray="11 10"/>${PADLOCK}`;
-
-/** A block of grey stone bricks that fills its square. The last hit left shows as a crack. */
-const wallSvg = (layers: number) => {
-  // Three courses, with the joints staggered.
-  const bricks = [[4, 5, 57], [65, 5, 31], [4, 36, 27], [35, 36, 61], [4, 67, 57], [65, 67, 31]]
-    .map(([x, y, w], i) => {
-      const [top, face, foot] = i % 2 ? ['#d8d6e4', '#aeabc2', '#85819d'] : ['#cbc8da', '#9f9cb5', '#787491'];
-      return `<rect x="${x}" y="${y}" width="${w}" height="27" rx="4" fill="${foot}"/><rect x="${x}" y="${y}" width="${w}" height="22" rx="4" fill="${face}"/><path d="M${x + 4} ${y + 3.5}h${w - 8}" stroke="${top}" stroke-width="5" stroke-linecap="round"/>`;
-    })
-    .join('');
-  const crack = 'M58 1L47 20l13 13-17 17 11 14-15 12 8 23M60 33l22 11 5 14M43 50L22 56l-9 14';
-  return `<rect width="100" height="100" rx="9" fill="#3b3650"/>${bricks}
-    ${layers > 1 ? '' : `<path d="${crack}" stroke="#2a2540" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`}`;
-};
+/** A love lock, and the chain it holds across an item. */
+const LOCK: Art = ['<path d="M-1 12L101 88" stroke="#33203a" stroke-width="13" stroke-linecap="round"/><path d="M-1 12L101 88" stroke="#dfe6f2" stroke-width="8" stroke-linecap="round" stroke-dasharray="11 10"/>', icon('lock', 64, 72, 70)];
 
 /** An alarm clock with the moves left on its face. It turns red for the last three. */
 const clockArt = (left: number | string) => {
@@ -158,53 +119,19 @@ function cakeArt(slices: number): string {
     ${slice}${slices ? heart(50, 50, 12, 'fill="#8a1552"') + heart(50, 50, 9, 'fill="#ffc21f"') : ''}`;
 }
 
-/** A shut door, with a heart for a keyhole. */
-const DOOR_ART = `<rect width="100" height="100" rx="9" fill="#5a2413"/><rect x="5" y="4" width="90" height="92" rx="7" fill="#b45a2c"/><path d="M12 9h76" stroke="#e08a4f" stroke-width="6" stroke-linecap="round"/>
-  <path d="M14 18h32v64H14zM54 18h32v64H54z" fill="#8f4320" stroke="#5a2413" stroke-width="3"/><path d="M18 22h24M58 22h24" stroke="#c66d3a" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="50" cy="52" r="23" fill="#ffc21f" stroke="#5a2413" stroke-width="4.500"/><path d="M33 47q4-11 15-12" stroke="#fff3c4" stroke-width="5" fill="none" stroke-linecap="round"/>${heart(50, 50, 11, 'fill="#5a2413"')}<path d="M50 52v13" stroke="#5a2413" stroke-width="6" stroke-linecap="round"/>`;
-/** The key an item carries, over its corner. */
-const KEY_ART = (() => {
-  const shape = 'M60 60l26 26M78 78l9-9M68 68l7-7';
-  return `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${shape}" stroke="#4a1030" stroke-width="17"/><circle cx="50" cy="50" r="13" stroke="#4a1030" stroke-width="18"/><path d="${shape}" stroke="#ffd34d" stroke-width="8.500"/><circle cx="50" cy="50" r="13" stroke="#ffd34d" stroke-width="9"/><path d="M39 46q3-7 10-8" stroke="#fff6d0" stroke-width="4"/></g>`;
-})();
+/** Behind the key an item carries, which would be lost against anything gold. */
+const KEY_BADGE = '<circle cx="74" cy="74" r="29" fill="#4a1030" stroke="#ffd34d" stroke-width="3.500"/>';
 
 /** A square with its light off. It covers whatever is on it. */
 const DARK = `<rect width="100" height="100" rx="14" fill="#1b1033"/><path d="M5 22Q5 5 22 5h56q17 0 17 17-6-8-18-8H23Q11 14 5 22z" fill="#3a2a63"/>
   <path d="M50 24a24 24 0 0 0-14 43q4 4 4 9h20q0-5 4-9a24 24 0 0 0-14-43z" fill="#33255a" stroke="#8d7cc4" stroke-width="4.500" stroke-linejoin="round"/>
   <path d="M42 82h16M45 89h10M43 54l7 6 7-6M50 60v15" stroke="#8d7cc4" stroke-width="4.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-/** Leaves that fill a square, over dark stems. */
-const IVY_ART = (() => {
-  const leaf = (x: number, y: number, size: number, turn: number, face: string) =>
-    `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})"><path d="M0 18C-6 14-20 16-20 6-20 0-15-2-13-3-17-9-13-16-7-14-5-20-2-23 0-25 2-23 5-20 7-14 13-16 17-9 13-3 15-2 20 0 20 6 20 16 6 14 0 18z" fill="${face}" stroke="#0c3b22" stroke-width="3.500" stroke-linejoin="round"/><path d="M0 14V-14M0 6l-11-4M0 6l11-4" stroke="#bff0a0" stroke-width="2.500" fill="none" stroke-linecap="round"/></g>`;
-  return `<rect x="1" y="1" width="98" height="98" rx="16" fill="#145232"/><path d="M4 22q30 12 44 34t48 24M20 98Q28 60 60 46T96 8" stroke="#7a5230" stroke-width="6" fill="none" stroke-linecap="round"/>
-    ${leaf(24, 27, 1.05, -24, '#2fa84f')}${leaf(76, 25, 1, 28, '#23913f')}${leaf(22, 74, 1, -150, '#23913f')}${leaf(77, 75, 1.05, 145, '#2fa84f')}${leaf(50, 51, 1.2, 6, '#45c463')}`;
-})();
-
-/** Fills a square, so it still shows round the item on top. */
-const PUDDLE = `<rect x="0" y="0" width="100" height="100" rx="22" fill="#2a8fd8"/><path d="M8 24Q8 7 26 7h48q19 0 19 18-5-9-22-9H30Q12 16 8 24z" fill="#a5e2ff"/>
-  <path d="M92 74q0 19-19 19H29" stroke="#8ad4ff" stroke-width="5" stroke-linecap="round" fill="none"/>`;
-
 /** A gift box round an item. It starts closed, then the paper tears open in two steps until the item is free. */
-const torn = (points: number, outer: number, inner: number) =>
-  `M${Array.from({ length: points * 2 }, (_, i) => {
-    // Uneven steps, so the edge looks ripped.
-    const r = (i % 2 ? inner : outer) * (1 + 0.08 * Math.sin(i * 2.3));
-    const angle = (i * Math.PI) / points;
-    return `${(50 + r * Math.sin(angle)).toFixed(1)} ${(50 - r * Math.cos(angle)).toFixed(1)}`;
-  }).join('L')}z`;
-const BOX = 'M14 2h72a12 12 0 0 1 12 12v72a12 12 0 0 1-12 12H14A12 12 0 0 1 2 86V14A12 12 0 0 1 14 2z';
-const DOTS = [[20, 20], [80, 20], [20, 80], [80, 80], [22, 50], [78, 50], [50, 82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#ffc4e2"/>`).join('');
+const INSIDE = '<rect x="6" y="6" width="88" height="88" rx="8" fill="#7a1048"/>';
 function giftArt(item: Art, layers: number): Art {
-  const ribbon = '<path d="M42 2h16v96H42zM2 42h96v16H2z" fill="#fff6d8"/><path d="M54 2h4v96h-4zM2 54h96v4H2z" fill="#f0cf7a"/>';
-  if (layers === 3) {
-    const bow = '<path d="M50 48C36 20 12 22 14 42c2 16 24 14 36 6zM50 48c14-28 38-26 36-6-2 16-24 14-36 6z" fill="#fff6d8" stroke="#a3195f" stroke-width="4" stroke-linejoin="round"/><path d="M48 50L32 78l12-3 6 9 6-9 12 3-16-28z" fill="#fff6d8" stroke="#a3195f" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="48" r="9" fill="#ffd34d" stroke="#a3195f" stroke-width="4"/>';
-    return [`<path d="${BOX}" fill="#ff5fae"/><path d="M2 80v6a12 12 0 0 0 12 12h72a12 12 0 0 0 12-12v-6z" fill="#d93a8b"/>${DOTS}${ribbon}${bow}`];
-  }
-  const hole = layers === 2 ? torn(9, 35, 26) : torn(13, 45, 39);
-  return [`<path d="${BOX}" fill="#8a1552"/>`, ...shift(item, 8, 8, 0.84), `
-    <path d="${BOX}${hole}" fill="#ff5fae" fill-rule="evenodd"/><clipPath id="paper${layers}"><path d="${BOX}${hole}" clip-rule="evenodd"/></clipPath>
-    <g clip-path="url(#paper${layers})">${DOTS}${layers === 2 ? ribbon : ''}</g><path d="${hole}" fill="none" stroke="#ffe3f1" stroke-width="4" stroke-linejoin="round"/>`];
+  if (layers === 3) return [icon('gift')];
+  return layers === 2 ? [INSIDE, ...shift(item, 24, 24, 0.52), icon('gift-torn')] : [INSIDE, ...shift(item, 17, 17, 0.66), icon('gift-open')];
 }
 
 /** A square of a sushi belt that runs to the right: rails, and arrows that show past the item on top. */
@@ -235,27 +162,21 @@ export const movingSvg = (px = TEXTURE_PX) => picture([...portalArt(), ...shift(
 /** A belt by itself, as the help shows it. */
 export const beltSvg = (px = TEXTURE_PX) => wrap(shadowed(BELT), px);
 
-const flower = (x: number, y: number, size: number, petals: string, middle: string) =>
-  `<g transform="translate(${x} ${y}) scale(${size})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-8" rx="6.500" ry="8.500" transform="rotate(${a})" fill="${petals}" stroke="#5a1236" stroke-width="1.500"/>`).join('')}<circle r="5.500" fill="${middle}"/></g>`;
-/** A bunch of flowers in a paper cone. */
-export const bouquetSvg = (px = TEXTURE_PX) => wrap(shadowed(`<path d="M12 50Q2 34 14 30M88 50q10-16-2-20M50 20V4" stroke="#259a52" stroke-width="7" fill="none" stroke-linecap="round"/>
-  ${flower(26, 27, 1.15, '#fff', '#ffc21f')}${flower(74, 27, 1.15, '#fff', '#ffc21f')}${flower(50, 18, 1.2, '#ff7ab8', '#fff3c4')}${flower(35, 43, 1.1, '#ffb02e', '#8a3b00')}${flower(65, 43, 1.1, '#ff7ab8', '#fff3c4')}
-  <path d="M8 46Q50 66 92 46L60 98H40z" fill="#fff6e6" stroke="#5a1236" stroke-width="4" stroke-linejoin="round"/><path d="M50 57l42-11-32 52h-6z" fill="#f3d3b4"/>
-  <path d="M29 76h42l-6 10H35z" fill="#e0284f"/><path d="M50 81c-8-12-22-10-20-1 1 8 14 6 20 1zM50 81c8-12 22-10 20-1-1 8-14 6-20 1z" fill="#ff5b8d" stroke="#5a1236" stroke-width="2.500"/>`), px);
+export const bouquetSvg = (px = TEXTURE_PX) => picture([icon('bouquet')], px);
 /** Marks the end of a route, where bouquets are handed over. */
 const DOORSTEP = '<path d="M4 91h92v7q0 3-4 3H8q-4 0-4-3z" fill="#ffd34d" stroke="#5a1236" stroke-width="2.500"/><path d="M41 93l9 5 9-5" fill="none" stroke="#5a1236" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>';
 
 /** An obstacle by itself, as goals show it. */
 export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
   const alone: Record<Obstacle, string | Art> = {
-    puddle: `<path d="M20 40C24 20 46 28 56 24c16-7 32 4 28 18 16 6 14 28-4 30-8 12-26 4-36 8C26 88 6 78 12 62 0 56 6 42 20 40z" fill="#2a8fd8"/>
-      <path d="M25 48c3-10 14-10 22-11" stroke="#a5e2ff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M52 68c10 0 20-1 24-7" stroke="#8ad4ff" stroke-width="5" fill="none" stroke-linecap="round"/>`,
-    lock: `<g transform="translate(-61 -53) scale(1.5)">${PADLOCK}</g>`,
-    wall: wallSvg(2),
-    gift: giftArt([], 3),
-    ivy: IVY_ART,
+    // A little blue inside, or it would hardly show on a light panel.
+    bubble: ['<circle cx="50" cy="50" r="46" fill="#5fb8f5" fill-opacity=".5"/>', icon('bubble')],
+    lock: [icon('lock')],
+    wall: [icon('wall')],
+    gift: [icon('gift')],
+    ivy: [icon('ivy')],
     dark: DARK,
-    door: DOOR_ART,
+    door: [icon('door')],
     cake: cakeArt(CAKE_SLICES),
     balloon: [icon('balloon')],
     rival: rivalArt(3),
@@ -269,6 +190,7 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
 
 /** One for each pair of portals. They differ in brightness as well as hue. */
 export const PORTAL_COLORS = [0x35dcff, 0xffa526, 0xb6ff5c];
+const PORTAL_ICONS = ['portal-1', 'portal-2', 'portal-3'] as const;
 
 export const GOLD = 0xffd34d;
 
@@ -278,44 +200,38 @@ const portalGlow = (color: number, out: boolean) =>
     <rect x="2" y="2" width="96" height="96" rx="18" fill="url(#p)"/>`;
 
 /** One end of a portal, over the item. The way in is a dark hole at the foot of the square, and the way out a bright one at the top. */
-function portalRim(color: number, out: boolean): string {
-  const c = hex(color);
+function portalRim(pair: number, out: boolean): Art {
   const y = out ? 10 : 90;
-  return `<ellipse cx="50" cy="${y}" rx="49" ry="14" fill="#2a0420"/><ellipse cx="50" cy="${y}" rx="44" ry="9.5" fill="${out ? '#fff' : '#2a0420'}" stroke="${c}" stroke-width="6"/>
-    <path d="M40 ${y - 3}l10 6 10-6" fill="none" stroke="${out ? '#2a0420' : c}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const ring = icon(PORTAL_ICONS[pair], 106, 50, y, 0, 0.6);
+  // The arrow and the light in the hole tell the two ends apart.
+  return [ring, `${out ? `<ellipse cx="50" cy="${y - 1}" rx="37" ry="6.500" fill="#fff"/>` : ''}<path d="M40 ${y - 4}l10 6 10-6" fill="none" stroke="${out ? '#2a0420' : hex(PORTAL_COLORS[pair])}" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>`];
 }
 
 /** A golden portal, over the item. It counts down the moves until it is ready, and then shows a star. */
-function goldenRim(left: number): string {
+function goldenRim(left: number): Art {
   const badge = left
-    ? `<text x="50" y="20.500" text-anchor="middle" font-family="system-ui, sans-serif" font-size="27" font-weight="800" fill="#4a1030">${left}</text>`
-    : '<path transform="translate(50 11) scale(1.250)" d="M0-11l3.200 6.800 7.300 1-5.300 5.100 1.300 7.300L0 5.700l-6.500 3.500 1.300-7.300-5.300-5.100 7.300-1z" fill="#e0284f"/>';
-  return `<ellipse cx="50" cy="10" rx="49" ry="14" fill="#5a1236"/><ellipse cx="50" cy="10" rx="44" ry="9.500" fill="#fff6d8" stroke="#ffc21f" stroke-width="6"/>
-    <circle cx="50" cy="11" r="17" fill="${left ? '#ffd34d' : '#fff'}" stroke="#5a1236" stroke-width="4"/>${badge}`;
+    ? `<text x="50" y="30" text-anchor="middle" font-family="system-ui, sans-serif" font-size="25" font-weight="800" fill="#4a1030">${left}</text>`
+    : '<path transform="translate(50 21.500) scale(1.150)" d="M0-11l3.200 6.800 7.300 1-5.300 5.100 1.300 7.300L0 5.700l-6.500 3.500 1.300-7.300-5.300-5.100 7.300-1z" fill="#e0284f"/>';
+  return [icon('golden', 108, 50, 14, 0, 0.8), badge];
 }
 
 /** The golden portal in the help. */
-export const goldenSvg = (px = TEXTURE_PX) => wrap(shadowed(`<g transform="translate(0 38)">${goldenRim(0)}</g>`), px);
+export const goldenSvg = (px = TEXTURE_PX) => picture(shift(goldenRim(0), 0, 36, 1), px);
 
 /** A portal by itself, as goals show it: a heart on its way through. */
 export const portalSvg = (px = TEXTURE_PX) => picture(portalArt(), px);
-function portalArt(): Art {
-  const c = hex(PORTAL_COLORS[0]);
-  return [`<ellipse cx="50" cy="74" rx="46" ry="20" fill="${c}"/><ellipse cx="50" cy="73" rx="36" ry="13" fill="#2a0420"/>`, icon('heart', 64, 50, 45),
-    `<path d="M14 73a36 13 0 0 0 72 0l10 1a46 20 0 0 1-92 0z" fill="${c}"/>
-    <path d="M22 86q12 6 26 6" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`];
-}
+const portalArt = (): Art => [icon('portal-1', 104, 50, 70), icon('heart', 56, 50, 38)];
 
 /** An item, or a special piece made from it. */
 function pieceArt(kind: number, special: Special): Art {
-  if (special === 'ball') return [BALL];
+  if (special === 'ball') return [icon('ball', 108)];
   const item = icon(KINDS[kind]);
   switch (special) {
     case 'none': return [item];
     // Cupid's arrow lies across the item, with a heart at each end to show which way it clears.
     case 'row': return [item, icon('arrow', 118)];
     case 'col': return [item, icon('arrow', 118, 50, 50, 90)];
-    case 'wings': return [WINGS, ...shift([item], 17, 27, 0.66)];
+    case 'wings': return [icon('wings', 120, 50, 40), ...shift([item], 19, 27, 0.62)];
     case 'firework': return [icon('firework', 120), ...shift([item], 21, 21, 0.58)];
   }
 }
@@ -358,7 +274,7 @@ export const beltTexture = () => textures.get('belt')!;
 export const doorstepTexture = () => textures.get('doorstep')!;
 export const cakeTexture = (slices: number) => textures.get(`cake-${slices}`)!;
 export const darkTexture = () => textures.get('dark')!;
-export const puddleTexture = () => textures.get('puddle')!;
+export const bubbleTexture = () => textures.get('bubble')!;
 /** A star earned at the end of a level. */
 export const goldStarTexture = () => textures.get('gold-star')!;
 export const starTexture = () => textures.get('star')!;
@@ -401,6 +317,7 @@ async function paint(art: Art, px: number, shadow: boolean): Promise<Texture> {
     ctx.save();
     ctx.translate((layer.x + 10) * unit + half, (layer.y + 10) * unit + half);
     ctx.rotate((layer.turn * Math.PI) / 180);
+    ctx.scale(1, layer.flat);
     ctx.drawImage(images[i], -half, -half, half * 2, half * 2);
     ctx.restore();
   }
@@ -428,20 +345,15 @@ export async function loadTextures() {
     ['glow', GLOW],
     ['puckered', PUCKERED],
     ['relaxed', RELAXED],
-    ['wing', wrap(wing, TEXTURE_PX)],
-    ['puddle', wrap(PUDDLE, TEXTURE_PX)],
     ['belt', wrap(BELT, TEXTURE_PX)],
     ['ice', wrap(ICE, TEXTURE_PX)],
     ['wheel', wrap(WHEEL, TEXTURE_PX * 2)],
     ...Array.from({ length: WHEEL_EVERY }, (_, i): [string, string] => [`hub-${i + 1}`, wrap(hubArt(i + 1), TEXTURE_PX / 2)]),
-    ['bouquet', bouquetSvg()],
     ['doorstep', wrap(DOORSTEP, TEXTURE_PX)],
     ['golden-glow', wrap(portalGlow(GOLD, true), TEXTURE_PX)],
-    ...Array.from({ length: GOLD_EVERY + 1 }, (_, left): [string, string] => [`golden-${left}`, wrap(goldenRim(left), TEXTURE_PX)]),
     ...PORTAL_COLORS.flatMap((color, pair) =>
       (['in', 'out'] as const).flatMap((end): [string, string][] => [
         [`portal-${pair}-${end}-glow`, wrap(portalGlow(color, end === 'out'), TEXTURE_PX)],
-        [`portal-${pair}-${end}-rim`, wrap(portalRim(color, end === 'out'), TEXTURE_PX)],
       ]),
     ),
     // The quarters of a cake show nothing themselves. One picture covers all four.
@@ -451,25 +363,31 @@ export async function loadTextures() {
     // Drawn at half the size of a piece.
     ...PARTNER_FACES.map((_, i): [string, string] => [`partner-${i + 1}`, wrap(partnerArt(i + 1), TEXTURE_PX / 2)]),
     ...Array.from({ length: CLOCK_MAX + 1 }, (_, left): [string, string] => [`clock-${left}`, wrap(clockArt(left), TEXTURE_PX / 2)]),
-    ['door', wrap(shadowed(DOOR_ART), TEXTURE_PX)],
     ['dark', wrap(DARK, TEXTURE_PX)],
-    ['ivy', wrap(shadowed(IVY_ART), TEXTURE_PX)],
-    ['wall-1', wrap(shadowed(wallSvg(1)), TEXTURE_PX)],
-    ['wall-2', wrap(shadowed(wallSvg(2)), TEXTURE_PX)],
   ];
   /** Anything with an icon in it. */
   const painted: [name: string, art: Art, px?: number, shadow?: boolean][] = [
     ['hammer', [icon('hammer')]],
     ['gold-star', [icon('star')]],
     ['balloon', [icon('balloon')]],
+    ['bouquet', [icon('bouquet')]],
+    ['ivy', [icon('ivy')]],
+    ['door', [icon('door')]],
+    ['wall-1', [icon('wall-cracked')]],
+    ['wall-2', [icon('wall')]],
+    ['bubble', [icon('bubble')], TEXTURE_PX, false],
+    // The left wing, with its joint in the middle. The right one is its mirror image.
+    ['wing', [icon('wing', 66, 26, 36)], TEXTURE_PX, false],
+    ...Array.from({ length: GOLD_EVERY + 1 }, (_, left): (typeof painted)[number] => [`golden-${left}`, goldenRim(left), TEXTURE_PX, false]),
+    ...PORTAL_COLORS.flatMap((_, pair) => (['in', 'out'] as const).map((end): (typeof painted)[number] => [`portal-${pair}-${end}-rim`, portalRim(pair, end === 'out'), TEXTURE_PX, false])),
     ['ball', pieceArt(-1, 'ball')],
     ...KINDS.flatMap((name, kind): typeof painted => {
       const item = icon(name);
       return [
         ...(['none', 'row', 'col', 'firework', 'wings'] as const).map((s): (typeof painted)[number] => [key(kind, s), pieceArt(kind, s)]),
         ...[1, 2, 3].map((n): (typeof painted)[number] => [`${kind}-gift-${n}`, giftArt([item], n)]),
-        [`${kind}-locked`, [item, LOCK]],
-        [`${kind}-key`, [item, ...shift([KEY_ART], 14, 14, 1)]],
+        [`${kind}-locked`, [item, ...LOCK]],
+        [`${kind}-key`, [item, KEY_BADGE, icon('key', 48, 74, 74)]],
         [`diary-${kind}`, diaryArt([item])],
         [`potion-${kind}`, potionArt([item]), TEXTURE_PX / 2, false],
       ];

@@ -46,7 +46,7 @@ export const chapter9: Level[] = [
     ],
   },
   {
-    moves: 25, kinds: ALL, goals: [clear('door', 8), clear('puddle', 16)],
+    moves: 25, kinds: ALL, goals: [clear('door', 8), clear('bubble', 16)],
     layout: [
       '...k....',
       '.~~~~~~.',
@@ -198,7 +198,7 @@ export const chapter9: Level[] = [
     ],
   },
   {
-    moves: 16, kinds: ALL, goals: [clear('door', 12), clear('ivy', 4), clear('puddle', 8)],
+    moves: 16, kinds: ALL, goals: [clear('door', 12), clear('ivy', 4), clear('bubble', 8)],
     tip: 'Ivy can’t get through a door.',
     layout: [
       '.k....k.',

@@ -46,7 +46,7 @@ export const chapter13: Level[] = [
     ],
   },
   {
-    moves: 28, kinds: ALL, goals: [clear('puddle', 16), collect('rose', 14)],
+    moves: 28, kinds: ALL, goals: [clear('bubble', 16), collect('rose', 14)],
     layout: [
       '........',
       '~~~~~~~~',
@@ -291,7 +291,7 @@ export const chapter13: Level[] = [
     ],
   },
   {
-    moves: 22, kinds: ALL, goals: [clear('cake', 1), clear('puddle', 16), send(40)],
+    moves: 22, kinds: ALL, goals: [clear('cake', 1), clear('bubble', 16), send(40)],
     layout: [
       '~......~',
       '~..CC..~',
