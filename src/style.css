@@ -513,14 +513,18 @@ dialog.full {
 /* The Play button stands on a deeper peach and pink than the cream above it, so that the light line between them shows. */
 dialog:is(.story, .offer) { padding: 0; background: linear-gradient(100deg, #ffe0c8, #ffd3de); overflow: hidden; }
 .story #dialog-body { display: contents; }
-.scene { flex: 0 1000 calc(100vw * 4 / 3); min-height: 32dvh; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: var(--wall); overflow: hidden; }
+/* The panel's round corners lie over the lowest 26px, which the picture stays out of. */
+.scene { position: relative; flex: 0 1000 calc(100vw * 4 / 3 + 26px); min-height: 32dvh; padding-bottom: 26px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; container-type: size; --ratio: 3 / 4; background: var(--wall); overflow: hidden; }
 .scene picture { display: contents; }
 .scene source { display: none; }
-/* A short screen cuts some off the bottom, never the face. */
-.scene img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; pointer-events: none; }
-.scene p { align-self: center; padding: 56px 28px 40px; font: 400 clamp(26px, 8.2vw, 40px)/1.3 Lobster, Georgia, serif; text-wrap: balance; }
+/* Always the whole picture, as large as fits. */
+.scene img { grid-area: 1 / 1; position: relative; width: min(100cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio); box-shadow: 0 0 24px rgb(40 6 24 / .45); pointer-events: none; }
+.scene .behind { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); aspect-ratio: auto; object-fit: cover; box-shadow: none; filter: blur(16px) brightness(.85); }
+.scene p { align-self: center; padding: 56px 28px 14px; font: 400 clamp(26px, 8.2vw, 40px)/1.3 Lobster, Georgia, serif; text-wrap: balance; }
 /* The ending has little to say, so its picture gets the room. */
 .scene.ending { flex: 1 1 0; }
+/* The animation is taller than the pictures. With reduced motion there is a picture in its place. */
+@media (prefers-reduced-motion: no-preference) { .scene.ending { --ratio: 9 / 16; } }
 .ending + .sheet { flex: none; }
 .sheet { position: relative; flex: 1 1 auto; min-height: 0; margin-top: -26px; border-radius: 26px 26px 0 0; overflow-y: auto; }
 /* What a level starts with, in sections as wide as the panel. A dark line with a light one under it makes a bevelled edge between them. */
@@ -570,10 +574,16 @@ dialog:is(.story, .offer) { padding: 0; background: linear-gradient(100deg, #ffe
   .offer .goal:has(li:nth-child(3)) p { display: none; }
   .offer > #dialog-yes { margin-top: 12px; }
 }
+/* A short phone held upright: every line less leaves the picture more room. */
+@media (max-height: 640px) and (max-aspect-ratio: 1) {
+  .story #boosts h3 { position: absolute; clip-path: inset(50%); }
+  .story .starters { margin-top: 6px; }
+  .story > #dialog-yes { margin-block: 9px calc(9px + env(safe-area-inset-bottom, 0px)); }
+}
 /* A wide screen has the picture on the left, whole. */
 @media (min-aspect-ratio: 1) {
   dialog.story[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 75dvh) minmax(0, 1fr); }
-  .scene { grid-row: 1 / 3; }
+  .scene { grid-row: 1 / 3; padding: 0; }
   .sheet { margin: 0; border-radius: 0; }
   .story > #dialog-yes { max-width: 440px; }
 }
