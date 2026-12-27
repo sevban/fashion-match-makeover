@@ -1,6 +1,6 @@
 /**
- * The bar at the top as a piece of liquid glass, drawn with WebGL after https://liquid-glass-studio.vercel.app. The rim bends the city
- * behind it like a thick lens, a little more for blue than for red, and catches the light on two opposite sides.
+ * The bar at the top as a piece of liquid glass, drawn with WebGL after https://liquid-glass-studio.vercel.app. The middle is
+ * clear, and the rim bends the city behind it like a thick lens, more for blue than for red, between two lines of light.
  * It is only for the glass look. The styles know it by `data-webgl` on the page.
  */
 import { forgetGrounds, paintBackdrop, paintCity, type Part } from './scenery';
@@ -8,8 +8,8 @@ import { forgetGrounds, paintBackdrop, paintCity, type Part } from './scenery';
 /** The scenery is painted in tiles this high, in points, a little before they come behind the bar. */
 const TILE = 256;
 const KEEP = 6;
-/** Pixels to a point in a tile. More would be lost in the glass. */
-const SHARP = 1.5;
+/** Pixels to a point in a tile. More would take longer to paint. */
+const SHARP = 2;
 
 const VERTEX = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1), 0, 1); }`;
@@ -28,12 +28,10 @@ out vec4 color;
 
 const float RADIUS = 26.;
 /* How wide the bent rim is, how far it bends, and how strongly the glass slows light. */
-const float THICK = 25., REACH = 34., INDEX = 1.5;
+const float RIM = 11., REACH = 26., INDEX = 1.4;
 /* How much further blue bends than red. */
-const float SPREAD = .2;
-/* A smaller copy of the scenery stands in for a blur, for the softness of thick glass. */
-const float BLUR = 1.;
-const vec3 TINT = vec3(1., .5, .74);
+const float SPREAD = .3;
+const vec3 TINT = vec3(1., .58, .77);
 
 vec3 velvet(float x) {
   float fold = fract(x / cloth.y);
@@ -50,7 +48,7 @@ vec3 behind(vec2 p) {
   }
   float y = (p.y + start) / ${TILE}.;
   float x = clamp(p.x / size.x, 0., 1.);
-  return y < 1. ? textureLod(upper, vec2(x, max(y, 0.)), BLUR).rgb : textureLod(lower, vec2(x, y - 1.), BLUR).rgb;
+  return y < 1. ? textureLod(upper, vec2(x, max(y, 0.)), 0.).rgb : textureLod(lower, vec2(x, y - 1.), 0.).rgb;
 }
 
 void main() {
@@ -65,26 +63,20 @@ void main() {
   float depth = max(0., radius - reach);
   vec2 outward = away / max(reach, 1e-4);
 
-  /* The surface curves down towards the rim, and light that comes through it there is turned towards the middle. */
-  float slope = max(0., 1. - depth / THICK);
-  float steep = pow(slope, 1.7);
-  float enters = asin(steep);
-  float leaves = asin(steep / INDEX);
-  vec2 bend = -outward * tan(enters - leaves) * REACH;
+  /* The middle is flat and clear. The rim curves down, and light that comes through it there is turned towards the middle. */
+  float slope = max(0., 1. - depth / RIM);
+  float steep = slope * slope;
+  vec2 bend = -outward * tan(asin(steep) - asin(steep / INDEX)) * REACH;
   vec3 seen = slope > 0. ? vec3(behind(p + bend * (1. - SPREAD)).r, behind(p + bend).g, behind(p + bend * (1. + SPREAD)).b) : behind(p);
+  seen = mix(seen, TINT, .3 + .1 * slope);
 
-  /* Pink glass, thicker and so pinker towards the rim, and lighter in the middle so that the name is easy to read. */
-  seen = mix(seen, TINT, .2 + .2 * slope * slope);
-  seen = mix(seen, vec3(1., .93, .97), .26 * smoothstep(0., 16., depth));
-
-  /* The steeper the surface, the more it mirrors. */
-  seen = mix(seen, vec3(1.), .3 * pow(slope, 7.));
-  /* A light from the upper left shows on that rim, and comes out again at the lower right. It fades along the straight sides. */
-  float facing = dot(outward, normalize(vec2(-.5, -.86)));
-  float along = .5 - .5 * q.x / (size.x / 2.) * sign(facing);
-  float glare = (facing > 0. ? pow(facing, 1.4) : pow(-facing, 1.8) * .85) * mix(.35, 1., along * along);
-  float line = smoothstep(1.5, .4, abs(depth - .7));
-  seen += line * (.22 + .75 * glare) + glare * .3 * pow(slope, 4.);
+  /* Light from above shows twice: as a fine line on the outer edge, and as a wider one where the rim meets the flat middle. It comes out
+     again at the bottom, and hardly shows at the sides. */
+  float facing = outward.y * outward.y;
+  float fine = 1. - smoothstep(.7, 1.5, depth);
+  float wide = smoothstep(RIM - 4.5, RIM - 2.5, depth) * (1. - smoothstep(RIM - .6, RIM + .2, depth));
+  float sheen = mix(1., .72, .5 + q.x / size.x * -sign(q.y));
+  seen = mix(seen, vec3(1.), fine * mix(.3, .95, facing) + wide * mix(.16, .8, facing) * sheen);
   color = vec4(min(seen, 1.), 1.) * inside;
 }`;
 
