@@ -125,11 +125,11 @@ export const helpHtml = () =>
     <ul class="help">${HELP.map((s) => `<li><i>${s.icon}</i><p><b>${s.name}</b>${s.about}</p></li>`).join('')}</ul>`;
 
 const CHECK = '<svg class="check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#0b6b3a" stroke="#fff" stroke-width="2"/><path d="M7 12.5l3.500 3.500 6.500-7.500" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-/** The boosts to start a level with, each with how many the player has, and a checkmark once it is picked. A plus means there are none, and a tap offers to buy one. */
+/** The boosts to start a level with, each with how many the player has, or a checkmark once it is picked. A plus means there are none, and a tap offers to buy one. */
 export function boostsHtml(wallet: Wallet, picked: Boost[]): string {
   const buttons = BOOSTS.map((id) => {
     const own = wallet.items[id];
-    return `<button type="button" data-boost="${id}" ${own ? `aria-pressed="${picked.includes(id)}"` : 'aria-haspopup="dialog"'} aria-label="${SHOP[id].name}, ${own ? `you have ${own}` : 'buy one'}" title="${SHOP[id].name}"><i>${itemSvg(id)}</i><span class="${own ? 'count' : 'count none'}">${own || '+'}</span>${picked.includes(id) ? CHECK : ''}</button>`;
+    return `<button type="button" data-boost="${id}" ${own ? `aria-pressed="${picked.includes(id)}"` : 'aria-haspopup="dialog"'} aria-label="${SHOP[id].name}, ${own ? `you have ${own}` : 'buy one'}" title="${SHOP[id].name}"><i>${itemSvg(id)}</i>${picked.includes(id) ? CHECK : `<span class="${own ? 'count' : 'count none'}">${own || '+'}</span>`}</button>`;
   });
   return `<h3>Start with a boost?</h3><div class="starters">${buttons.join('')}</div>`;
 }
