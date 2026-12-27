@@ -361,7 +361,7 @@ export class Effects {
       anchor: 0.5,
       rotation: -0.06,
       style: {
-        fontFamily: 'Shrikhand, serif', fontSize: 104, lineHeight: 108, align: 'center', wordWrap: true, wordWrapWidth: COLS * CELL - 60,
+        fontFamily: 'Lobster, serif', fontSize: 120, lineHeight: 118, align: 'center', wordWrap: true, wordWrapWidth: COLS * CELL - 60,
         fill: GOLD, stroke: { color: 0x5a1236, width: 20, join: 'round' }, padding: 24,
       },
     });

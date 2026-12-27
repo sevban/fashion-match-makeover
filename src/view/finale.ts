@@ -21,8 +21,8 @@ const STAR_MS = 380;
 /** Time to read the message once everything has landed. */
 const HOLD_MS = 900;
 const LEAVE_MS = 220;
-const FONT_SIZE = 150;
-const LINE_HEIGHT = 142;
+const FONT_SIZE = 180;
+const LINE_HEIGHT = 158;
 const HEARTS = 22;
 const HEART_COLORS = [0xff5fae, 0xe0284f, 0xffb3d1, 0xfff4ec];
 const COLORS = { won: { fill: 0xfff4ec, edge: 0xe0284f }, lost: { fill: 0xf0d3e4, edge: 0x6b2a58 } };
@@ -94,8 +94,9 @@ export async function playFinale(layer: Container, tweens: Tweens, ending: Endin
 /** One text for each letter. The edges all lie under the fills, so no letter's edge cuts into the one beside it. */
 function spell(scene: Container, lines: string[], won: boolean) {
   const { fill, edge } = won ? COLORS.won : COLORS.lost;
-  const base = { fontFamily: 'Shrikhand, serif', letterSpacing: 6, padding: 30 };
-  const widthOf = (text: string, fontSize: number) => CanvasTextMetrics.measureText(text, new TextStyle({ ...base, fontSize })).width;
+  const base = { fontFamily: 'Lobster, serif', padding: 30 };
+  // Added up letter by letter, because Lobster draws some pairs, such as "of", as one narrower shape and the letters here are apart.
+  const widthOf = (text: string, fontSize: number) => [...text].reduce((sum, letter) => sum + CanvasTextMetrics.measureText(letter, new TextStyle({ ...base, fontSize })).width, 0);
   const fontSize = Math.min(FONT_SIZE, ...lines.map((line) => (FONT_SIZE * (WIDTH - 70)) / widthOf(line, FONT_SIZE)));
   const [edges, fills] = [scene.addChild(new Container()), scene.addChild(new Container())];
   const middle = HEIGHT / 2 - (won ? 70 : 0);
@@ -104,7 +105,6 @@ function spell(scene: Container, lines: string[], won: boolean) {
     const y = middle + (l - (lines.length - 1) / 2) * LINE_HEIGHT;
     return [...line].flatMap((letter, i) => {
       if (letter === ' ') return [];
-      // Measured with the letters before it, to keep the font's own spacing.
       const x = left + widthOf(line.slice(0, i + 1), fontSize) - widthOf(letter, fontSize) / 2;
       const make = (style: Partial<TextStyle>) => new Text({ text: letter, resolution: 2, anchor: 0.5, x, y, style: { ...base, fontSize, ...style } });
       const parts = [
