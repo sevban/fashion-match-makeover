@@ -4,7 +4,7 @@ import { girlFor } from '../story/story';
 import { starsHtml } from '../ui';
 import { CLOUDS_URL, FRONT, LAWNS, SHEET, groundUrl, placeUrl } from './buildings';
 import { extrasHtml, homesUrl } from './homes';
-import { DISTRICTS, WIDTH, signAt, type District, type Lot, type Point } from './layout';
+import { DISTRICTS, WIDTH, sideShift, signAt, type District, type Lot, type Point } from './layout';
 import { SPOTS } from './places';
 
 /** The city: a district for each girl, with the first at the bottom, and a place in it for each level. */
@@ -16,9 +16,9 @@ export function mapHtml(stars: number[]): string {
     const name = `Chapter ${c + 1}${stars.length >= first ? `: ${girlFor(first + 1)!.name}` : ''}`;
     const sign = `<h2 id="chapter${c + 1}" style="--y:${signAt(c)}">${name}<small>New: ${brings.toLowerCase()}</small></h2>`;
     const levels = district.stops.map((stop, i) => levelHtml(first + i, stars, stop, district.lots[i])).join('');
-    return `<section style="--high:${district.height};--lawn:var(--lawn${c % LAWNS.length})">${groundHtml(district, stars.length - first + 1)}${sign}<ol aria-labelledby="chapter${c + 1}">${levels}</ol></section>`;
+    return `<section style="--high:${district.height};--lawn:var(--lawn${c % LAWNS.length});--shift:${sideShift(c)}">${groundHtml(district, stars.length - first + 1)}${sign}<ol aria-labelledby="chapter${c + 1}">${levels}</ol></section>`;
   });
-  return extrasHtml() + districts.join('');
+  return extrasHtml(new Set(DISTRICTS.flatMap(({ extras }) => extras.map(({ what }) => what)))) + districts.join('');
 }
 
 /** The road through a district, pink as far as the player has come, and the homes and trees around it. */
