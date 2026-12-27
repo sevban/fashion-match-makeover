@@ -207,7 +207,7 @@ The story knows levels only by number, so levels can change without touching it.
 ## Looks
 
 The settings offer three looks for the level numbers and the top bar: Glass, Metal and Plain. They are listed in `src/city/looks.ts`,
-and the pick is kept with the saved game. With Glass, `src/lens.ts` makes the top bar bend what scrolls behind it in Chrome and its relatives. Other browsers only blur it. The main buttons have three styles of their own, Glossy, Metallic and Flat, drawn in `src/style.css`.
+and the pick is kept with the saved game. With Glass, `src/glassBar.ts` draws the top bar with WebGL, as pink liquid glass that bends what is behind it. WebGL can't read the page, so `src/scenery.ts` paints that part of the city again. Something new on the map must be added there too. The album's bar uses `src/lens.ts`, which bends only in Chrome and its relatives. The main buttons have three styles of their own, Glossy, Metallic and Flat, drawn in `src/style.css`.
 
 ## Settings for testing
 

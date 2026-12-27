@@ -1,5 +1,5 @@
 /**
- * Clear glass for the bar at the top, after https://codepen.io/shingidad/pen/jEPxMgW. What is behind it shows almost sharp in the
+ * Clear glass for the bar at the top of the album, after https://codepen.io/shingidad/pen/jEPxMgW. What is behind it shows almost sharp in the
  * middle, and is stretched along the rim as if through a thick lens. The styles use the filters made here as `url(#lens-...)`.
  */
 
