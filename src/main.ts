@@ -15,7 +15,7 @@ import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
 import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
-import { $, AD_ICON, BACK_ICON, MOST_GOLD, VERBS, boostsHtml, buyHtml, goalText, goalsHtml, goldHtml, helpHtml, howManyHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { $, AD_ICON, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView } from './view/boardView';
 
@@ -288,7 +288,7 @@ async function offerAgain(number: number) {
 function offer(number: number, story = true) {
   const picked: Boost[] = [];
   const level = LEVELS[number - 1];
-  const task = `<h2 class="task">Level ${number}<small><b>${level.moves}</b> moves</small></h2><ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul>`;
+  const task = `<h2 class="task">Level ${number}<small>${level.moves} moves</small></h2><div class="goal"><ul class="goals">${goalsHtml(level, level.goals.map(() => 0))}</ul><p>${goalsText(level)}</p></div>`;
   const hardest = number % CHAPTER === 0 ? '<p><b>The hardest level of the chapter.</b></p>' : '';
   const tip = (level.layout || level.portals || level.belts || level.drain) && level.tip ? `<p>${level.tip}</p>` : '';
   const rest = `${hardest || tip ? `<div class="tip">${hardest}${tip}</div>` : ''}<div id="boosts"></div>`;
@@ -315,8 +315,7 @@ function offer(number: number, story = true) {
       void fade();
     });
   } else {
-    const spelled = level.goals.map((g) => `${VERBS[g.type]} ${goalText(g, g.count)}`).join('<br>');
-    ask(`<div class="parts">${task}<p class="spelled">${spelled}</p>${rest}</div>`, 'Play', start);
+    ask(`<div class="parts">${task}${rest}</div>`, 'Play', start);
     dialog.className = 'offer';
   }
   const show = () => {

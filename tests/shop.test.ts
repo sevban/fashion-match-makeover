@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Run, type Level } from '../src/core/level';
 import { LEVELS } from '../src/core/levels';
-import { SHOP, boostCost, buy, newWallet, reward, spend, startWith } from '../src/core/shop';
+import { BOOSTS, SHOP, boostCost, buy, newWallet, reward, spend, startWith } from '../src/core/shop';
 import { seeded } from '../src/core/rng';
 import { load, store } from '../src/storage';
+import { goalsText } from '../src/ui';
 
 const level = (count: number, moves = 2): Level => ({ moves, kinds: [0, 1, 2, 3, 4], goals: [{ type: 'collect', kind: 0, count }] });
 
@@ -32,17 +33,24 @@ describe('boosts', () => {
     const w = newWallet([]);
     w.gold = 100;
     w.items.ball = 1;
-    expect(boostCost(w, ['ball', 'early'])).toBe(70);
+    expect(boostCost(w, ['ball', 'firework'])).toBe(70);
     const run = new Run(1, LEVELS[0], seeded(1));
-    expect(startWith(run, w, ['ball', 'early'])).toBe(true);
-    expect([w.gold, w.items.ball, w.items.early]).toEqual([30, 0, 0]);
-    expect([run.movesLeft, run.extra]).toEqual([LEVELS[0].moves + 3, 3]);
-    expect(run.board.grid.filter((p) => p!.special !== 'none')).toHaveLength(1);
+    expect(startWith(run, w, ['ball', 'firework'])).toBe(true);
+    expect([w.gold, w.items.ball, w.items.firework]).toEqual([30, 0, 0]);
+    expect([run.movesLeft, run.extra]).toEqual([LEVELS[0].moves, 0]);
+    expect(run.board.grid.map((p) => p!.special).filter((s) => s !== 'none').sort()).toEqual(['ball', 'firework']);
+  });
+  it('sells every special piece on its own', () => {
+    const w = newWallet([]);
+    w.gold = 1000;
+    const run = new Run(1, LEVELS[0], seeded(1));
+    expect(startWith(run, w, [...BOOSTS])).toBe(true);
+    expect(run.board.grid.map((p) => p!.special).filter((s) => s !== 'none').sort()).toEqual(['ball', 'firework', 'row', 'wings']);
   });
   it('takes nothing when the total is too high', () => {
     const w = newWallet([]);
     w.gold = 100;
-    expect(startWith(new Run(1, LEVELS[0], seeded(1)), w, ['party', 'early'])).toBe(false);
+    expect(startWith(new Run(1, LEVELS[0], seeded(1)), w, ['ball', 'arrow'])).toBe(false);
     expect(w.gold).toBe(100);
   });
 });
@@ -98,8 +106,26 @@ describe('the saved game', () => {
     store(save);
     expect(load()).toEqual(save);
   });
+  it('swaps boosts that are gone for pieces and gold, once', () => {
+    data.set('match-3-dating:v1', JSON.stringify({ stars: [], wallet: { gold: 10, items: { party: 2, early: 1, arrow: 1 } } }));
+    const save = load();
+    expect(save.wallet).toMatchObject({ gold: 80, items: { arrow: 3, firework: 2 } });
+    store(save);
+    expect(load().wallet).toEqual(save.wallet);
+  });
   it('ignores a damaged purse', () => {
     data.set('match-3-dating:v1', JSON.stringify({ stars: [], wallet: { gold: -5, items: 3 } }));
     expect(load().wallet).toEqual(newWallet([]));
+  });
+});
+
+describe('the goals in words', () => {
+  const collect = (kind: number) => ({ type: 'collect' as const, kind, count: 10 });
+  const text = (...goals: Level['goals']) => goalsText({ ...level(1), goals });
+  it('puts all of them in one sentence', () => {
+    expect(text(collect(0))).toBe('Collect 10 roses to beat the level.');
+    expect(text(collect(0), collect(1))).toBe('Collect 10 roses and 10 coffees to beat the level.');
+    expect(text({ type: 'clear', obstacle: 'ivy', count: 4 }, collect(0))).toBe('Clear 4 squares of ivy and collect 10 roses to beat the level.');
+    expect(text({ type: 'clear', obstacle: 'ivy', count: 4 }, { type: 'clear', obstacle: 'wall', count: 2 }, collect(0))).toBe('Clear 4 squares of ivy and 2 stone walls, and collect 10 roses to beat the level.');
   });
 });
