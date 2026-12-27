@@ -12,7 +12,7 @@ import { icon, loadIcon, loadImage, markup, shift, type Art } from './icons';
 export const TEXTURE_UNITS = 120;
 const TEXTURE_PX = 240;
 /** The big kiss covers the board. */
-const LIPS_PX = 480;
+const LIPS_PX = 960;
 
 /** A heart centred on 0,0, about 2 units wide. */
 const HEART = 'M0 .95C-1.25 .1-1.05-.85-.5-.85-.2-.85 0-.62 0-.4 0-.62 .2-.85 .5-.85 1.05-.85 1.25 .1 0 .95z';
