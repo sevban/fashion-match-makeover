@@ -2,7 +2,8 @@ import { CHAPTERS } from '../core/levels';
 import { CHAPTER } from '../core/shop';
 import { girlFor } from '../story/story';
 import { starsHtml } from '../ui';
-import { CLOUDS_URL, FRONT, LAWNS, SHEET, extrasHtml, groundUrl, homesUrl, placeUrl } from './buildings';
+import { CLOUDS_URL, FRONT, LAWNS, SHEET, groundUrl, placeUrl } from './buildings';
+import { extrasHtml, homesUrl } from './homes';
 import { DISTRICTS, WIDTH, signAt, type District, type Lot, type Point } from './layout';
 import { SPOTS } from './places';
 

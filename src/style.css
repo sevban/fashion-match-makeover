@@ -152,7 +152,7 @@ body:not([data-screen=loading]) #loading { display: none; }
 #streets section { position: relative; flex: none; height: calc(var(--high) * var(--u)); background: var(--lawn) 50% 100% / calc(360 * var(--u)) calc(216 * var(--u)); }
 #streets .ground { position: absolute; left: calc(50% - 200 * var(--u)); top: 0; width: calc(400 * var(--u)); height: 100%; overflow: visible; }
 /* Homes on the blocks at both sides, for a screen wide enough to show them. */
-#streets section::before { content: ''; position: absolute; inset: 0; background: var(--homes) calc(50% - 360 * var(--u)) 100% / calc(360 * var(--u)) calc(432 * var(--u)) repeat; clip-path: polygon(0 0, calc(50% - 181 * var(--u)) 0, calc(50% - 181 * var(--u)) 100%, calc(50% + 181 * var(--u)) 100%, calc(50% + 181 * var(--u)) 0, 100% 0, 100% 100%, 0 100%); }
+#streets section::before { content: ''; position: absolute; inset: 0; background: var(--homes) calc(50% - 360 * var(--u)) 100% / calc(720 * var(--u)) calc(432 * var(--u)) repeat; clip-path: polygon(0 0, calc(50% - 205 * var(--u)) 0, calc(50% - 205 * var(--u)) 100%, calc(50% + 205 * var(--u)) 100%, calc(50% + 205 * var(--u)) 0, 100% 0, 100% 100%, 0 100%); }
 /* Clouds hang where a district ends, and over the end of the city. */
 /* z-index 1 keeps the clouds behind every building. */
 #streets::after, #streets section::after { content: ''; position: absolute; z-index: 1; inset: auto 0 calc(-45 * var(--u)); height: calc(90 * var(--u)); background: var(--clouds) 50% 0 / calc(360 * var(--u)) 100%; }

@@ -5,61 +5,61 @@ import { signArt, type SignName } from './signs';
  * The buildings of the city, drawn from a corner above. A point on the ground is `a` steps up to the left and `b` up to the right
  * from the corner of the street where the level's number stands, which is 0,0 in every drawing. `z` is height.
  */
-const SLOPE = 0.6;
+export const SLOPE = 0.6;
 type Dot = [a: number, b: number, z?: number];
-const at = (a: number, b: number, z = 0): [number, number] => [b - a, -(a + b) * SLOPE - z];
-const n = (v: number) => String(Math.round(v * 10) / 10);
-const poly = (fill: string, ...dots: Dot[]) => `<path d="M${dots.map((d) => at(...d).map(n).join(' ')).join('L')}z" fill="${fill}"/>`;
-const dark = (c: string, t: number) => mix(c, '#5a1a5a', t);
-const light = (c: string, t: number) => mix(c, '#ffffff', t);
-const times = (count: number, draw: (i: number) => string) => Array.from({ length: count }, (_, i) => draw(i)).join('');
+export const at = (a: number, b: number, z = 0): [number, number] => [b - a, -(a + b) * SLOPE - z];
+export const n = (v: number) => String(Math.round(v * 10) / 10);
+export const poly = (fill: string, ...dots: Dot[]) => `<path d="M${dots.map((d) => at(...d).map(n).join(' ')).join('L')}z" fill="${fill}"/>`;
+export const dark = (c: string, t: number) => mix(c, '#5a1a5a', t);
+export const light = (c: string, t: number) => mix(c, '#ffffff', t);
+export const times = (count: number, draw: (i: number) => string) => Array.from({ length: count }, (_, i) => draw(i)).join('');
 
 /** Puts a flat drawing on a wall. Its x runs along the wall from the left and its y is 0 on the ground, less than 0 above it. */
-const onLeft = (a: number, b: number, w: number, z: number, art: string) => {
+export const onLeft = (a: number, b: number, w: number, z: number, art: string) => {
   const [x, y] = at(a + w, b, z);
   return `<g transform="matrix(1 ${SLOPE} 0 1 ${n(x)} ${n(y)})">${art}</g>`;
 };
-const onRight = (a: number, b: number, z: number, art: string) => {
+export const onRight = (a: number, b: number, z: number, art: string) => {
   const [x, y] = at(a, b, z);
   return `<g transform="matrix(1 -${SLOPE} 0 1 ${n(x)} ${n(y)})">${art}</g>`;
 };
 
 /** A box on the ground at a,b, `w` along the left wall and `d` along the right one. */
-function box(a: number, b: number, w: number, d: number, z: number, h: number, color: string, left = '', right = '', top = light(color, 0.45)): string {
+export function box(a: number, b: number, w: number, d: number, z: number, h: number, color: string, left = '', right = '', top = light(color, 0.45)): string {
   return `${poly(color, [a, b, z], [a + w, b, z], [a + w, b, z + h], [a, b, z + h])}${poly(dark(color, 0.17), [a, b, z], [a, b + d, z], [a, b + d, z + h], [a, b, z + h])}${poly(top, [a, b, z + h], [a + w, b, z + h], [a + w, b + d, z + h], [a, b + d, z + h])}${left && onLeft(a, b, w, z, left)}${right && onRight(a, b, z, right)}`;
 }
 
 /** A roof with a ridge on a box. The gable is on the right. */
-function gable(a: number, b: number, w: number, d: number, z: number, rise: number, roof: string, wall: string): string {
+export function gable(a: number, b: number, w: number, d: number, z: number, rise: number, roof: string, wall: string): string {
   const mid = b + d / 2;
   return `${poly(dark(wall, 0.17), [a, b, z], [a, b + d, z], [a, mid, z + rise])}${poly(roof, [a - 4, b - 4, z - 3], [a + w + 4, b - 4, z - 3], [a + w + 4, mid, z + rise + 2], [a - 4, mid, z + rise + 2])}${poly(dark(roof, 0.25), [a - 4, mid, z + rise + 2], [a - 4, b + d + 4, z - 3], [a - 4, b + d + 4, z - 7], [a - 4, mid, z + rise - 3], [a - 4, b - 4, z - 7], [a - 4, b - 4, z - 3])}`;
 }
 
 /** A round tower, `r` wide on the ground. */
-function drum(a: number, b: number, r: number, z: number, h: number, color: string, top = light(color, 0.45)): string {
+export function drum(a: number, b: number, r: number, z: number, h: number, color: string, top = light(color, 0.45)): string {
   const [x, y] = at(a, b, z);
   const flat = r * SLOPE;
   return `<path d="M${n(x - r)} ${n(y)}A${r} ${n(flat)} 0 0 0 ${n(x + r)} ${n(y)}V${n(y - h)}H${n(x - r)}z" fill="${color}"/><path d="M${n(x + r * 0.25)} ${n(y + flat * 0.96)}Q${n(x + r)} ${n(y + flat * 0.7)} ${n(x + r)} ${n(y)}V${n(y - h)}H${n(x + r * 0.25)}z" fill="${dark(color, 0.15)}"/><ellipse cx="${n(x)}" cy="${n(y - h)}" rx="${r}" ry="${n(flat)}" fill="${top}"/>`;
 }
 
-const GLASS = '#bfeaff';
-const LIT = '#ffe9a8';
-const windows = (w: number, h: number, cols: number, rows: number, from = 0) =>
+export const GLASS = '#bfeaff';
+export const LIT = '#ffe9a8';
+export const windows = (w: number, h: number, cols: number, rows: number, from = 0) =>
   times(cols * rows, (i) => {
     const [cw, ch] = [w / cols, (h - from - 4) / rows];
     const [c, r] = [i % cols, Math.floor(i / cols)];
     return `<rect x="${n(c * cw + cw * 0.24)}" y="${n(-h + 4 + r * ch + ch * 0.16)}" width="${n(cw * 0.52)}" height="${n(ch * 0.62)}" rx="2" fill="${(i * 7 + rows) % 3 ? GLASS : LIT}"/>`;
   });
-const door = (x: number, h: number, color: string) => `<path d="M${x} 0v${-h + 6}q0-6 7-6t7 6V0z" fill="${color}"/><circle cx="${x + 11}" cy="${-h / 2 + 2}" r="1.300" fill="#ffd34d"/>`;
+export const door = (x: number, h: number, color: string) => `<path d="M${x} 0v${-h + 6}q0-6 7-6t7 6V0z" fill="${color}"/><circle cx="${x + 11}" cy="${-h / 2 + 2}" r="1.300" fill="#ffd34d"/>`;
 /** A striped awning along the whole of a wall. */
-const awning = (w: number, y: number, color: string) => {
+export const awning = (w: number, y: number, color: string) => {
   const s = w / 6;
   return `<path d="M0 ${y}h${w}v15H0z" fill="#5a1a5a" opacity=".16"/>${times(6, (i) => `<path d="M${n(i * s)} ${y - 4}h${n(s)}v12a${n(s / 2)} ${n(s / 2)} 0 0 1-${n(s)} 0z" fill="${i % 2 ? '#fff' : color}"/>`)}`;
 };
 const shopFront = (w: number, color: string, entry: boolean) =>
   `<rect x="5" y="-23" width="${entry ? w - 28 : w - 10}" height="17" rx="2" fill="${LIT}"/><path d="M8-9l9-12h6L14-9z" fill="#fff" opacity=".7"/>${entry ? door(w - 20, 25, dark(color, 0.35)) : ''}${awning(w, -36, color)}`;
 
-const shade = (a: number, b: number, w: number, d: number) => `<g opacity=".16">${poly('#5a1a5a', [a - 5, b - 2], [a + w, b - 2], [a + w, b + d + 14], [a - 5, b + d + 14])}</g>`;
+export const shade = (a: number, b: number, w: number, d: number) => `<g opacity=".16">${poly('#5a1a5a', [a - 5, b - 2], [a + w, b - 2], [a + w, b + d + 14], [a - 5, b + d + 14])}</g>`;
 function sign(name: SignName | undefined, a: number, b: number, z: number, size = 0.52): string {
   if (!name) return '';
   const [x, y] = at(a, b, z);
@@ -72,15 +72,15 @@ const post = (name: SignName | undefined, a: number, b: number) => {
   return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="9" ry="4" fill="#5a1a5a" opacity=".18"/><path d="M${n(x)} ${n(y)}v-34" stroke="#a5638f" stroke-width="5" stroke-linecap="round"/><circle cx="${n(x)}" cy="${n(y - 54)}" r="29" fill="#fff"/><circle cx="${n(x)}" cy="${n(y - 54)}" r="25" fill="#ffe3ef"/><g transform="translate(${n(x)} ${n(y - 54)}) scale(.4)">${signArt(name)}</g>`;
 };
 
-const tree = (a: number, b: number, size = 1, color = '#5fcf8f') => {
+export const tree = (a: number, b: number, size = 1, color = '#5fcf8f') => {
   const [x, y] = at(a, b);
   return `<g transform="translate(${n(x)} ${n(y)}) scale(${n(size)})"><ellipse rx="15" ry="7" fill="#5a1a5a" opacity=".16"/><path d="M-3 0v-14h6V0z" fill="#a8684a"/><circle cy="-25" r="16" fill="${dark(color, 0.14)}"/><circle cx="-3" cy="-28" r="13" fill="${color}"/><circle cx="-7" cy="-33" r="5" fill="${light(color, 0.4)}"/></g>`;
 };
-const pine = (a: number, b: number, size = 1) => {
+export const pine = (a: number, b: number, size = 1) => {
   const [x, y] = at(a, b);
   return `<g transform="translate(${n(x)} ${n(y)}) scale(${size})"><ellipse rx="13" ry="6" fill="#5a1a5a" opacity=".16"/><path d="M-3 0v-9h6V0z" fill="#a8684a"/><path d="M0-50L16-8q-16 7-32 0z" fill="#3aa873"/><path d="M0-50L-16-8q8 4 14 4z" fill="#5fcf8f"/></g>`;
 };
-const lamp = (a: number, b: number) => {
+export const lamp = (a: number, b: number) => {
   const [x, y] = at(a, b);
   return `<g transform="translate(${n(x)} ${n(y)})"><path d="M0 0v-44" stroke="#7d4a86" stroke-width="3.500" stroke-linecap="round"/><circle cy="-49" r="13" fill="#ffe07d" opacity=".35"/><circle cy="-49" r="7" fill="#fff0b0"/></g>`;
 };
@@ -96,7 +96,7 @@ const disc = (a: number, b: number, r: number, fill: string) => {
   return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${r}" ry="${n(r * SLOPE)}" fill="${fill}"/>`;
 };
 
-interface Paint {
+export interface Paint {
   /** The colours of the walls and of the trim. */
   wall: string;
   trim: string;
@@ -112,7 +112,7 @@ const wheel = (x: number, y: number, r: number) =>
     return `<path d="M${x} ${y}L${n(cx)} ${n(cy)}" stroke="#ffc0dc" stroke-width="2.500"/><path d="M${n(cx - 7)} ${n(cy)}h14v5q0 6-7 6t-7-6z" fill="${['#ffd34d', '#5fc0f0', '#ff5b8d', '#5fcf8f'][i % 4]}"/>`;
   })}<circle cx="${x}" cy="${y}" r="7" fill="#ffd34d"/>`;
 
-const BUILDINGS = {
+export const BUILDINGS = {
   shop: shopOf,
   house: ({ wall, trim, sign: name }) =>
     `${shade(37, 37, 60, 56)}${box(37, 37, 60, 56, 0, 36, wall, `${door(8, 25, trim)}<rect x="29" y="-27" width="22" height="16" rx="2" fill="${LIT}"/><path d="M40-27v16" stroke="#fff" stroke-width="2"/>`, `<rect x="16" y="-27" width="24" height="16" rx="2" fill="${GLASS}"/><path d="M28-27v16" stroke="#fff" stroke-width="2"/>`)}${box(78, 72, 9, 9, 48, 24, '#e8a08a')}${gable(37, 37, 60, 56, 36, 28, trim, wall)}${sign(name, 66, 56, 52, 0.52)}`,
@@ -231,7 +231,7 @@ const pale = (svg: string) => svg.replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/g, (c) =
   return mix(mix(full, `#${grey}${grey}${grey}`, 0.7), '#ffe6f3', 0.55);
 });
 
-const svg = (width: number, height: number, box: string, body: string) =>
+export const svg = (width: number, height: number, box: string, body: string) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${box}">${body}</svg>`)}`;
 
 /** Whether a place is open ground, which is wider and lower than a building. */
@@ -247,35 +247,15 @@ export function placeUrl(kind: Kind, name: SignName | undefined, seed: number, v
   return svg(SHEET.width * 2, SHEET.height * 2, `${-SHEET.x} ${-SHEET.y} ${SHEET.width} ${SHEET.height}`, visited ? art : pale(art));
 }
 
-/** The ground: a lawn with footpaths, in a small picture that repeats. */
-const TILE = { width: 360, height: 216 };
+/** The ground: a lawn with streets, in a small picture that repeats. `x` and `y` are where two streets cross, from its lower left corner. */
+export const TILE = { width: 360, height: 216, x: 90, y: 54 };
+/** The streets cut the ground into blocks this long on every side, counted in steps like `a` and `b`. */
+export const BLOCK = 180;
 export function groundUrl(lawn: string): string {
   const { width: w, height: h } = TILE;
   const paths = times(7, (k) => `M-60 ${162 - 150 * SLOPE + (k - 3) * h}l480 ${480 * SLOPE}M-60 ${162 + 150 * SLOPE + (k - 3) * h}l480-${480 * SLOPE}`);
   return svg(w, h, `0 0 ${w} ${h}`, `<path d="M0 0h${w}v${h}H0z" fill="${lawn}"/><path d="${paths}" stroke="${light(lawn, 0.4)}" stroke-width="11" fill="none"/>`);
 }
-/** Quiet colours for the homes nobody visits, so the places in the story stand out. */
-const faint = (i: number): Paint => ({ wall: light(PAINTS[i][0], 0.4), trim: light(PAINTS[i][1], 0.5) });
-/** Homes and trees to fill the city with, drawn once and used many times. Each has its front at 0,0. */
-export const extrasHtml = (): string => {
-  const home = (i: number) => BUILDINGS.house(faint(i));
-  const homes = [2, 6, 3].map((i, k) => `<g id="home${k}" transform="scale(.52) translate(0 ${FRONT})">${home(i)}</g>`).join('');
-  return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${homes}<g id="tree0">${tree(0, 0, 0.8)}</g><g id="tree1">${tree(0, 0, 0.72, '#8fdc7a')}</g><g id="pine">${pine(0, 0, 0.72)}</g></defs></svg>`;
-};
-/** Homes for both sides of the city, which show on a wide screen. This picture is two tiles high. */
-export const homesUrl = (): string => {
-  const [w, h] = [TILE.width, TILE.height * 2];
-  const sides = tree(134, 66, 1.2) + tree(66, 134, 1.1, '#8fdc7a');
-  const blocks: [x: number, y: number, art: string][] = [
-    [270, 54, sides + BUILDINGS.tall(faint(4)) + lamp(34, 108)],
-    [90, 162, sides + BUILDINGS.house(faint(2)) + tree(112, 36, 0.8)],
-    [270, 270, sides + BUILDINGS.shop(faint(1))],
-    [90, 378, sides + BUILDINGS.house(faint(6)) + lamp(108, 34)],
-  ];
-  // What sticks out at one edge comes back in at the other. From the back to the front.
-  const all = blocks.flatMap(([x, y, art]) => [-w, 0, w].flatMap((dx) => [0, h].map((dy) => ({ x: x + dx, y: y + dy, art })))).sort((a, b) => a.y - b.y);
-  return svg(w, h, `0 0 ${w} ${h}`, all.map(({ x, y, art }) => `<g transform="translate(${x} ${y})">${art}</g>`).join(''));
-};
 /** A bank of clouds where one district ends and the next begins. */
 export const CLOUDS_URL = svg(360, 90, '0 0 360 90', `<g fill="#ffd3e8">${times(9, (i) => `<circle cx="${i * 45}" cy="${48 + (i % 2) * 10}" r="${26 + (i % 4) * 4}"/>`)}</g><g fill="#fff">${times(9, (i) => `<circle cx="${i * 45}" cy="${44 + (i % 2) * 8}" r="${20 + (i % 4) * 5}"/>`)}</g>`);
 export const LAWNS = ['#ffc4dd', '#c9efd3', '#ffdcb8', '#dccfff', '#c4e8fb'];
