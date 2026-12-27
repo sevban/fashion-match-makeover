@@ -582,9 +582,7 @@ export class Board {
     for (const m of matches) {
       for (const cell of m.cells) seeds.push({ cell, delay: 0 });
       // A match also hits the walls, ivy, cakes, balloons and gift boxes beside it.
-      for (const [cell, p] of this.grid.entries()) {
-        if (p && isFixed(p) && !isGap(p) && !isDiary(p.kind) && m.cells.some((c) => adjacent(c, cell))) seeds.push({ cell, delay: 0 });
-      }
+      for (const cell of this.obstaclesBeside(m.cells)) seeds.push({ cell, delay: 0 });
       for (const cell of this.dark) if (m.cells.some((c) => c === cell || adjacent(c, cell))) this.light(step, cell, 0);
       if (m.earns === 'none') continue;
       // A firework stays where it is for its second explosion, and a locked item stays too, so the new piece needs another cell.
@@ -599,6 +597,11 @@ export class Board {
       if (c.delay === 0 && into.has(c.cell)) c.into = into.get(c.cell);
     }
     return this.finish(step);
+  }
+
+  /** The walls, ivy, cakes, balloons, rivals and gift boxes right beside any of these cells. */
+  private obstaclesBeside(cells: number[]): number[] {
+    return this.grid.flatMap((p, cell) => (p && isFixed(p) && !isGap(p) && p.kind !== DOOR && !isDiary(p.kind) && cells.some((c) => adjacent(c, cell)) ? [cell] : []));
   }
 
   /** Two special pieces swapped together, or a disco ball swapped with anything. */
@@ -675,7 +678,7 @@ export class Board {
     const spared = new Set<number>();
     while (queue.length) {
       const next = queue.reduce((best, h, i) => (h.delay < queue[best].delay ? i : best), 0);
-      const { cell, delay, opens, from } = queue.splice(next, 1)[0];
+      const { cell, delay, opens, from, beam } = queue.splice(next, 1)[0];
       const piece = this.grid[cell];
       if (!piece || done.has(cell) || spared.has(cell)) continue;
       this.taken.add(cell);
@@ -707,6 +710,11 @@ export class Board {
       done.add(cell);
       step.clears.push({ id: piece.id, kind: piece.kind, cell, delay });
       for (const [near, p] of this.grid.entries()) if (p?.kind === coverOf(piece.kind) && isDiary(p.kind) && adjacent(near, cell)) queue.push({ cell: near, delay, opens: true });
+      // An item cleared by a disco ball hits what is beside it, like a match does.
+      if (beam) {
+        for (const near of this.obstaclesBeside([cell])) queue.push({ cell: near, delay });
+        for (const near of this.dark) if (adjacent(near, cell)) this.light(step, near, delay);
+      }
       if (piece.clock !== undefined) step.breaks.push({ type: 'clock', id: piece.id, cell, delay, left: 0 });
       if (piece.potion !== undefined) step.breaks.push({ type: 'potion', id: piece.id, cell, delay, left: 0 });
       if (piece.partner) {
@@ -724,7 +732,8 @@ export class Board {
 
   /** A disco ball sends no beam to an item that something else, such as an arrow it set off, has cleared by then. */
   private skipBeams(step: Step, blast: Step['blasts'][number], beams: number[]) {
-    const gone = new Map([...step.clears, ...step.breaks].map((hit) => [hit.cell, hit.delay]));
+    // Lighting a dark square leaves its item there, so that one still gets its beam.
+    const gone = new Map([...step.clears, ...step.breaks.filter((b) => b.type !== 'dark')].map((hit) => [hit.cell, hit.delay]));
     const kept = blast.targets.map((cell, i) => ({ cell, at: beams[i] })).filter(({ cell, at }) => (gone.get(cell) ?? Infinity) > blast.delay + at);
     blast.targets = kept.map((k) => k.cell);
     blast.beams = kept.map((k) => k.at);
@@ -764,8 +773,10 @@ export class Board {
 
   /** Send wings to a plain item or an obstacle elsewhere on the board, and say where they will land. */
   private fly(step: Step, queue: Hit[], from: number, delay: number, loose = false): number | null {
+    // A disco ball's beams still to land will hit the obstacles beside them, so wings would be wasted there.
+    const beamed = new Set(this.obstaclesBeside(queue.flatMap((h) => (h.beam ? [h.cell] : []))));
     // Special pieces are left alone, so wings never use up something the player is saving.
-    const free = this.grid.flatMap((p, c) => (p && p.special === 'none' && !isGap(p) && p.kind !== DOOR && !isDiary(p.kind) && !isBouquet(p) && !(loose && p.layers) && c !== from && !this.taken.has(c) && !queue.some((h) => h.cell === c) ? [c] : []));
+    const free = this.grid.flatMap((p, c) => (p && p.special === 'none' && !isGap(p) && p.kind !== DOOR && !isDiary(p.kind) && !isBouquet(p) && !(loose && p.layers) && c !== from && !beamed.has(c) && !this.taken.has(c) && !queue.some((h) => h.cell === c) ? [c] : []));
     if (!free.length) return null;
     const useful = free.filter((c) => this.useful(c));
     const choice = useful.length ? useful : free;
@@ -808,7 +819,7 @@ export class Board {
       const angle = (c: number) => (Math.atan2(colOf(c) - col, row - rowOf(c)) + Math.PI * 2) % (Math.PI * 2);
       const lit = every.filter((c) => this.grid[c]!.kind === target).sort((a, b) => angle(a) - angle(b));
       gap = Math.round(Math.min(BEAM_GAP_MS.most, Math.max(BEAM_GAP_MS.least, BEAMS_MS / lit.length)));
-      for (const [i, c] of lit.entries()) hits.push({ cell: c, delay: delay + BEAM_MS + i * gap });
+      for (const [i, c] of lit.entries()) hits.push({ cell: c, delay: delay + BEAM_MS + i * gap, beam: true });
     }
     queue.push(...hits);
     step.blasts.push({ type, cell, delay, reach, targets: hits.map((h) => h.cell), ...(type === 'ball' ? { beams: hits.map((_, i) => i * gap) } : {}) });
@@ -865,4 +876,6 @@ interface Hit {
   opens?: boolean;
   /** Where the dance partner was that this hit comes from. */
   from?: number;
+  /** A disco ball's beam. The item it clears also hits the obstacles beside it. */
+  beam?: boolean;
 }

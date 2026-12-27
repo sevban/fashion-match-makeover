@@ -81,6 +81,50 @@ describe('stone walls', () => {
   });
 });
 
+describe('obstacles beside items a disco ball clears', () => {
+  const ball = { '4,3': '*', '4,4': '0' };
+  const swap = (b: Board) => b.swap(cellAt(4, 3), cellAt(4, 4)).steps[0];
+  it('are hit as the beam lands, and only beside those items', () => {
+    const b = boardWith({ ...ball, '1,1': '0', '1,2': 'o', '0,1': '1g', '2,2': 'o', '6,6': 'o' });
+    const { breaks, clears } = swap(b);
+    const { delay } = clears.find((c) => c.cell === cellAt(1, 1))!;
+    expect(breaks).toHaveLength(2);
+    expect(breaks).toContainEqual({ type: 'wall', id: 1000 + cellAt(1, 2), cell: cellAt(1, 2), delay, left: 0 });
+    expect(breaks).toContainEqual({ type: 'gift', id: 1000 + cellAt(0, 1), cell: cellAt(0, 1), delay, left: 2 });
+  });
+  it('are hit when the ball is tapped too', () => {
+    const b = boardWith({ '4,3': '*', '1,1': 'o' });
+    // Every item beside the wall is of the commonest kind.
+    for (const c of [cellAt(0, 1), cellAt(1, 0)]) b.grid[c]!.kind = 5;
+    for (const c of [cellAt(7, 0), cellAt(7, 2), cellAt(7, 4), cellAt(7, 6)]) b.grid[c]!.kind = 5;
+    expect(b.activate(cellAt(4, 3)).steps[0].breaks).toMatchObject([{ type: 'wall', cell: cellAt(1, 1), left: 0 }]);
+  });
+  it('take one hit however many items go beside them', () => {
+    const b = boardWith({ ...ball, '1,1': '0', '1,2': 'O', '1,3': '0' });
+    expect(swap(b).breaks).toMatchObject([{ type: 'wall', left: 1 }]);
+  });
+  it('do not break beside a locked item, which stays', () => {
+    expect(swap(boardWith({ ...ball, '1,1': '0x', '1,2': 'o' })).breaks.map((x) => x.type)).toEqual(['lock']);
+  });
+  it('light up when dark, and an item in the dark still gets its own beam', () => {
+    const b = boardWith({ ...ball, '1,5': '0', '1,6': '0' });
+    b.dark.add(cellAt(1, 6)).add(cellAt(0, 5)).add(cellAt(7, 0));
+    const { breaks, blasts } = swap(b);
+    expect(breaks.map((x) => [x.type, x.cell]).sort()).toEqual([['dark', cellAt(1, 6)], ['dark', cellAt(0, 5)]].sort());
+    expect(blasts[0].targets).toContain(cellAt(1, 6));
+    expect([...b.dark]).toEqual([cellAt(7, 0)]);
+  });
+  it('are left to the beams by the wings the ball sets off', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const b = boardWith({ '4,3': '*', '4,4': '0w', '0,6': '0', '1,1': '0', '1,2': 'o', '6,1': '0', '7,1': 'o' });
+      b.wantedObstacles = ['wall'];
+      const flights = swap(b).blasts.filter((x) => x.type === 'wings').flatMap((x) => x.targets);
+      expect(flights.length).toBeGreaterThan(0);
+      for (const wall of [cellAt(1, 2), cellAt(7, 1)]) expect(flights).not.toContain(wall);
+    }
+  });
+});
+
 describe('gift boxes', () => {
   it('lose a layer to each match beside them, and leave the item after the third', () => {
     const b = boardWith({ ...ROW, '5,2': '1g' });
