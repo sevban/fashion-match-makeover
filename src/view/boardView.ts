@@ -42,7 +42,7 @@ const COL_WAIT_MS = 34;
 const REFILL_VOLUME = 0.75;
 const HINT_AFTER_MS = 7000;
 const SKIP_AFTER_MS = 500;
-const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xffc933, clock: 0x5fd8e6, diary: 0xb27aff, partner: 0xff7ab8, potion: 0xff8fd0, rival: 0x8a6bd8 };
+const BREAK_COLORS = { puddle: 0x5cc3ff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xf0479a, clock: 0x5fd8e6, diary: 0xb27aff, partner: 0xff7ab8, potion: 0xff8fd0, rival: 0x8a6bd8 };
 const HELD = {
   wall: 'Match beside a wall to knock it down.',
   ivy: 'Match beside ivy to clear it, or it spreads.',

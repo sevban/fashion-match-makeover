@@ -1,6 +1,6 @@
 import { CanvasTextMetrics, Container, Graphics, Sprite, Text, TextStyle } from 'pixi.js';
 import { COLS, ROWS } from '../core/types';
-import { heartTexture } from './art';
+import { goldStarTexture, heartTexture } from './art';
 import { CELL } from './grid';
 import { backOut, easeOut, type Tweens } from './tween';
 
@@ -120,10 +120,13 @@ function spell(scene: Container, lines: string[], won: boolean) {
 function starRow(scene: Container, earned: number) {
   return [0, 1, 2].map((i) => {
     const on = i < earned;
-    const star = new Graphics()
-      .star(0, 0, 5, 58, 28)
-      .fill(on ? 0xffd34d : 0x7a4468)
-      .stroke({ color: on ? 0xfff4ec : 0xa8779a, width: 8, join: 'round' });
+    const star = new Container();
+    if (on) {
+      const gold = new Sprite({ texture: goldStarTexture(), anchor: 0.5 });
+      // The star fills 100 of the texture's 120 units.
+      gold.setSize(130 * 1.2);
+      star.addChild(gold);
+    } else star.addChild(new Graphics().star(0, 0, 5, 58, 28).fill(0x7a4468).stroke({ color: 0xa8779a, width: 8, join: 'round' }));
     star.position.set(WIDTH / 2 + (i - 1) * 145, HEIGHT / 2 + (i === 1 ? 185 : 165));
     return scene.addChild(star);
   });

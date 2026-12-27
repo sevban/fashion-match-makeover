@@ -17,7 +17,7 @@ npm run difficulty  # how often a casual player beats each level, or only some: 
 ## How it is laid out
 
 - `src/core/`: the rules, with no drawing. `Board.swap()` settles the whole board and returns the steps it took.
-- `src/view/`: PixiJS. `BoardView` plays those steps back, `effects.ts` draws blasts and sparkles, `shockwave.ts` works out how a blast pushes the pieces around it, `art.ts` holds the placeholder art, and `sound.ts` makes the sound effects in code, so there are no audio files.
+- `src/view/`: PixiJS. `BoardView` plays those steps back, `effects.ts` draws blasts and sparkles, `shockwave.ts` works out how a blast pushes the pieces around it, `icons/` holds the finished icons, `art.ts` puts them together with the placeholder art that is still drawn in code, and `sound.ts` makes the sound effects in code, so there are no audio files.
 - `src/core/level.ts`: goals, move limits, winning and losing. `src/core/levels.ts` lists the chapters, and `src/core/chapters/` has 15 levels in each.
 - `src/main.ts`, `src/ui.ts`, `src/storage.ts`: the level map, dialogs and saved game.
 - `tools/`: a simulated casual player, used to set the move limits.

@@ -1,8 +1,8 @@
-import { ITEMS, obstacleSvg } from '../view/art';
+import { DRAWN, obstacleSvg } from '../view/art';
 import type { KindName } from '../core/types';
 
 /** Things to hold, about 100 units wide around 0,0. The game's own pieces turn up in the story too. */
-const piece = (name: KindName) => `<g transform="translate(-50 -50)">${ITEMS[name].art}</g>`;
+const piece = (name: KindName) => `<g transform="translate(-50 -50)">${DRAWN[name]}</g>`;
 
 export const PROPS = {
   rose: piece('rose'),

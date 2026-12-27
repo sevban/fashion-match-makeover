@@ -252,7 +252,7 @@ export class Effects {
   hammer(cell: number): Promise<void> {
     // Swung from the side with more room, turning about the end of its handle.
     const side = cell % COLS < COLS / 2 ? 1 : -1;
-    const sprite = new Sprite({ texture: hammerTexture(), anchor: { x: 0.72, y: 0.814 }, scale: { x: 0.5 * side, y: 0.5 } });
+    const sprite = new Sprite({ texture: hammerTexture(), anchor: { x: 0.82, y: 0.849 }, scale: { x: 0.5 * side, y: 0.5 } });
     // From here, a turn of HIT brings the hammer's face down on the middle of the cell.
     const HIT = -0.61;
     sprite.position.set(centerX(cell) + 73 * side, centerY(cell) - 8);
