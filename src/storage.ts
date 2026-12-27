@@ -106,6 +106,13 @@ function readWallet(raw: Partial<Wallet> | undefined, stars: number[]): Wallet {
   if (!raw || !count(raw.gold)) return wallet;
   wallet.gold = raw.gold;
   for (const id of ITEM_IDS) wallet.items[id] = count(raw.items?.[id]) ? raw.items[id] : 0;
+  // Two boosts that are gone: the pair is now sold as two pieces, and the three extra moves are paid back at their old price.
+  const { party, early } = (raw.items ?? {}) as Record<string, unknown>;
+  if (count(party)) {
+    wallet.items.arrow += party;
+    wallet.items.firework += party;
+  }
+  if (count(early)) wallet.gold += early * 70;
   return wallet;
 }
 

@@ -24,6 +24,15 @@ export function goalText(g: Goal, count: number): string {
   const name = g.type === 'collect' ? ITEM_NAMES[KINDS[g.kind]] : OBSTACLE_NAMES[g.obstacle];
   return `${count} ${count === 1 ? ONE[name] ?? name.replace(/(?<=x)es$|s$/, '') : name}`;
 }
+/** All the goals of a level in a few words. Goals with the same verb share it. */
+export function goalsText({ goals }: Level): string {
+  const and = (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]);
+  const verbs = [...new Set(goals.map((g) => VERBS[g.type]))];
+  const parts = verbs.map((verb) => `${verb.toLowerCase()} ${and(goals.filter((g) => VERBS[g.type] === verb).map((g) => goalText(g, g.count)))}`);
+  // A list inside a list needs a comma to keep them apart.
+  const all = parts.length > 1 && goals.length > parts.length ? `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}` : and(parts);
+  return `${all[0].toUpperCase()}${all.slice(1)}`;
+}
 const goalIcon = (g: Goal) =>
   g.type === 'love' ? loveSvg(120) : g.type === 'send' ? portalSvg(120) : g.type === 'deliver' ? bouquetSvg(120) : g.type === 'clear' ? obstacleSvg(g.obstacle, 120) : pieceSvg(g.kind, 'none', 120);
 
@@ -115,11 +124,12 @@ export const helpHtml = () =>
   `<h2>Help</h2><p>Swap neighbours to match three. Bigger matches make special pieces. Tap one to set it off.</p>
     <ul class="help">${HELP.map((s) => `<li><i>${s.icon}</i><p><b>${s.name}</b>${s.about}</p></li>`).join('')}</ul>`;
 
-/** The boosts to start a level with, each with how many the player has. A plus means there are none, and a tap offers to buy one. */
+const CHECK = '<svg class="check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#0b6b3a" stroke="#fff" stroke-width="2"/><path d="M7 12.5l3.500 3.500 6.500-7.500" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/** The boosts to start a level with, each with how many the player has, or a checkmark once it is picked. A plus means there are none, and a tap offers to buy one. */
 export function boostsHtml(wallet: Wallet, picked: Boost[]): string {
   const buttons = BOOSTS.map((id) => {
     const own = wallet.items[id];
-    return `<button type="button" data-boost="${id}" ${own ? `aria-pressed="${picked.includes(id)}"` : 'aria-haspopup="dialog"'} aria-label="${SHOP[id].name}, ${own ? `you have ${own}` : 'buy one'}" title="${SHOP[id].name}"><i>${itemSvg(id)}</i><span class="${own ? 'count' : 'count none'}">${own || '+'}</span></button>`;
+    return `<button type="button" data-boost="${id}" ${own ? `aria-pressed="${picked.includes(id)}"` : 'aria-haspopup="dialog"'} aria-label="${SHOP[id].name}, ${own ? `you have ${own}` : 'buy one'}" title="${SHOP[id].name}"><i>${itemSvg(id)}</i>${picked.includes(id) ? CHECK : `<span class="${own ? 'count' : 'count none'}">${own || '+'}</span>`}</button>`;
   });
   return `<h3>Start with a boost?</h3><div class="starters">${buttons.join('')}</div>`;
 }

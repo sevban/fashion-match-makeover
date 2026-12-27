@@ -260,13 +260,15 @@ dialog > button { flex: none; width: 100%; white-space: normal; }
 :is(#purse, #till) button { border-radius: 22px; }
 
 #tray { display: grid; grid-template-columns: repeat(5, minmax(0, 64px)); justify-content: center; gap: 8px; padding-top: 8px; }
-/* The boosts to start a level with look like the power-ups to use in one. */
-.starters { display: flex; justify-content: center; gap: 14px; margin-top: 8px; padding-bottom: 5px; }
-#boosts .starters button:not([aria-pressed=true]) { background: #fff; box-shadow: 0 0 0 2px #f3c3a5, 0 5px 0 #f3c3a5; }
-.starters button { width: 64px; }
-:is(#tray, .starters) button { position: relative; height: 54px; padding: 0; background: linear-gradient(rgb(255 255 255 / .85), rgb(255 255 255 / .55)); border-radius: 18px; box-shadow: var(--rim), var(--lift); }
-:is(#tray, .starters) i svg { display: block; width: 46px; height: 46px; margin: auto; }
-:is(#tray, .starters) [aria-pressed=true] { background: var(--gold); outline: 3px solid var(--wine); }
+/* The boosts to start a level with are bare icons, with how many there are at the top right, or a checkmark on the ones picked. */
+.starters { display: flex; justify-content: center; gap: 12px; margin-top: 9px; }
+.starters button { position: relative; width: 50px; height: 48px; padding: 0; border-radius: 14px; background: none; }
+.starters i svg { display: block; width: 46px; height: 46px; margin: auto; }
+.starters .count { top: -7px; right: -5px; bottom: auto; }
+.check { position: absolute; top: -8px; right: -6px; width: 25px; height: 25px; }
+#tray button { position: relative; height: 54px; padding: 0; background: linear-gradient(rgb(255 255 255 / .85), rgb(255 255 255 / .55)); border-radius: 18px; box-shadow: var(--rim), var(--lift); }
+#tray i svg { display: block; width: 46px; height: 46px; margin: auto; }
+#tray [aria-pressed=true] { background: var(--gold); outline: 3px solid var(--wine); }
 .count { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--wine); color: #fff; font-size: 14px; font-weight: 800; line-height: 22px; }
 .count.none { background: #0b6b3a; }
 
@@ -428,14 +430,13 @@ button:disabled { opacity: .5; }
   #tray i svg { width: 38px; height: 38px; }
   #message { grid-area: 3 / 2; padding: 0; }
 }
-/* Dialogs drop the spelled-out goals before they need to scroll. */
+/* Dialogs get smaller before they need to scroll. */
 @media (max-height: 640px) {
   dialog { padding: 14px 18px 12px; }
   #dialog-body { gap: 8px; margin-bottom: 10px; }
   #dialog-body h2 { font-size: 26px; }
   dialog .goals svg { width: 44px; height: 44px; }
   dialog .stars i, .big svg { width: 44px; height: 44px; }
-  .spelled { display: none; }
   #dialog-yes { min-height: 46px; }
   #dialog-no { margin-top: 2px; }
 }
@@ -509,7 +510,8 @@ dialog.full {
 }
 
 /* A story screen: the picture before a level, or the animation that ends a girl's story. The picture gives way to the words. */
-dialog.story { padding: 0; background: var(--cream); overflow: hidden; }
+/* The Play button stands on a deeper peach and pink than the cream above it, so that the light line between them shows. */
+dialog:is(.story, .offer) { padding: 0; background: linear-gradient(100deg, #ffe0c8, #ffd3de); overflow: hidden; }
 .story #dialog-body { display: contents; }
 .scene { flex: 0 1000 calc(100vw * 4 / 3); min-height: 32dvh; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: var(--wall); overflow: hidden; }
 .scene picture { display: contents; }
@@ -520,26 +522,64 @@ dialog.story { padding: 0; background: var(--cream); overflow: hidden; }
 /* The ending has little to say, so its picture gets the room. */
 .scene.ending { flex: 1 1 0; }
 .ending + .sheet { flex: none; }
-.sheet { position: relative; flex: 1 1 auto; display: grid; align-content: safe center; gap: 10px; min-height: 0; margin-top: -18px; padding: 14px 16px 10px; border-radius: 26px 26px 0 0; background: var(--paper); overflow-y: auto; }
-.sheet > * { width: 100%; max-width: 440px; margin-inline: auto; }
+.sheet { position: relative; flex: 1 1 auto; min-height: 0; margin-top: -26px; border-radius: 26px 26px 0 0; overflow-y: auto; }
+/* What a level starts with, in sections as wide as the panel. A dark line with a light one under it makes a bevelled edge between them. */
+.sheet, .offer #dialog-body { background: var(--paper); }
+:is(.sheet, .parts) { --dark: rgb(0 0 0 / .3); --light: rgb(255 255 255 / .6); display: grid; }
+:is(.sheet, .parts) > * { display: grid; align-content: center; justify-items: center; padding: 8px max(16px, 50% - 220px); }
+:is(.sheet, .parts) > * + * { border-top: 1px solid var(--dark); box-shadow: inset 0 1px var(--light); }
+/* The last edge is above the Play button, which stands on the dialog itself. */
+.sheet, .offer #dialog-body { border-bottom: 1px solid rgb(0 0 0 / .3); box-shadow: 0 1px rgb(255 255 255 / .6); }
 .caption { font-size: 17px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
-.task { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
-.story #dialog-body h2 { font-size: 26px; }
-.story #dialog-body h2 small { display: block; font: 700 15px/1.3 'Outfit Variable', system-ui, sans-serif; text-align: left; }
-.story .goals svg { width: 44px; height: 44px; }
-.story .goals li { font-size: 18px; }
-.story .tip { font-size: 15px; line-height: 1.25; }
-.story #dialog-body h3 { font-size: 14px; }
+/* The level and its moves on the left, and its goals over the words for them on the right. They meet at a line in the middle. */
+:is(.sheet, .parts) > .task { --gap: 24px; grid-template-columns: 1fr 1fr; justify-items: stretch; padding-block: 11px; }
+#dialog-body .task h2 { display: grid; align-content: start; gap: 4px; padding-right: var(--gap); text-align: right; font: 800 28px/32px 'Outfit Variable', system-ui, sans-serif; white-space: nowrap; }
+.task small { font-size: 15px; font-weight: 700; line-height: 1.25; }
+.goal { display: grid; align-content: start; gap: 4px; padding-left: var(--gap); border-left: 1px solid var(--dark); box-shadow: inset 1px 0 var(--light); text-align: left; }
+.goal .goals { justify-content: start; gap: 4px 14px; }
+.goal .goals li { grid-auto-flow: column; align-items: center; gap: 5px; font-size: 20px; }
+.goal .goals svg { width: 32px; height: 32px; }
+.goal p { font-size: 15px; font-weight: 600; line-height: 1.25; }
+/* From three goals on, the goals take the room that the level leaves. */
+:is(.sheet, .parts) > .task:has(li:nth-child(3)) { --gap: 16px; grid-template-columns: auto minmax(0, 1fr); }
+/* Their numbers go under the icons, so that all of them keep to one row. */
+.goal .goals:has(li:nth-child(3)) { flex-wrap: nowrap; gap: 9px; }
+.goals:has(li:nth-child(3)) > li:is(.goal li) { grid-auto-flow: row; gap: 1px; font-size: 16px; }
+.goal:has(li:nth-child(3)) p { font-size: 14px; }
+.tip { gap: 4px; font-size: 15px; line-height: 1.25; text-wrap: balance; }
+.tip b { font-weight: 800; }
+.ending + .sheet h2 { font-size: 26px; }
 .story > button { width: calc(100% - 32px); }
-.story > #dialog-yes { position: relative; margin-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+.story > #dialog-yes { position: relative; margin-top: 14px; margin-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
 .story > #dialog-no { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: calc(8px + env(safe-area-inset-left, 0px)); display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; background: rgb(74 16 48 / .7); color: #fff; }
 .story > #dialog-no[hidden] { display: none; }
+/* The same panel as a small pop-up, when a level is played again. */
+.offer #dialog-body { flex: 0 1 auto; margin: 0; }
+.offer > button { width: calc(100% - 32px); margin-inline: auto; }
+.offer > #dialog-yes { margin-top: 16px; }
+.offer > #dialog-no { margin-bottom: 8px; }
+@media (max-height: 640px) {
+  :is(.sheet, .parts) > * { padding-block: 6px; }
+  :is(.sheet, .parts) > .task { --gap: 16px; }
+  :is(.sheet, .parts) > .task:has(li:nth-child(3)) { --gap: 10px; }
+  #dialog-body .task h2 { font-size: 22px; }
+  .goal p { font-size: 14px; }
+  .goal .goals:has(li:nth-child(3)) { gap: 6px; }
+  .goal .goals:has(li:nth-child(3)) svg { width: min(32px, 100%); }
+  /* The pop-up has the least room, and leaves a long list of goals to the icons. */
+  .offer .goal:has(li:nth-child(3)) p { display: none; }
+  .offer > #dialog-yes { margin-top: 12px; }
+}
 /* A wide screen has the picture on the left, whole. */
 @media (min-aspect-ratio: 1) {
   dialog.story[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 75dvh) minmax(0, 1fr); }
   .scene { grid-row: 1 / 3; }
-  .sheet { align-content: safe end; margin: 0; border-radius: 0; }
-  .story > #dialog-yes { max-width: 440px; margin-bottom: max(14px, 50dvh - 220px); }
+  .sheet { margin: 0; border-radius: 0; }
+  .story > #dialog-yes { max-width: 440px; }
+}
+/* A computer has room to spare, so what is in the sections gets larger. */
+@media (min-aspect-ratio: 1) and (min-width: 1000px) and (min-height: 640px) {
+  .sheet > * { zoom: 1.35; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .story[open]:not(.curtained) { animation: dim .25s ease-out backwards; }

@@ -187,7 +187,7 @@ draining it, unlimited moves stop the drain, and bought moves top it up to half.
 
 - A first win pays 50 gold plus 10 a star, and the last level of a chapter pays 150 more. A replay pays 15, plus 10 for each new star.
 - **Power-ups** are used during a level and never cost a move: Hammer, Switch, Mixtape, Five moves and Unlimited moves.
-- **Boosts** are picked before a level: Three moves, Arrow and firework, or Disco ball. Each shows how many the player has, and tapping one with none left opens a pop-up that sells as many as the gold is enough for. Without enough for one, it offers a video for 100 gold, once for each level played.
+- **Boosts** are picked before a level: Wings, Arrow, Firework or Disco ball, one for each special piece. Each shows how many the player has, or a checkmark once it is picked, and tapping one with none left opens a pop-up that sells as many as the gold is enough for. Without enough for one, it offers a video for 100 gold, once for each level played.
 - Bought moves don't count towards stars, and a level beaten with unlimited moves earns one star.
 - Unlimited moves is sold for gold only. Keep it out of gifts, rewards and real-money offers.
 
