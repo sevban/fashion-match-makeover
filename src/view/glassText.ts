@@ -7,8 +7,8 @@ export const PURPLE_GLASS: Glass = { top: [205, 165, 240], middle: [138, 84, 200
 
 /** Texture pixels for each unit of the board. */
 const SHARPNESS = 1.5;
-/** The sheet a line is painted on, in parts of the font size: the room at each end, its height, and where the letters stand. */
-const MARGIN = 0.25;
+/** The sheet a line is painted on, in parts of the font size: the room at each end for swashes, its height, and where the letters stand. */
+const MARGIN = 0.45;
 const TALL = 1.6;
 const BASELINE = 1.08;
 /** From the baseline up to the middle of a line. */
