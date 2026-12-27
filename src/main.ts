@@ -1,3 +1,4 @@
+import '@fontsource/chewy/latin-400.css';
 import '@fontsource/lobster/latin-400.css';
 import '@fontsource-variable/outfit/wght.css';
 import './style.css';
@@ -758,6 +759,7 @@ async function boot() {
   await Promise.all([
     loadTextures(),
     document.fonts.load('40px Lobster').catch(() => []),
+    document.fonts.load('40px Chewy').catch(() => []),
     document.fonts.load('800 40px "Outfit Variable"').catch(() => []),
   ]);
   await view.start();

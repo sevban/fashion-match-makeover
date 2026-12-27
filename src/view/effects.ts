@@ -1,8 +1,10 @@
 import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
 import { BEAM_MS, FLY_MS } from '../core/board';
+import { COMBO_LETTERS } from '../core/combo';
 import { COLS, ROWS, type Blast } from '../core/types';
 import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, starTexture, textureFor, wingTexture } from './art';
-import { playFinale, type Ending } from './finale';
+import { playFinale, prepareFinale, type Ending } from './finale';
+import { GOLD_CANDY, bubbleMessage, paintAhead } from './bubbleText';
 import { CELL, centerX, centerY } from './grid';
 import { LIPS_PX } from './lips';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
@@ -20,6 +22,8 @@ export const KISS_MS = 1750;
 const MIDDLE_X = (COLS * CELL) / 2;
 const MIDDLE_Y = (ROWS * CELL) / 2;
 const MAX_STARS = 360;
+/** Frames between one letter painted ahead of time and the next. */
+const PAINT_EVERY = 6;
 /** Wings are drawn larger in flight than on the board, so the flapping shows. */
 const WING = 0.72;
 
@@ -40,9 +44,13 @@ export class Effects {
   private spare: Sprite[] = [];
   /** Messages share the middle of the board, so they take turns. */
   private showing = Promise.resolve();
+  /** Whether every letter of the messages is painted, and the still frames so far. */
+  private ready = false;
+  private still = 0;
 
   constructor(ticker: Ticker, private tweens: Tweens, private calm: () => boolean) {
     ticker.add((t) => this.moveStars(Math.min(t.deltaMS, 50) / 1000));
+    ticker.add(() => this.prepare());
   }
 
   burst(cell: number, color: number, count = 7) {
@@ -296,7 +304,7 @@ export class Effects {
       onShow();
       const text = this.words(word);
       await this.tweens.to(1000, (t) => this.pop(text, t, 0.3), { ease: (t) => t });
-      text.destroy();
+      text.destroy({ children: true });
     });
   }
 
@@ -354,24 +362,22 @@ export class Effects {
     return this.showing;
   }
 
-  private words(word: string): Text {
-    const text = new Text({
-      text: word,
-      resolution: 2,
-      anchor: 0.5,
-      rotation: -0.06,
-      style: {
-        fontFamily: 'Lobster, serif', fontSize: 120, lineHeight: 118, align: 'center', wordWrap: true, wordWrapWidth: COLS * CELL - 60,
-        fill: GOLD, stroke: { color: 0x5a1236, width: 20, join: 'round' }, padding: 24,
-      },
-    });
+  private words(word: string): Container {
+    const text = bubbleMessage(word, COLS * CELL - 60, GOLD_CANDY);
+    text.rotation = -0.06;
     text.position.set(MIDDLE_X, MIDDLE_Y);
     this.layer.addChild(text);
     return text;
   }
 
+  /** Paints the letters of the messages one by one while nothing on the board moves, so that no message has to wait for them. */
+  private prepare() {
+    if (this.ready || !this.tweens.idle || ++this.still % PAINT_EVERY) return;
+    this.ready = !paintAhead(COMBO_LETTERS, GOLD_CANDY) && !prepareFinale();
+  }
+
   /** Springs up over the first `grow` of the time, and fades at the end. */
-  private pop(text: Text, t: number, grow: number) {
+  private pop(text: Container, t: number, grow: number) {
     text.scale.set(this.calm() ? 1 : 0.4 + 0.6 * backOut(Math.min(1, t / grow)));
     text.alpha = Math.min(1, (1 - t) * 4);
   }

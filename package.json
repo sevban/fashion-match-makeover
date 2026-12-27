@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/outfit": "^6.0.0",
+    "@fontsource/chewy": "^6.0.0",
     "@fontsource/lobster": "^6.0.1",
     "pixi.js": "^8.24.0"
   },

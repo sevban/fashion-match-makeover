@@ -17,6 +17,9 @@ const WORDS = [
   ['Swept away!', 'Head over heels!', 'Love at first swipe!', 'Irresistible!'],
 ];
 
+/** Every letter the messages use. */
+export const COMBO_LETTERS = [...new Set(WORDS.flat().join(''))].join('');
+
 /** How big a combo the turn was, from 0 to 3, or null when it was an ordinary move. */
 export function comboLevel({ steps, pair }: Turn): number | null {
   const cleared = steps.reduce((sum, step) => sum + step.clears.length, 0);

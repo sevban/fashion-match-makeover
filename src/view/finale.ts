@@ -1,6 +1,7 @@
-import { CanvasTextMetrics, Container, Graphics, Sprite, Text, TextStyle } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import { COLS, ROWS } from '../core/types';
 import { heartTexture } from './art';
+import { MAUVE_CANDY, PINK_CANDY, letterSprites, paintAhead, setLine } from './bubbleText';
 import { CELL } from './grid';
 import { backOut, easeOut, type Tweens } from './tween';
 
@@ -21,11 +22,10 @@ const STAR_MS = 380;
 /** Time to read the message once everything has landed. */
 const HOLD_MS = 900;
 const LEAVE_MS = 220;
-const FONT_SIZE = 180;
-const LINE_HEIGHT = 158;
+const FONT_SIZE = 215;
+const LINE_HEIGHT = 190;
 const HEARTS = 22;
 const HEART_COLORS = [0xff5fae, 0xe0284f, 0xffb3d1, 0xfff4ec];
-const COLORS = { won: { fill: 0xfff4ec, edge: 0xe0284f }, lost: { fill: 0xf0d3e4, edge: 0x6b2a58 } };
 
 /** When the first star starts to land, just before the last letter settles. */
 export const starsAt = ({ lines }: Ending) => LETTERS_AT + lines.join('').length * LETTER_GAP + LETTER_MS * 0.6;
@@ -56,7 +56,7 @@ export async function playFinale(layer: Container, tweens: Tweens, ending: Endin
   const draw = (ms: number) => {
     veil.alpha = 0.66 * part(ms, 0, 300);
     for (const heart of hearts) heart(ms);
-    for (const [i, { parts, x, y }] of letters.entries()) {
+    for (const [i, { parts, full, x, y }] of letters.entries()) {
       const t = part(ms, LETTERS_AT + (calm ? 0 : i * LETTER_GAP), LETTER_MS);
       // Once they have all landed after a win, a wave runs through the letters.
       const wave = won && !calm ? Math.sin(Math.PI * part(ms, firstStar + i * LETTER_GAP, 320)) : 0;
@@ -64,7 +64,7 @@ export async function playFinale(layer: Container, tweens: Tweens, ending: Endin
         text.alpha = Math.min(1, t * 4);
         if (calm) continue;
         text.position.set(x, y - (won ? 0 : 260 * (1 - backOut(t))) - 22 * wave);
-        if (won) text.scale.set(Math.max(0.001, backOut(t)));
+        if (won) text.scale.set(full * Math.max(0.001, backOut(t)));
         text.rotation = (won ? 0.5 : 0.25) * (1 - easeOut(t)) * (i % 2 ? 1 : -1);
       }
     }
@@ -91,27 +91,25 @@ export async function playFinale(layer: Container, tweens: Tweens, ending: Endin
   void tweens.to(LEAVE_MS, (t) => (scene.alpha = 1 - t)).then(() => scene.destroy({ children: true }));
 }
 
-/** One text for each letter. The edges all lie under the fills, so no letter's edge cuts into the one beside it. */
+/** Paints a letter of the messages ahead of time. Returns false once they are all ready. */
+export const prepareFinale = () => paintAhead('Level Chapter complete!', PINK_CANDY) || paintAhead('Out of moves! love! An alarm rang!', MAUVE_CANDY);
+
+/** One bubble for each letter. The edges all lie under the faces, so no letter's edge cuts into the one beside it. */
 function spell(scene: Container, lines: string[], won: boolean) {
-  const { fill, edge } = won ? COLORS.won : COLORS.lost;
-  const base = { fontFamily: 'Lobster, serif', padding: 30 };
-  // Added up letter by letter, because Lobster draws some pairs, such as "of", as one narrower shape and the letters here are apart.
-  const widthOf = (text: string, fontSize: number) => [...text].reduce((sum, letter) => sum + CanvasTextMetrics.measureText(letter, new TextStyle({ ...base, fontSize })).width, 0);
-  const fontSize = Math.min(FONT_SIZE, ...lines.map((line) => (FONT_SIZE * (WIDTH - 70)) / widthOf(line, FONT_SIZE)));
-  const [edges, fills] = [scene.addChild(new Container()), scene.addChild(new Container())];
-  const middle = HEIGHT / 2 - (won ? 70 : 0);
+  const candy = won ? PINK_CANDY : MAUVE_CANDY;
+  const size = Math.min(FONT_SIZE, ...lines.map((line) => (FONT_SIZE * (WIDTH - 70)) / setLine(line, FONT_SIZE).width));
+  const [edges, faces] = [scene.addChild(new Container()), scene.addChild(new Container())];
+  const middle = HEIGHT / 2 - (won ? 100 : 0);
   return lines.flatMap((line, l) => {
-    const left = (WIDTH - widthOf(line, fontSize)) / 2;
+    const { width, letters } = setLine(line, size);
     const y = middle + (l - (lines.length - 1) / 2) * LINE_HEIGHT;
-    return [...line].flatMap((letter, i) => {
-      if (letter === ' ') return [];
-      const x = left + widthOf(line.slice(0, i + 1), fontSize) - widthOf(letter, fontSize) / 2;
-      const make = (style: Partial<TextStyle>) => new Text({ text: letter, resolution: 2, anchor: 0.5, x, y, style: { ...base, fontSize, ...style } });
-      const parts = [
-        edges.addChild(make({ fill: edge, stroke: { color: edge, width: 28, join: 'round' } })),
-        fills.addChild(make({ fill })),
-      ];
-      return [{ parts, x, y }];
+    return letters.map(({ letter, x: along }) => {
+      const x = (WIDTH - width) / 2 + along;
+      const { edge, face } = letterSprites(letter, size, candy);
+      for (const sprite of [edge, face]) sprite.position.set(x, y);
+      edges.addChild(edge);
+      faces.addChild(face);
+      return { parts: [edge, face], full: edge.scale.x, x, y };
     });
   });
 }

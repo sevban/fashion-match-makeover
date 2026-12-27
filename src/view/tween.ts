@@ -30,6 +30,11 @@ export class Tweens {
     return new Promise((done) => this.jobs.add({ wait, ms, at: 0, run, ease, done }));
   }
 
+  /** True when nothing is moving or waiting to. */
+  get idle(): boolean {
+    return this.jobs.size === 0;
+  }
+
   after(ms: number): Promise<void> {
     return this.to(ms, () => {});
   }
