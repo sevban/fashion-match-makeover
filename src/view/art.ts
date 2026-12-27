@@ -13,8 +13,6 @@ export const TEXTURE_UNITS = 120;
 const TEXTURE_PX = 240;
 /** The big kiss covers the board. */
 const LIPS_PX = 480;
-/** How wide the lips are in their texture. */
-export const LIPS_WIDTH = (LIPS_PX * 100) / TEXTURE_UNITS;
 
 /** A heart centred on 0,0, about 2 units wide. */
 const HEART = 'M0 .95C-1.25 .1-1.05-.85-.5-.85-.2-.85 0-.62 0-.4 0-.62 .2-.85 .5-.85 1.05-.85 1.25 .1 0 .95z';

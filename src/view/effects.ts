@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
 import { BEAM_MS, FLY_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
-import { LIPS_WIDTH, bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, starTexture, textureFor, wingTexture } from './art';
+import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, starTexture, textureFor, wingTexture } from './art';
 import { playFinale, type Ending } from './finale';
 import { CELL, centerX, centerY } from './grid';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
@@ -321,7 +321,8 @@ export class Effects {
       const kiss = new Container({ children: [relaxed, puckered], rotation: -0.05 });
       kiss.position.set(MIDDLE_X, MIDDLE_Y);
       this.layer.addChild(kiss);
-      const full = (COLS * CELL * 0.86) / LIPS_WIDTH;
+      // The bleed round the lips goes past the sides of the board.
+      const full = (COLS * CELL * 1.03) / puckered.texture.width;
       const calm = this.calm();
       let smacked = false;
       await this.tweens.to(KISS_MS, (t) => {
