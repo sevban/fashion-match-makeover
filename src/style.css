@@ -107,18 +107,23 @@ h1 {
   font: 400 clamp(27px, 8.4vw, 39px)/1.2 Lobster, Georgia, serif;
 }
 .bar h2 { background: linear-gradient(100deg, #d3127a, #7a0f4c 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-/* Beveled letters lit from above. The text itself is the light on the upper edges, and two copies lie on top, each a little lower: the shade along the lower edges, then the face. */
+/*
+ * Beveled letters lit from above. The text itself is the light on the upper edges, and two copies lie on top, each a little lower:
+ * the shade along the lower edges, then the face. The light and the shade are at least a pixel thick, and the edge of the face is
+ * a little soft, because thinner, sharper lines break up into specks.
+ */
 #title {
+  --edge: max(1px, .028em);
   position: relative;
   isolation: isolate;
   padding: 0 .3em;
-  color: #fff;
-  text-shadow: 0 .05em #7d0a4a, 0 .075em #5c0636;
-  filter: drop-shadow(0 0 .6px #8f1058) drop-shadow(0 .06em .05em rgb(74 8 48 / .4));
+  color: #ffd3e9;
+  text-shadow: 0 calc(var(--edge) * 2.6) #930f58;
+  filter: drop-shadow(0 0 .6px #a01463) drop-shadow(0 .05em .05em rgb(74 8 48 / .35));
 }
 #title::before, #title::after { content: attr(data-text); content: attr(data-text) / ''; position: absolute; inset: 0; padding: inherit; text-shadow: none; }
-#title::before { top: .05em; color: #780545; }
-#title::after { top: .026em; background: linear-gradient(#ff8fc8 24%, #ee2a8b 52%, #96044f 84%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#title::before { top: calc(var(--edge) * 1.8); color: #a80f63; }
+#title::after { top: var(--edge); background: linear-gradient(#ffa8d4 24%, #fb489f 43%, #dc1a7d 60%, #ff7fc0 81%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: blur(.012em); }
 #gear { position: absolute; top: calc(50% - 22px); right: 5px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
 #gear svg { width: 26px; height: 26px; fill: var(--wine); }
 :is(#gear, .bar button):focus-visible { outline-offset: -4px; }
