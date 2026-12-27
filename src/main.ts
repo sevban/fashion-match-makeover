@@ -1,4 +1,4 @@
-import '@fontsource/shrikhand/latin-400.css';
+import '@fontsource/lobster/latin-400.css';
 import '@fontsource-variable/outfit/wght.css';
 import './style.css';
 import { LOVE_EACH, LOVE_FULL, Run, progress } from './core/level';
@@ -758,7 +758,7 @@ async function boot() {
   layNumbers();
   await Promise.all([
     loadTextures(),
-    document.fonts.load('40px Shrikhand').catch(() => []),
+    document.fonts.load('40px Lobster').catch(() => []),
     document.fonts.load('800 40px "Outfit Variable"').catch(() => []),
   ]);
   await view.start();
