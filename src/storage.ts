@@ -7,6 +7,7 @@ import { GOLD_EVERY, JUMP_EVERY, goldenIn } from './core/portals';
 import { WHEEL_EVERY } from './core/wheels';
 import { BALLOON, BOUQUET, CAKE, DOOR, GAP, IVY, RIVAL, WALL, COLS, KINDS, ROWS, isDiary } from './core/types';
 
+// The game's first name. Changing it would lose everyone's saved progress.
 const KEY = 'match-3-dating:v1';
 
 export interface Save {

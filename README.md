@@ -1,4 +1,4 @@
-# Match 3 Dating
+# Flirt & Match
 
 A match-3 game with a dating story, for ages 16+. Match dating items to beat levels and
 earn gold for power-ups. Every 15 levels is a chapter about meeting someone new, dating
