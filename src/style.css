@@ -94,7 +94,7 @@ body[data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::be
 [data-look=glass][data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::after, [data-look=glass]:not(:has(#viewer[open])) .bar::after { --fill: rgb(255 200 225 / .46), rgb(255 150 200 / .36); }
 [data-look=glass][data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::before, [data-look=glass]:not(:has(#viewer[open])) .bar::before { -webkit-backdrop-filter: blur(5px) saturate(1.5); backdrop-filter: blur(5px) saturate(1.5); }
 /* A soft light behind the letters keeps them easy to read over the city. */
-[data-look=glass] :is(#title, .bar h2) { filter: drop-shadow(0 0 3px rgb(255 255 255 / .9)) drop-shadow(0 0 7px rgb(255 255 255 / .7)); }
+[data-look=glass] .bar h2 { filter: drop-shadow(0 0 3px rgb(255 255 255 / .9)) drop-shadow(0 0 7px rgb(255 255 255 / .7)); }
 header { height: var(--island); text-align: center; }
 h1 {
   display: grid;
@@ -104,10 +104,26 @@ h1 {
   padding: 0 52px;
   white-space: nowrap;
   overflow: hidden;
-  font: 400 clamp(27px, 7.5vw, 37px)/1.2 Lobster, Georgia, serif;
+  font: 400 clamp(27px, 8.4vw, 39px)/1.2 Lobster, Georgia, serif;
 }
-#title, .bar h2 { background: linear-gradient(100deg, #d3127a, #7a0f4c 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-#title { padding: 0 6px; }
+.bar h2 { background: linear-gradient(100deg, #d3127a, #7a0f4c 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/*
+ * Beveled letters lit from above. The text itself is the light on the upper edges, and two copies lie on top, each a little lower:
+ * the shade along the lower edges, then the face, whose gradient drops to its darkest halfway down. The light and the shade are at least a pixel thick, and the edge of the face is
+ * a little soft, because thinner, sharper lines break up into specks.
+ */
+#title {
+  --edge: max(1px, .028em);
+  position: relative;
+  isolation: isolate;
+  padding: 0 .3em;
+  color: #ffe6f3;
+  text-shadow: 0 calc(var(--edge) * 2.6) #750845;
+  filter: drop-shadow(0 0 .6px #86094f) drop-shadow(0 .05em .05em rgb(74 8 48 / .35));
+}
+#title::before, #title::after { content: attr(data-text); content: attr(data-text) / ''; position: absolute; inset: 0; padding: inherit; text-shadow: none; }
+#title::before { top: calc(var(--edge) * 1.8); color: #86094f; }
+#title::after { top: var(--edge); background: linear-gradient(#ff9bce 23%, #fb4fa3 51.3%, #c90f6c 51.3%, #fb5aa9 82%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: blur(.012em); }
 #gear { position: absolute; top: calc(50% - 22px); right: 5px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
 #gear svg { width: 26px; height: 26px; fill: var(--wine); }
 :is(#gear, .bar button):focus-visible { outline-offset: -4px; }
