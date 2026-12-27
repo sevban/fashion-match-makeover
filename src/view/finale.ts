@@ -3,7 +3,7 @@ import { COLS, ROWS } from '../core/types';
 import { heartTexture } from './art';
 import { CELL } from './grid';
 import { backOut, easeOut, type Tweens } from './tween';
-import { MAUVE_CANDY, PINK_CANDY, letterSprites, paintAhead, setLine } from './bubbleText';
+import { PINK_GLASS, PURPLE_GLASS, fit, letterSprites, orderLetters } from './glassText';
 
 /** How a level ended. Each line of the message is short enough to fill the board. */
 export interface Ending {
@@ -11,6 +11,15 @@ export interface Ending {
   /** Stars earned, from 1 to 3, or null when the level was lost. */
   stars: number | null;
 }
+
+/** What the board can say. */
+export const ENDINGS = {
+  level: ['Level', 'complete!'],
+  chapter: ['Chapter', 'complete!'],
+  moves: ['Out of', 'moves!'],
+  love: ['Out of', 'love!'],
+  alarm: ['An alarm', 'rang!'],
+} satisfies Record<string, Ending['lines']>;
 
 const WIDTH = COLS * CELL;
 const HEIGHT = ROWS * CELL;
@@ -22,8 +31,8 @@ const STAR_MS = 380;
 /** Time to read the message once everything has landed. */
 const HOLD_MS = 900;
 const LEAVE_MS = 220;
-const FONT_SIZE = 215;
-const LINE_HEIGHT = 190;
+const FONT_SIZE = 210;
+const LINE_HEIGHT = 185;
 const HEARTS = 22;
 const HEART_COLORS = [0xff5fae, 0xe0284f, 0xffb3d1, 0xfff4ec];
 
@@ -56,17 +65,15 @@ export async function playFinale(layer: Container, tweens: Tweens, ending: Endin
   const draw = (ms: number) => {
     veil.alpha = 0.66 * part(ms, 0, 300);
     for (const heart of hearts) heart(ms);
-    for (const [i, { parts, full, x, y }] of letters.entries()) {
+    for (const [i, { sprite, x, y }] of letters.entries()) {
       const t = part(ms, LETTERS_AT + (calm ? 0 : i * LETTER_GAP), LETTER_MS);
+      sprite.alpha = Math.min(1, t * 4);
+      if (calm) continue;
       // Once they have all landed after a win, a wave runs through the letters.
-      const wave = won && !calm ? Math.sin(Math.PI * part(ms, firstStar + i * LETTER_GAP, 320)) : 0;
-      for (const text of parts) {
-        text.alpha = Math.min(1, t * 4);
-        if (calm) continue;
-        text.position.set(x, y - (won ? 0 : 260 * (1 - backOut(t))) - 22 * wave);
-        if (won) text.scale.set(full * Math.max(0.001, backOut(t)));
-        text.rotation = (won ? 0.5 : 0.25) * (1 - easeOut(t)) * (i % 2 ? 1 : -1);
-      }
+      const wave = won ? Math.sin(Math.PI * part(ms, firstStar + i * LETTER_GAP, 320)) : 0;
+      sprite.position.set(x, y - (won ? 0 : 260 * (1 - backOut(t))) - 22 * wave);
+      if (won) sprite.scale.set(Math.max(0.001, backOut(t)));
+      sprite.rotation = (won ? 0.5 : 0.25) * (1 - easeOut(t)) * (i % 2 ? 1 : -1);
     }
     for (const [i, star] of row.entries()) {
       const t = part(ms, firstStar + i * STAR_GAP, STAR_MS);
@@ -91,25 +98,27 @@ export async function playFinale(layer: Container, tweens: Tweens, ending: Endin
   void tweens.to(LEAVE_MS, (t) => (scene.alpha = 1 - t)).then(() => scene.destroy({ children: true }));
 }
 
-/** Paints a letter of the messages ahead of time. Returns false once they are all ready. */
-export const prepareFinale = () => paintAhead('Level Chapter complete!', PINK_CANDY) || paintAhead('Out of moves! love! An alarm rang!', MAUVE_CANDY);
+const sizeOf = (lines: string[]) => fit(lines, FONT_SIZE, WIDTH - 70);
 
-/** One bubble for each letter. The edges all lie under the faces, so no letter's edge cuts into the one beside it. */
+/** Asks for every ending to be painted ahead of time, the likeliest first. */
+export function orderEndings() {
+  for (const lines of Object.values(ENDINGS)) {
+    const glass = lines === ENDINGS.level || lines === ENDINGS.chapter ? PINK_GLASS : PURPLE_GLASS;
+    for (const line of lines) orderLetters(line, sizeOf(lines), glass);
+  }
+}
+
+/** The letters of the message, each on its own. */
 function spell(scene: Container, lines: string[], won: boolean) {
-  const candy = won ? PINK_CANDY : MAUVE_CANDY;
-  const size = Math.min(FONT_SIZE, ...lines.map((line) => (FONT_SIZE * (WIDTH - 70)) / setLine(line, FONT_SIZE).width));
-  const [edges, faces] = [scene.addChild(new Container()), scene.addChild(new Container())];
+  const size = sizeOf(lines);
   const middle = HEIGHT / 2 - (won ? 100 : 0);
   return lines.flatMap((line, l) => {
-    const { width, letters } = setLine(line, size);
     const y = middle + (l - (lines.length - 1) / 2) * LINE_HEIGHT;
-    return letters.map(({ letter, x: along }) => {
-      const x = (WIDTH - width) / 2 + along;
-      const { edge, face } = letterSprites(letter, size, candy);
-      for (const sprite of [edge, face]) sprite.position.set(x, y);
-      edges.addChild(edge);
-      faces.addChild(face);
-      return { parts: [edge, face], full: edge.scale.x, x, y };
+    return letterSprites(line, size, won ? PINK_GLASS : PURPLE_GLASS).map(({ sprite, x: along }) => {
+      const x = WIDTH / 2 + along;
+      sprite.position.set(x, y);
+      scene.addChild(sprite);
+      return { sprite, x, y };
     });
   });
 }
