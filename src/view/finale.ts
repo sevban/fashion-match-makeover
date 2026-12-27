@@ -28,9 +28,11 @@ const LETTER_GAP = 45;
 const LETTER_MS = 420;
 export const STAR_GAP = 220;
 const STAR_MS = 380;
-/** Time to read the message once everything has landed. */
+/** Time to read the message once everything has landed, after a win. */
 const HOLD_MS = 900;
 const LEAVE_MS = 220;
+/** How long the message of a lost level stays, from first to last. */
+const LOST_MS = 3000;
 const FONT_SIZE = 210;
 const LINE_HEIGHT = 185;
 const HEARTS = 22;
@@ -38,7 +40,7 @@ const HEART_COLORS = [0xff5fae, 0xe0284f, 0xffb3d1, 0xfff4ec];
 
 /** When the first star starts to land, just before the last letter settles. */
 export const starsAt = ({ lines }: Ending) => LETTERS_AT + lines.join('').length * LETTER_GAP + LETTER_MS * 0.6;
-const lengthOf = (ending: Ending) => starsAt(ending) + (ending.stars ?? 0) * STAR_GAP + HOLD_MS;
+const lengthOf = (ending: Ending) => (ending.stars === null ? LOST_MS - LEAVE_MS : starsAt(ending) + ending.stars * STAR_GAP + HOLD_MS);
 
 const part = (ms: number, from: number, length: number) => Math.min(1, Math.max(0, (ms - from) / length));
 
