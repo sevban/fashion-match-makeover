@@ -117,7 +117,7 @@ h1 {
   position: relative;
   isolation: isolate;
   padding: 0 .3em;
-  color: #ffd3e9;
+  color: #ffe6f3;
   text-shadow: 0 calc(var(--edge) * 2.6) #930f58;
   filter: drop-shadow(0 0 .6px #a01463) drop-shadow(0 .05em .05em rgb(74 8 48 / .35));
 }
