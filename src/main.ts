@@ -5,8 +5,6 @@ import { LOVE_EACH, LOVE_FULL, Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
 import { EXTRA_MOVES, CHAPTER, SHOP, VIDEO_GOLD, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
-import { layGlassBar } from './glassBar';
-import { layLens } from './lens';
 import { layNumbers, type ButtonStyle, type Look } from './city/looks';
 import { drawPlaces, mapHtml, layGround } from './city/map';
 import { shut } from './closing';
@@ -758,7 +756,6 @@ $('dialog-body').addEventListener('keydown', (e) => {
 async function boot() {
   layGround($('streets'));
   layNumbers();
-  layLens(document.querySelector<HTMLElement>('.bar')!, 'bar');
   await Promise.all([
     loadTextures(),
     document.fonts.load('40px Shrikhand').catch(() => []),
@@ -768,7 +765,6 @@ async function boot() {
   $('loading').remove();
   // Never straight into a level: browsers keep the game silent until the first tap, so its pieces would drop without a sound.
   showMap();
-  layGlassBar(document.querySelector('header')!, $('path'), $('curtain'));
 }
 
 boot().catch((error) => {

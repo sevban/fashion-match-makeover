@@ -53,7 +53,7 @@ header, .bar {
   margin: calc(8px + env(safe-area-inset-top, 0px)) auto 6px;
   border-radius: 26px;
 }
-/* The glass itself, over the blur. Its shadow is here too, because the lens would bend it into the glass. */
+/* The glass itself, over the blur. Its shadow is here too, so that it isn't blurred into the glass. */
 :is(header, .bar)::after {
   content: '';
   position: absolute;
@@ -78,23 +78,21 @@ body[data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::be
   backdrop-filter: blur(12px) saturate(1.7);
   pointer-events: none;
 }
-/* The glass look is a clear pink lens: hardly blurred, with a bright rim. src/lens.ts bends what is behind the album's bar. */
+/* The glass look is clear pink glass with highlights: a curved shine over the upper half, a glint at two opposite ends, and bright edges. */
 [data-look=glass] :is(header, .bar)::after {
-  --fill: rgb(255 235 245 / .78), rgb(255 205 226 / .6) 55%, rgb(255 205 226 / .7);
+  --fill: rgb(255 214 232 / .82), rgb(255 176 212 / .7);
+  background:
+    radial-gradient(64% 130% at 46% -74%, rgb(255 255 255 / .35), rgb(255 255 255 / .62) 99%, #0000 100%),
+    radial-gradient(16% 70% at 7% 12%, rgb(255 255 255 / .85), #0000),
+    radial-gradient(22% 60% at 91% 100%, rgb(255 255 255 / .8), #0000),
+    linear-gradient(var(--fill));
   box-shadow:
-    inset 0 0 0 1.5px rgb(255 255 255 / .9), inset 0 2px 5px rgb(255 255 255 / .8), inset 0 -3px 6px -1px rgb(255 255 255 / .6),
+    inset 0 0 0 1px rgb(255 255 255 / .6), inset 0 1.5px .5px rgb(255 255 255), inset 0 -1.5px .5px rgb(255 255 255 / .9),
+    inset 0 -7px 8px -5px rgb(255 255 255 / .75), inset 0 0 9px rgb(255 95 165 / .28),
     0 0 0 .5px rgb(150 20 90 / .35), var(--lift);
 }
-[data-look=glass][data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::after, [data-look=glass]:not(:has(#viewer[open])) .bar::after { --fill: rgb(255 225 238 / .5), rgb(255 180 212 / .34) 55%, rgb(255 190 218 / .44); }
-[data-look=glass][data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::before, [data-look=glass]:not(:has(#viewer[open])) .bar::before { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-[data-lens] [data-look=glass]:not(:has(#viewer[open])) .bar::before { backdrop-filter: blur(1.5px) url(#lens-bar); }
-/* The bar on the map and in a level is drawn with WebGL, see src/glassBar.ts. Only its shadow is left to the styles. */
-header canvas { position: absolute; inset: 0; z-index: -1; display: none; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
-[data-webgl] [data-look=glass] header {
-  canvas { display: block; }
-  &::before { display: none; }
-  &::after { --fill: #0000, #0000; z-index: -2; box-shadow: 0 0 0 .5px rgb(150 20 90 / .35), var(--lift); }
-}
+[data-look=glass][data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::after, [data-look=glass]:not(:has(#viewer[open])) .bar::after { --fill: rgb(255 200 225 / .46), rgb(255 150 200 / .36); }
+[data-look=glass][data-screen=map]:not(:has(dialog[open], #curtain:not([hidden]))) header::before, [data-look=glass]:not(:has(#viewer[open])) .bar::before { -webkit-backdrop-filter: blur(5px) saturate(1.5); backdrop-filter: blur(5px) saturate(1.5); }
 /* A soft light behind the letters keeps them easy to read over the city. */
 [data-look=glass] :is(#title, .bar h2) { filter: drop-shadow(0 0 3px rgb(255 255 255 / .9)) drop-shadow(0 0 7px rgb(255 255 255 / .7)); }
 header { height: var(--island); text-align: center; }
