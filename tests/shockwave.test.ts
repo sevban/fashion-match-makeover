@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LASER_CHARGE_MS } from '../src/core/board';
 import { cellAt, type Blast } from '../src/core/types';
 import { centerX, centerY } from '../src/view/grid';
 import { isOver, shove, wavesOf } from '../src/view/shockwave';
@@ -26,6 +27,14 @@ describe('shockwaves', () => {
     const { dx, dy } = at([blast('row', cellAt(3, 0))], cellAt(4, 2), 150);
     expect(dx).toBe(0);
     expect(dy).toBeGreaterThan(5);
+  });
+
+  it('push each row down as a laser burns through the one above', () => {
+    const laser = blast('laser', cellAt(4, 3));
+    const top = LASER_CHARGE_MS;
+    expect(at([laser], cellAt(1, 3), top - 1).dy).toBe(0);
+    expect(at([laser], cellAt(1, 3), top + 100).dy).toBeGreaterThan(3);
+    expect(at([laser], cellAt(6, 3), top + 100).dy).toBe(0);
   });
 
   it('wait for a blast that goes off late', () => {

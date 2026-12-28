@@ -109,13 +109,15 @@ export interface Break {
 }
 
 export interface Blast {
-  type: 'row' | 'col' | 'firework' | 'ball' | 'wings' | 'all';
+  type: 'row' | 'col' | 'firework' | 'ball' | 'wings' | 'all' | 'laser';
   cell: number;
   delay: number;
   /** One of the lines an arrow fires when it is swapped with a firework. They hit harder than an arrow alone. */
   heavy?: boolean;
   /** For a disco ball: when each beam leaves for its target, in milliseconds after `delay`. */
   beams?: number[];
+  /** For a laser: the two disco balls that fire it. */
+  balls?: [number, number];
   /** Extra rows or columns either side, or the firework radius. */
   reach: number;
   targets: number[];

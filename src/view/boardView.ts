@@ -1,6 +1,6 @@
 import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
 import { Application, Container, FillGradient, Graphics, Sprite, type Texture } from 'pixi.js';
-import { setsOf, type Board } from '../core/board';
+import { LASER_CHARGE_MS, setsOf, type Board } from '../core/board';
 import { BIG_COMBO, COMBO_LEVELS, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Special, type Step, type Turn } from '../core/types';
 import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
@@ -723,6 +723,7 @@ export class BoardView {
     if (step.matches) this.sounds.match(step.chain);
     const strong = step.blasts.filter((b) => b.reach > 0 || b.type === 'all');
     if (strong.length) this.shake(strong.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8, Math.min(...strong.map((b) => b.delay)));
+    for (const { delay } of step.blasts.filter((b) => b.type === 'laser')) this.shake(12, delay + LASER_CHARGE_MS);
     // One jolt for the rows and a harder one for the columns.
     [...new Set(step.blasts.filter((b) => b.heavy).map((b) => b.delay))].forEach((at, i) => this.shake(12 + i * 5, at));
 
@@ -761,6 +762,7 @@ export class BoardView {
         let popped = false;
         const beams = step.blasts.find((b) => b.type === 'ball' && b.cell === c.cell);
         const spin = beams ? this.spin(node, beams) : 0;
+        if (step.blasts.some((b) => b.balls?.includes(c.cell))) this.charge(node, c.delay);
         return this.tweens
           .to(c.into === undefined ? 210 : 190, (t) => {
             if (!popped) {
@@ -966,6 +968,15 @@ export class BoardView {
       }, { wait: delay, ease: (t) => t });
     }
     return ms;
+  }
+
+  /** A disco ball about to fire a laser spins faster and faster, and swells. */
+  private charge(node: Node, ms: number) {
+    if (this.motion.matches) return;
+    void this.tweens.to(ms, (t) => {
+      node.scale = 1 + 0.35 * t * t + 0.04 * Math.sin(t * 50) * t;
+      node.sprite.rotation = Math.PI * 4 * t ** 3;
+    }, { ease: (t) => t });
   }
 
   /** One hit on an obstacle. */

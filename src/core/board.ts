@@ -26,6 +26,9 @@ export const BEAM_MS = 120;
 const HOLD_MS = 320;
 /** From one of them going off to the next. With many of them they speed up, to keep near the total. */
 const SET_OFF_MS = { each: 80, total: 800 };
+/** Two disco balls charge up for this long. Then their laser comes down the board, one row after another. */
+export const LASER_CHARGE_MS = 520;
+export const LASER_ROW_MS = 140;
 /** From take-off to landing. */
 export const FLY_MS = 900;
 /** How often to try for a move in every section before one anywhere will do. */
@@ -629,7 +632,10 @@ export class Board {
     const pair = [p.special, q.special];
 
     if (p.special === 'ball' && q.special === 'ball') {
-      this.fire(step, seeds, 'all', b, 0, 0);
+      this.fire(step, seeds, 'laser', b, 0, 0);
+      step.blasts[0].balls = [a, b];
+      // The balls burst as they let the laser go.
+      for (const seed of seeds.slice(0, 2)) seed.delay = LASER_CHARGE_MS;
     } else if (pair.includes('ball')) {
       const other = p.special === 'ball' ? q : p;
       const ballCell = p.special === 'ball' ? b : a;
@@ -812,7 +818,7 @@ export class Board {
     return cell;
   }
 
-  private fire(step: Step, queue: Hit[], type: Special | 'all', cell: number, delay: number, reach: number, kind = -1, loose = false) {
+  private fire(step: Step, queue: Hit[], type: Special | 'all' | 'laser', cell: number, delay: number, reach: number, kind = -1, loose = false) {
     if (type === 'none') return;
     if (type === 'wings') {
       // The plus shape goes first, so the flight never aims at something already on its way out.
@@ -833,6 +839,8 @@ export class Board {
       for (const c of every) if (Math.abs(rowOf(c) - row) <= reach) hits.push({ cell: c, delay: delay + Math.abs(colOf(c) - col) * SWEEP_MS });
     } else if (type === 'col') {
       for (const c of every) if (Math.abs(colOf(c) - col) <= reach) hits.push({ cell: c, delay: delay + Math.abs(rowOf(c) - row) * SWEEP_MS });
+    } else if (type === 'laser') {
+      for (const c of every) hits.push({ cell: c, delay: delay + LASER_CHARGE_MS + rowOf(c) * LASER_ROW_MS });
     } else if (type === 'firework' || type === 'all') {
       for (const c of every) {
         const far = Math.max(Math.abs(rowOf(c) - row), Math.abs(colOf(c) - col));

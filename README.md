@@ -41,6 +41,7 @@ Tap a special piece to set it off, swap it with a neighbour that makes no match,
 an arrow or a firework carry its power to where they land. An arrow swapped with a firework
 fires three rows at once, then three columns at once. A disco ball's beams go out one by one, clockwise, each in its own colour.
 Swapped with another special piece, each beam turns its item into that piece, and once all have turned they go off one after another.
+Two disco balls swapped together charge up and fire a rainbow laser, which comes down from the top and clears the board row by row.
 Each item a beam clears also hits the obstacles beside it, as a match would: walls, ivy, gift boxes, cakes, balloons, rivals and dark squares.
 
 ## Combos
