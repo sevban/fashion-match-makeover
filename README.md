@@ -73,7 +73,7 @@ Curtains (`src/curtain.ts`) then close over the board from both sides. They part
 
 ## The city
 
-The level map is a city that runs upwards, with a district for each girl. `src/city/places.ts` gives each level the place its story visits, `src/city/buildings.ts` draws the places, `src/city/homes.ts` draws the homes and trees in between, `src/city/layout.ts` bends the road and finds everything a free spot off the streets, `src/city/glass.ts` and `src/city/metal.ts` paint what the level numbers stand on, and `src/city/signs.ts` holds the big signs on the roofs. Places the player hasn't reached have no colour. They are drawn as they come near the screen, so a phone never has to draw all 300 at once.
+The level map is a city that runs upwards, with a district for each girl. `src/city/places.ts` gives each level the place its story visits, `src/city/buildings.ts` draws the places, `src/city/homes.ts` draws the homes and trees in between, `src/city/layout.ts` bends the road and finds everything a free spot off the streets, `src/city/glass.ts` and `src/city/metal.ts` paint what the level numbers stand on, and `src/city/signs.ts` holds the big signs on the roofs. The city ends with the chapter the player has reached, so later ones stay hidden until they open. Places the player hasn't reached have no colour. They are drawn as they come near the screen, so a phone never has to draw all 300 at once.
 
 ## Obstacles
 
