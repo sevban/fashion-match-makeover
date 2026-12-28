@@ -3,6 +3,7 @@ import '@fontsource-variable/outfit/wght.css';
 import './style.css';
 import { LOVE_EACH, LOVE_FULL, Run, progress } from './core/level';
 import { LEVELS } from './core/levels';
+import { PRACTICES, practice } from './core/practice';
 import { EXTRA_MOVES, CHAPTER, SHOP, VIDEO_GOLD, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
 import { layNumbers, type ButtonStyle, type Look } from './city/looks';
@@ -15,9 +16,9 @@ import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
 import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
-import { $, AD_ICON, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, trayHtml } from './ui';
+import { $, AD_ICON, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, testTrayHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
-import { BoardView } from './view/boardView';
+import { BoardView, type Aim } from './view/boardView';
 import { ENDINGS } from './view/finale';
 
 const UNCOVER_MS = 400;
@@ -30,14 +31,14 @@ let run: Run | null = null;
 let shown: number[] = [];
 /** The love meter as shown, in the same way. */
 let warmth = 0;
-/** The power-up waiting for the player to pick a spot. */
-let aiming: 'kiss' | 'switch' | null = null;
+/** The power-up waiting for the player to pick a spot, or the special piece in the level for testing. */
+let aiming: Aim | null = null;
 
 const view = new BoardView($('board'), {
   onTurn: (turn, tool) => {
     run!.take(turn, tool !== null);
     // The save waits for the board to settle, so closing the page half way undoes the move and the cost together.
-    if (tool) spend(wallet, tool);
+    if (tool && !run!.level.endless) spend(wallet, tool);
     if (aiming) say(run!.level.tip ?? TIP);
     aiming = null;
     showTray();
@@ -50,6 +51,7 @@ const view = new BoardView($('board'), {
   },
   onMessage: say,
   onSettled: settled,
+  onPut: () => takeAim(null),
 });
 
 view.sounds.muted = save.muted;
@@ -102,7 +104,9 @@ function showMoves() {
 }
 
 function showTray() {
-  $('tray').innerHTML = trayHtml(wallet, aiming, run!.unlimited);
+  const { endless } = run!.level;
+  $('tray').classList.toggle('testing', !!endless);
+  $('tray').innerHTML = endless ? testTrayHtml(aiming) : trayHtml(wallet, aiming as PowerUp | null, run!.unlimited);
 }
 
 function showGoals() {
@@ -179,7 +183,10 @@ async function showGame(reveal?: () => Promise<unknown>) {
   if (!reveal) await closeCurtain();
   document.body.dataset.screen = 'game';
   view.wakeUp();
-  $('level').textContent = `Level ${run!.number}`;
+  const { endless } = run!.level;
+  $('level').textContent = endless ? 'Test level' : `Level ${run!.number}`;
+  $('goals').hidden = !!endless;
+  $('test').hidden = !endless;
   tell(run!.level.tip ?? TIP);
   aiming = null;
   showTray();
@@ -198,6 +205,21 @@ function play(number: number, boosts: Boost[], reveal?: () => Promise<unknown>) 
   save.run = run.save();
   store(save);
   void showGame(reveal);
+}
+
+const testBoard = $<HTMLSelectElement>('test-board');
+testBoard.innerHTML = PRACTICES.map(({ name }, i) => `<option value="${i}">${name}</option>`).join('');
+
+/** The level for testing. It never touches the saved game, so a level left half way is still there to continue. */
+async function test(reveal?: () => Promise<unknown>) {
+  await view.whenIdle();
+  run = practice(PRACTICES[Number(testBoard.value)]);
+  await showGame(reveal);
+}
+
+/** From the settings, which are open over the map or a level. */
+async function openTest() {
+  if (await shut(dialog)) await test();
 }
 
 interface Button {
@@ -596,6 +618,7 @@ function openHelp() {
 }
 
 function saveRun() {
+  if (run!.level.endless) return;
   save.run = run!.save();
   store(save);
 }
@@ -615,11 +638,11 @@ function giveMoves(id: 'moves' | 'unlimited') {
   say(id === 'moves' ? `${EXTRA_MOVES} more moves. Go for it!` : run!.board.grid.some((p) => p!.clock !== undefined) ? 'No move limit now, and the clocks have stopped.' : run!.level.drain ? 'No move limit now, and the meter has stopped draining.' : 'No move limit now. Take your time.');
 }
 
-function takeAim(id: 'kiss' | 'switch' | null) {
+function takeAim(id: Aim | null) {
   aiming = id;
   view.aim(id);
   showTray();
-  say(id === 'kiss' ? 'Tap what you want to clear.' : id === 'switch' ? 'Swap any two neighbours.' : run!.level.tip ?? TIP);
+  say(id === 'kiss' ? 'Tap what you want to clear.' : id === 'switch' ? 'Swap any two neighbours.' : id ? 'Tap the item to turn into it.' : run!.level.tip ?? TIP);
 }
 
 /** Hammer and Switch wait for a spot on the board. The rest work at once, so they ask first. */
@@ -645,6 +668,15 @@ async function choosePower(id: PowerUp) {
       use();
     }, stay);
   }
+}
+
+/** The tray of the level for testing. Everything in it is free. */
+async function chooseTool(id: Aim | 'mixtape') {
+  await view.whenIdle();
+  if (dialog.open || document.body.dataset.screen !== 'game') return;
+  const same = aiming === id;
+  takeAim(id === 'mixtape' || same ? null : id);
+  if (id === 'mixtape') void view.shuffle();
 }
 
 async function settled() {
@@ -726,16 +758,23 @@ $('continue').addEventListener('click', resume);
 $('hint').addEventListener('click', () => view.showHint());
 $('tray').addEventListener('click', (e) => {
   const id = clicked(e, 'power') as PowerUp | undefined;
-  if (id) void choosePower(id);
+  if (id) return void choosePower(id);
+  const tool = clicked(e, 'tool') as Aim | 'mixtape' | undefined;
+  if (tool) void chooseTool(tool);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && aiming && !dialog.open) takeAim(null);
 });
+// Another board drops in at once, without the curtains.
+const again = () => void test(async () => {});
+testBoard.addEventListener('change', again);
+$('test-new').addEventListener('click', again);
 $('shop').addEventListener('click', openShop);
 $('photos').addEventListener('click', openPhotos);
 $('gear').addEventListener('click', () => void openSettings());
 $('dialog-body').addEventListener('click', (e) => {
-  const setting = (e.target as HTMLElement).closest('#sound, #all-albums, #set-gold')?.id;
+  const setting = (e.target as HTMLElement).closest('#sound, #all-albums, #set-gold, #test-level')?.id;
+  if (setting === 'test-level') return void openTest();
   if (setting) return setting === 'sound' ? toggleSound() : setting === 'all-albums' ? toggleAlbums() : setGold();
   const look = clicked(e, 'look') as Look | undefined;
   if (look) return setLook(look);

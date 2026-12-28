@@ -35,6 +35,8 @@ export interface Level {
   wheels?: WheelMap;
   /** What the love meter loses with every move. The level is lost if it runs empty. Without this there is no meter. */
   drain?: number;
+  /** Never won or lost. Only the level for testing is. */
+  endless?: boolean;
   tip?: string;
 }
 
@@ -112,6 +114,7 @@ export class Run {
   }
 
   get status(): Status {
+    if (this.level.endless) return 'playing';
     if (this.level.goals.every((goal, i) => this.done[i] >= goal.count)) return 'won';
     return this.unlimited || (this.movesLeft > 0 && !this.board.rang && !this.heartbroken) ? 'playing' : 'lost';
   }

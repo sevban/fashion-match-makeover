@@ -4,6 +4,7 @@ import { BOOSTS, POWERUPS, SHOP, type Boost, type ItemId, type PowerUp, type Wal
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
 import type { Save } from './storage';
+import type { Aim } from './view/boardView';
 import { beltSvg, bouquetSvg, goldenSvg, iceSvg, loveSvg, movingSvg, obstacleSvg, pieceSvg, portalSvg, wheelSvg } from './view/art';
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -115,7 +116,8 @@ export const settingsHtml = ({ muted, look, buttons, allAlbums, wallet }: Pick<S
   `<h2>Settings</h2>${switchHtml('sound', 'Sound', !muted, `<svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}${muted ? CROSS : WAVES}</svg>`)}
     ${choicesHtml('look', 'Look', LOOKS, look)}
     ${choicesHtml('style', 'Buttons', BUTTONS, buttons)}
-    <h3>For testing</h3>${switchHtml('all-albums', 'Unlock all albums', allAlbums)}
+    <h3>For testing</h3><button id="test-level" type="button">Open the test level</button>
+    ${switchHtml('all-albums', 'Unlock all albums', allAlbums)}
     <div class="set-gold"><input id="gold-amount" type="number" inputmode="numeric" min="0" max="${MOST_GOLD}" step="1" value="${wallet.gold}" aria-label="Gold amount"><button id="set-gold" type="button">Set gold</button></div>
     <p role="status">You have ${goldHtml(wallet.gold)}</p>`;
 
@@ -160,6 +162,19 @@ export function trayHtml(wallet: Wallet, aiming: PowerUp | null, unlimited: bool
     const off = unlimited && (id === 'moves' || id === 'unlimited');
     return `<button type="button" data-power="${id}" aria-pressed="${aiming === id}" aria-label="${SHOP[id].name}, ${own ? `you have ${own}` : `${SHOP[id].price} gold`}" title="${SHOP[id].name}" ${off ? 'disabled' : ''}><i>${itemSvg(id)}</i><span class="${own ? 'count' : 'count none'}">${own || '+'}</span></button>`;
   }).join('');
+}
+
+/** The tray of the level for testing: special pieces to put on the board, and power-ups that cost nothing. */
+export function testTrayHtml(aiming: Aim | null): string {
+  const tools: [id: Aim | 'mixtape', name: string, icon: string][] = [
+    ['wings', 'Wings', pieceSvg(0, 'wings', 120)],
+    ['row', 'Arrow across', pieceSvg(1, 'row', 120)],
+    ['col', 'Arrow down', pieceSvg(1, 'col', 120)],
+    ['firework', 'Firework', pieceSvg(4, 'firework', 120)],
+    ['ball', 'Disco ball', pieceSvg(-1, 'ball', 120)],
+    ...(['kiss', 'switch', 'mixtape'] as const).map((id): [typeof id, string, string] => [id, SHOP[id].name, itemSvg(id)]),
+  ];
+  return tools.map(([id, name, icon]) => `<button type="button" data-tool="${id}" aria-pressed="${aiming === id}" aria-label="${name}" title="${name}"><i>${icon}</i></button>`).join('');
 }
 
 /** Icons for an open photo. The ad one means a video plays first. */

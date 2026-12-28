@@ -2,7 +2,7 @@ import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security p
 import { Application, Container, FillGradient, Graphics, Sprite, type Texture } from 'pixi.js';
 import { setsOf, type Board } from '../core/board';
 import { BIG_COMBO, COMBO_LEVELS, comboLevel, comboWord } from '../core/combo';
-import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Step, type Turn } from '../core/types';
+import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Special, type Step, type Turn } from '../core/types';
 import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
 import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
 import { STAR_GAP, orderEndings, starsAt, type Ending } from './finale';
@@ -68,12 +68,16 @@ interface Node {
 
 /** Power-ups that act on the board. */
 export type Tool = 'kiss' | 'switch' | 'mixtape';
+/** What can wait for the player to pick a spot: a power-up, or a special piece to put there in the level for testing. */
+export type Aim = 'kiss' | 'switch' | Exclude<Special, 'none'>;
 
 interface Callbacks {
   /** A move was accepted. Its steps are about to be played. `tool` is the power-up that made it, if any. */
   onTurn: (turn: Turn, tool: Tool | null) => void;
   onStep: (step: Step) => void;
   onSettled: () => void;
+  /** A special piece was put where the player chose. */
+  onPut: () => void;
   onMessage: (text: string) => void;
 }
 
@@ -134,6 +138,8 @@ export class BoardView {
   private locked = false;
   /** A power-up waiting for the player to choose where it goes. */
   private tool: Tool | null = null;
+  /** A special piece waiting in the same way. */
+  private putting: Special | null = null;
   private waiting: (() => void)[] = [];
   private selected: number | null = null;
   private press: { cell: number; x: number; y: number; wasSelected: boolean } | null = null;
@@ -190,9 +196,7 @@ export class BoardView {
     this.busy = true;
     this.locked = false;
     this.board = board;
-    this.tool = null;
-    this.select(null);
-    this.wake();
+    this.aim(null);
     for (const node of this.nodes.values()) node.sprite.destroy();
     this.nodes.clear();
     for (const sprite of this.films.values()) sprite.destroy();
@@ -395,18 +399,17 @@ export class BoardView {
   /** Ignore input, for example once the level has ended. */
   lock() {
     this.locked = true;
-    this.tool = null;
-    this.select(null);
-    this.wake();
+    this.aim(null);
   }
 
   unlock() {
     this.locked = false;
   }
 
-  /** Use a power-up on whatever the player picks next, or put it away with null. */
-  aim(tool: 'kiss' | 'switch' | null) {
-    this.tool = tool;
+  /** Use a power-up on whatever the player picks next, or turn that into a special piece. Null puts it away. */
+  aim(at: Aim | null) {
+    this.tool = at === 'kiss' || at === 'switch' ? at : null;
+    this.putting = at === 'kiss' || at === 'switch' ? null : at;
     this.select(null);
     this.wake();
   }
@@ -456,6 +459,10 @@ export class BoardView {
         void this.hammer(cell);
         return;
       }
+      if (this.putting) {
+        this.put(cell, this.putting);
+        return;
+      }
       if (this.refuse(cell)) return;
       // Pressing a special piece never completes a swap, because a tap has to set it off.
       if (this.selected !== null && adjacent(this.selected, cell) && !this.tapsOff(cell)) {
@@ -503,6 +510,7 @@ export class BoardView {
       }
       if (!arrow) {
         if (this.tool === 'kiss') void this.hammer(this.focus);
+        else if (this.putting) this.put(this.focus, this.putting);
         else if (this.refuse(this.focus)) return;
         else if (this.selected !== this.focus) this.select(this.focus);
         else if (this.tapsOff(this.focus)) void this.setOff(this.focus);
@@ -630,6 +638,17 @@ export class BoardView {
     this.select(null);
     await this.effects.hammer(cell);
     await this.finishTurn(turn, cell, 'kiss');
+  }
+
+  private put(cell: number, special: Special) {
+    if (!this.board.put(cell, special)) return this.on.onMessage('That can’t become a special piece. Tap a plain item.');
+    const piece = this.board.grid[cell]!;
+    const node = this.nodes.get(piece.id)!;
+    this.dress(node, piece);
+    this.aim(null);
+    this.sounds.create();
+    void this.tweens.to(220, (t) => (node.scale = 0.5 + 0.5 * t), { ease: backOut });
+    this.on.onPut();
   }
 
   private async setOff(cell: number) {

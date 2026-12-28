@@ -313,6 +313,17 @@ export class Board {
     }
   }
 
+  /** Turn the item at this cell into a special piece. False if something other than a free item is there. */
+  put(cell: number, special: Special): boolean {
+    const piece = this.grid[cell]!;
+    if (heldBy(piece) || isGap(piece) || isBouquet(piece) || carries(piece)) return false;
+    piece.special = special;
+    if (special === 'ball') piece.kind = -1;
+    // What was a disco ball becomes an item that lines up with nothing.
+    else if (piece.kind < 0) piece.kind = this.kinds.find((kind) => !findMatches(this.grid.map((p, at) => (at === cell ? { ...piece, kind } : p))).length) ?? this.kinds[0];
+    return true;
+  }
+
   /** Play out every cascade after the first step. Once it is quiet love potions work, belts run, wheels turn, balloons float, rivals walk and portals change places, which can start more, and ivy spreads. None of that happens when a power-up made the move. */
   private settle(first: Step | null, { pair = false, move = false } = {}): Turn {
     const steps = first ? [first] : [];

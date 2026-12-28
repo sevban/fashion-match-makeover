@@ -118,7 +118,10 @@ body[data-screen=map] main, body[data-screen=game] #map { display: none; }
 #till p { grid-area: 2 / 1; display: flex; align-items: baseline; gap: 6px; font-size: 14px; white-space: nowrap; }
 #moves { min-width: 2ch; font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .few #moves { color: #b3002d; }
-#till #goals { grid-area: 1 / 2 / 3 / 3; }
+#till :is(#goals, #test) { grid-area: 1 / 2 / 3 / 3; }
+/* In place of the goals, in the level for testing. */
+#test { display: grid; gap: 6px; padding: 0; border: 0; }
+#test select { width: 100%; min-height: 44px; padding: 0 8px; border: 2px solid #fff; border-radius: 22px; background: rgb(255 255 255 / .85); color: var(--wine); font: 700 16px/1 'Outfit Variable', system-ui, sans-serif; }
 /* The love meter, in levels that have one. */
 #meter { grid-area: 3 / 1 / 4 / -1; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 6px; margin-top: 2px; }
 #meter svg { display: block; width: 30px; height: 30px; }
@@ -246,6 +249,7 @@ dialog > button { flex: none; width: 100%; white-space: normal; }
 :is(#purse, #till) button { border-radius: 22px; }
 
 #tray { display: grid; grid-template-columns: repeat(5, minmax(0, 64px)); justify-content: center; gap: 8px; padding-top: 8px; }
+#tray.testing { grid-template-columns: repeat(4, minmax(0, 64px)); }
 /* The boosts to start a level with are bare icons, with how many there are at the top right, or a checkmark on the ones picked. */
 .starters { display: flex; justify-content: center; gap: 12px; margin-top: 9px; }
 .starters button { position: relative; width: 50px; height: 48px; padding: 0; border-radius: 14px; background: none; }
@@ -356,7 +360,11 @@ button:disabled { opacity: .5; }
 .compact #till button { padding: 0 10px; min-height: 40px; font-size: 14px; }
 .compact #till p { grid-area: 2 / 1; flex-direction: column; align-items: start; gap: 0; font-size: 12px; }
 .compact #moves { font-size: 26px; }
-.compact #till #goals { grid-area: 2 / 2; flex-wrap: nowrap; justify-content: end; gap: 4px; }
+.compact #till :is(#goals, #test) { grid-area: 2 / 2; }
+.compact #goals { flex-wrap: nowrap; justify-content: end; gap: 4px; }
+.compact #test { grid-template-columns: minmax(0, 1fr) auto; }
+.compact #test select { min-height: 40px; }
+.compact #tray.testing { grid-template-columns: repeat(8, minmax(0, 46px)); gap: 5px; }
 .compact #goals li { flex: 0 1 48px; font-size: 16px; }
 .compact #goals svg { width: min(38px, 100%); height: 38px; }
 .compact #tray { padding-top: 4px; }
@@ -373,7 +381,7 @@ button:disabled { opacity: .5; }
     padding: 30px 28px 26px;
   }
   #till { grid-area: 2 / 1; }
-  #tray { grid-area: 3 / 1; grid-template-columns: repeat(3, 64px); gap: 12px; padding: 0; }
+  #tray, #tray.testing { grid-area: 3 / 1; grid-template-columns: repeat(3, 64px); gap: 12px; padding: 0; }
   #stage { grid-area: 1 / 2 / -1 / 3; height: 100%; }
   #message { grid-area: 4 / 1; }
   #till { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 24px; }
@@ -404,13 +412,19 @@ button:disabled { opacity: .5; }
   #till { grid-area: 1 / 2; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 10px; }
   #level { grid-area: 1 / 1; }
   #till p { grid-area: 1 / 2; }
-  #till #goals { grid-area: 2 / 1 / 3 / 3; }
+  #till :is(#goals, #test) { grid-area: 2 / 1 / 3 / 3; }
+  #test { grid-template-columns: minmax(0, 1fr) auto; }
   #till div { grid-area: 4 / 1 / 5 / 3; grid-template-columns: 1fr 1fr; }
   /* With a meter or a fifth goal, the goals keep to one row. */
   #till:has(#meter:not([hidden]), li:nth-child(5)) { gap: 6px 10px; }
   #till:has(#meter:not([hidden]), li:nth-child(5)) #goals { flex-wrap: nowrap; }
   #till:has(#meter:not([hidden]), li:nth-child(5)) #goals svg { width: min(36px, 100%); height: 36px; }
   #tray { grid-area: 2 / 2; gap: 6px; padding: 0; }
+  #tray.testing { gap: 4px 6px; }
+  #tray.testing button { height: 40px; min-height: 40px; }
+  #tray.testing i svg { width: 34px; height: 34px; }
+  #till:has(#test:not([hidden])) { gap: 3px 10px; padding-block: 6px; }
+  #till:has(#test:not([hidden])) :is(button, select) { min-height: 36px; }
   #tray button { height: 46px; }
   #tray i svg { width: 38px; height: 38px; }
   #message { grid-area: 3 / 2; padding: 0; }
