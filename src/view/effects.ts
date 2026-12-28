@@ -27,6 +27,7 @@ const MAX_STARS = 360;
 const PAINT_MS = 4;
 /** How long a combo message stays. */
 const MESSAGE_MS = 1500;
+const FADE_MS = 250;
 const MESSAGE_ROOM = COLS * CELL - 80;
 /** Items take a moment to go. The laser runs this far behind, so they vanish in the light and not after it. */
 const LASER_LAG_MS = 36;
@@ -55,8 +56,8 @@ interface Star {
 /** Everything that flashes and fades above the pieces. Coordinates are board units, 100 to a cell. */
 export class Effects {
   readonly layer = new Container();
-  /** Called as a message appears. */
-  onMessage: (word: string) => void = () => {};
+  /** Called as a message appears. Returns how many milliseconds it has to stay at least. */
+  onMessage: (word: string) => number = () => 0;
   private stars: Star[] = [];
   private spare: Sprite[] = [];
   /** Messages share the middle of the board, so they take turns. */
@@ -411,9 +412,9 @@ export class Effects {
   praise(word: string, onShow = () => {}): Promise<void> {
     return this.inTurn(async () => {
       onShow();
-      this.onMessage(word);
+      const ms = Math.max(MESSAGE_MS, this.onMessage(word) + FADE_MS);
       const text = this.words(word);
-      await this.tweens.to(MESSAGE_MS, (t) => this.pop(text, t * MESSAGE_MS), { ease: (t) => t });
+      await this.tweens.to(ms, (t) => this.pop(text, t * ms, ms), { ease: (t) => t });
       text.destroy({ texture: true, textureSource: true });
     });
   }
@@ -502,9 +503,9 @@ export class Effects {
   }
 
   /** Springs up at the start, and fades at the end. */
-  private pop(text: Sprite, ms: number) {
+  private pop(text: Sprite, ms: number, length: number) {
     text.scale.set(this.calm() ? 1 : 0.4 + 0.6 * backOut(Math.min(1, ms / 300)));
-    text.alpha = Math.min(1, (MESSAGE_MS - ms) / 250);
+    text.alpha = Math.min(1, (length - ms) / FADE_MS);
   }
 
   private flash(wait: number, ms: number, draw: (g: Graphics, t: number) => void) {

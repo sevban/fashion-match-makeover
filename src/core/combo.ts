@@ -12,12 +12,12 @@ export const BIG_COMBO = 2;
 /** From this level on, Cupid's arrow bursts a huge heart in place of the kiss. About two in five of the big combos are this big. */
 export const HUGE_COMBO = 3;
 
-/** Each one is also spoken, so a new message needs a clip from `tools/voices.py`. */
+/** Each one is also spoken, so a new message needs a clip in `src/view/voices`. */
 export const WORDS = [
-  ['Sweet!', 'Cute move!', 'Hey, you!', 'Well, hello!'],
-  ['Charming!', 'So smooth!', 'Heart flutter!', 'Total crush!'],
+  ['Sweet!', 'Cute move!'],
+  ['Charming!', 'So smooth!', 'Well, hello!', 'Total crush!'],
   ['Smitten!', 'Mwah!', 'What a kiss!', 'Swoon!'],
-  ['Swept away!', 'Head over heels!', 'Love at first swipe!', 'Irresistible!'],
+  ['Swept away!', 'Head over heels!', 'You rock!', 'Irresistible!'],
 ];
 
 export const COMBO_LEVELS = WORDS.length;

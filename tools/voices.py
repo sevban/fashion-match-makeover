@@ -1,10 +1,11 @@
-"""Records the spoken combo messages into src/view/voices. Only the clips go in the game, never the speech model.
+"""Records the combo messages that have no clip of their own yet into src/view/voices. The others came as finished clips.
+Only the clips go in the game, never the speech model.
 
     pip install kokoro-onnx numpy
     python tools/voices.py kokoro-v1.0.onnx voices-v1.0.bin
 
 Needs ffmpeg. Both files are at https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
-The model is Kokoro 82M (Apache 2.0). Each clip has to be shorter than its message is on screen, 1.5 seconds.
+The model is Kokoro 82M (Apache 2.0).
 """
 import subprocess
 import sys
@@ -20,22 +21,13 @@ OUT = Path(__file__).parent.parent / 'src/view/voices'
 # A full stop sounds softer than an exclamation mark.
 # File name (as `voiceFile` in src/view/sound.ts makes it): what to say, how fast, and whether it is spelled in phonemes.
 LINES = {
-    'sweet': ('Sweet.', 0.8, False),
-    'cute-move': ('Cute move.', 0.8, False),
-    'hey-you': ('Hey, you.', 0.8, False),
-    'well-hello': ('Well, hello.', 0.8, False),
-    'charming': ('Charming.', 0.8, False),
     'so-smooth': ('So smooth.', 0.8, False),
-    'heart-flutter': ('Heart flutter.', 0.8, False),
     'total-crush': ('Total crush.', 0.8, False),
     'smitten': ('smˈɪtən.', 0.8, True),
     'mwah': ('mwˈæ.', 0.8, True),
-    'what-a-kiss': ('What a kiss.', 0.8, False),
     'swoon': ('Swoon.', 0.8, False),
     'swept-away': ('Swept away.', 0.8, False),
     'head-over-heels': ('Head over heels.', 0.8, False),
-    'love-at-first-swipe': ('Love at first swipe.', 0.88, False),
-    'irresistible': ('Irresistible.', 0.8, False),
 }
 
 

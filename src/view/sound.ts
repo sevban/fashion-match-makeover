@@ -55,13 +55,13 @@ export function patter(landings: number[]): number[] {
   return taps;
 }
 
-/** A woman saying each combo message, as short clips built into the page. `tools/voices.py` records them. */
+/** A woman saying each combo message, as short clips built into the page. `tools/voices.py` recorded some of them. */
 const VOICES = import.meta.glob<string>('./voices/*.mp3', { eager: true, query: '?inline', import: 'default' });
 /** How far the other sounds are turned down under the voice. */
 const DUCKED = 0.4;
 const VOICE_VOLUME = 1.6;
 
-/** The clip for a message: 'Hey, you!' is `hey-you`. */
+/** The clip for a message: 'Well, hello!' is `well-hello`. */
 export const voiceFile = (word: string) => word.toLowerCase().replace(/[^a-z ]/g, '').replaceAll(' ', '-');
 
 /** The clip's data, or undefined for a message nobody says. */
@@ -104,10 +104,12 @@ export class Sounds {
     if (cues.length) this.start((synth) => cues.forEach((cue) => synth.play(cue)));
   }
 
-  /** Says a message, if there is a voice for it. */
-  say(word: string) {
+  /** Says a message, if there is a voice for it. Returns how many milliseconds that takes, or 0 for silence. */
+  say(word: string): number {
     const buffer = this.voices.get(voiceFor(word) ?? '');
-    if (buffer) this.start((synth) => synth.say(buffer));
+    if (!buffer || this.muted) return 0;
+    this.start((synth) => synth.say(buffer));
+    return buffer.duration * 1000;
   }
 
   private start(sound: (synth: Synth) => void) {
