@@ -87,7 +87,7 @@ export class Effects {
     });
   }
 
-  private sparkle(x: number, y: number, color: number, count: number, force = 1, texture = starTexture()) {
+  sparkle(x: number, y: number, color: number, count: number, force = 1, texture = starTexture()) {
     if (this.calm()) return;
     for (let i = 0; i < count && this.stars.length < MAX_STARS; i++) {
       const sprite = this.spare.pop() ?? new Sprite({ anchor: 0.5 });

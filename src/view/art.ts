@@ -179,16 +179,33 @@ function portalRim(pair: number, out: boolean): Art {
   return [ring, `${out ? `<ellipse cx="50" cy="${y - 1}" rx="37" ry="5" fill="#fff"/>` : ''}<path d="M41 ${y - 3}l9 5 9-5" fill="none" stroke="${out ? '#2a0420' : hex(PORTAL_COLORS[pair])}" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>`];
 }
 
-/** A golden portal, over the item. It counts down the moves until it is ready, and then shows a star. */
-function goldenRim(left: number): Art {
-  const badge = left
-    ? `<text x="50" y="30" text-anchor="middle" font-family="system-ui, sans-serif" font-size="25" font-weight="800" fill="#4a1030">${left}</text>`
-    : '<path transform="translate(50 21.500) scale(1.150)" d="M0-11l3.200 6.800 7.300 1-5.300 5.100 1.300 7.300L0 5.700l-6.500 3.500 1.300-7.300-5.300-5.100 7.300-1z" fill="#e0284f"/>';
-  return [icon('golden', 108, 50, 14, 0, 0.8), badge];
+/** Where the foot of a golden portal is in its drawing. It stands on the top edge of its square. */
+export const DOME_FOOT = 96;
+
+/** A golden portal: a dome that stands on the edge of the board, outside it. It counts down the moves until it is ready, and then lights up with a star. */
+function goldenDome(left: number): Art {
+  const [top, bottom] = left ? ['#a03a94', '#4a1050'] : ['#ff8cc6', '#d3145f'];
+  const pearls = [-72, -36, 36, 72].map((deg) => {
+    const angle = (deg * Math.PI) / 180;
+    return `<circle cx="${(50 + 34 * Math.sin(angle)).toFixed(1)}" cy="${(52 - 34 * Math.cos(angle)).toFixed(1)}" r="2.600" fill="#fff8e0"/>`;
+  });
+  const body = `<linearGradient id="dome-gold" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#ffd34d"/><stop offset="1" stop-color="#e08a08"/></linearGradient>
+    <radialGradient id="dome-glass-${left ? 'dim' : 'lit'}" cy=".4" r=".75"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></radialGradient>
+    <path d="M11 86V52a39 39 0 0 1 78 0v34z" fill="url(#dome-gold)" stroke="#a85a00" stroke-width="2"/>
+    <path d="M21 84V52a29 29 0 0 1 58 0v32z" fill="url(#dome-glass-${left ? 'dim' : 'lit'})" stroke="#a85a00" stroke-width="2"/>
+    ${pearls.join('')}
+    ${heart(50, 13, 11, 'fill="#f0306e" stroke="#fff3b0" stroke-width=".2"')}<ellipse cx="45.500" cy="8.500" rx="2.800" ry="1.800" fill="#fff" fill-opacity=".85" transform="rotate(-30 45.500 8.500)"/>`;
+  const inside = left
+    ? `<text x="50" y="72" text-anchor="middle" font-family="system-ui, sans-serif" font-size="40" font-weight="800" fill="#fff">${left}</text>`
+    : icon('star', 48, 50, 56);
+  const front = `<linearGradient id="dome-lip" x2="0" y2="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".4" stop-color="#ffcf3d"/><stop offset="1" stop-color="#c96f00"/></linearGradient>
+    <path d="M27 58v-6a23 23 0 0 1 15-21.500" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/>
+    <rect x="4" y="81" width="92" height="${DOME_FOOT - 81}" rx="7" fill="url(#dome-lip)" stroke="#a85a00" stroke-width="2"/><path d="M12 85.500h76" stroke="#fff" stroke-opacity=".75" stroke-width="2.500" stroke-linecap="round"/>`;
+  return [body, inside, front];
 }
 
 /** The golden portal in the help. */
-export const goldenSvg = (px = TEXTURE_PX) => picture(shift(goldenRim(0), 0, 36, 1), px);
+export const goldenSvg = (px = TEXTURE_PX) => picture(goldenDome(0), px);
 
 /** A portal by itself, as goals show it: a heart on its way through. */
 export const portalSvg = (px = TEXTURE_PX) => picture(portalArt(), px);
@@ -240,7 +257,7 @@ const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `
 export const textureFor = ({ kind, special, layers, gift, key: carries }: Pick<Piece, 'kind' | 'special' | 'layers' | 'gift' | 'key'>) =>
   textures.get(kind === BOUQUET ? 'bouquet' : kind === IVY ? 'ivy' : kind === DOOR ? 'door' : kind === CAKE ? 'nothing' : kind === BALLOON ? 'balloon' : kind === RIVAL ? `rival-${layers}` : isDiary(kind) ? `diary-${coverOf(kind)}` : carries ? `${kind}-key` : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
-export const goldenTexture = (part: 'glow' | number) => textures.get(`golden-${part}`)!;
+export const goldenTexture = (left: number) => textures.get(`golden-${left}`)!;
 export const clockTexture = (left: number) => textures.get(`clock-${Math.min(left, CLOCK_MAX)}`)!;
 export const wheelTexture = (part: 'tile' | 'disc') => textures.get(part === 'tile' ? 'wheel' : 'wheel-disc')!;
 export const hubTexture = (left: number) => textures.get(`hub-${left}`)!;
@@ -342,7 +359,6 @@ export async function loadTextures() {
     ...cupidPictures(),
     ...Array.from({ length: WHEEL_EVERY }, (_, i): [string, string] => [`hub-${i + 1}`, wrap(hubArt(i + 1), TEXTURE_PX / 2)]),
     ['doorstep', wrap(DOORSTEP, TEXTURE_PX)],
-    ['golden-glow', wrap(portalGlow(GOLD, true), TEXTURE_PX)],
     ...PORTAL_COLORS.flatMap((color, pair) =>
       (['in', 'out'] as const).flatMap((end): [string, string][] => [
         [`portal-${pair}-${end}-glow`, wrap(portalGlow(color, end === 'out'), TEXTURE_PX)],
@@ -377,7 +393,7 @@ export async function loadTextures() {
     ['bubble', [icon('bubble')], TEXTURE_PX, false],
     // The left wing, with its joint in the middle. The right one is its mirror image.
     ['wing', [icon('wing', 66, 26, 36)], TEXTURE_PX, false],
-    ...Array.from({ length: GOLD_EVERY + 1 }, (_, left): (typeof painted)[number] => [`golden-${left}`, goldenRim(left), TEXTURE_PX, false]),
+    ...Array.from({ length: GOLD_EVERY + 1 }, (_, left): (typeof painted)[number] => [`golden-${left}`, goldenDome(left)]),
     ...PORTAL_COLORS.flatMap((_, pair) => (['in', 'out'] as const).map((end): (typeof painted)[number] => [`portal-${pair}-${end}-rim`, portalRim(pair, end === 'out'), TEXTURE_PX, false])),
     ['ball', pieceArt(-1, 'ball')],
     ...KINDS.flatMap((name, kind): typeof painted => {

@@ -18,7 +18,7 @@ import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/s
 import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
 import { $, AD_ICON, anyLevelHtml, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, testTrayHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
-import { BoardView, type Aim } from './view/boardView';
+import { BoardView, tallness, type Aim } from './view/boardView';
 import { ENDINGS } from './view/finale';
 
 const UNCOVER_MS = 400;
@@ -94,7 +94,7 @@ function arrange() {
   document.body.classList.remove('compact');
   const stage = $('stage');
   const main = stage.parentElement!;
-  if (!BESIDE.matches && (stage.clientHeight < stage.clientWidth || main.scrollHeight > main.clientHeight)) document.body.classList.add('compact');
+  if (!BESIDE.matches && (stage.clientHeight < stage.clientWidth * tallness(run!.board) || main.scrollHeight > main.clientHeight)) document.body.classList.add('compact');
   shrink('tip');
 }
 window.addEventListener('resize', arrange);
