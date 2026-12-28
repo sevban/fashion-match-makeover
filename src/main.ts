@@ -167,9 +167,7 @@ function showMap() {
   if (save.run) $('continue').textContent = `Continue level ${save.run.level}`;
   // The next place to go, or the last one when every level is beaten.
   if (arriving) ($('path').querySelector('.next b') ?? $('path').querySelector('[data-level="300"] b'))?.scrollIntoView({ block: 'center' });
-  const beaten = save.stars.length;
-  $('progress').textContent =
-    beaten === LEVELS.length ? 'Every level beaten. Replay any of them for more stars.' : `${beaten} of ${LEVELS.length} levels beaten`;
+  $('progress').hidden = save.stars.length < LEVELS.length;
 }
 
 const swish = (ms: number) => view.sounds.curtain(ms);
