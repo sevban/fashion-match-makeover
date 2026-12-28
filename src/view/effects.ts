@@ -2,6 +2,7 @@ import { Color, Container, Graphics, Sprite, Text, TilingSprite, type Ticker } f
 import { BEAM_MS, FLY_MS, LASER_CHARGE_MS, LASER_END_MS, LASER_PATH, LASER_STEP_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
 import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, laserTexture, starTexture, textureFor, wingTexture } from './art';
+import { playCupid } from './cupid';
 import { playFinale, type Ending } from './finale';
 import { messageSprite, orderMessage, paintAhead } from './glassText';
 import { CELL, centerX, centerY } from './grid';
@@ -451,6 +452,15 @@ export class Effects {
         }
       }, { ease: (t) => t });
       kiss.destroy({ children: true });
+    });
+    return this.praise(word);
+  }
+
+  /** For the biggest combos: Cupid's arrow bursts a huge heart. The message comes after. */
+  cupid(word: string, onShow = () => {}): Promise<void> {
+    void this.inTurn(() => {
+      onShow();
+      return playCupid(this.layer, this.tweens, this.calm());
     });
     return this.praise(word);
   }

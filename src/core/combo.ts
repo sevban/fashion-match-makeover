@@ -9,6 +9,8 @@ const LEVELS = [
 ];
 /** From this level on, a combo is big enough for the huge kiss. A casual player sees about one a game level. */
 export const BIG_COMBO = 2;
+/** From this level on, Cupid's arrow bursts a huge heart in place of the kiss. About two in five of the big combos are this big. */
+export const HUGE_COMBO = 3;
 
 const WORDS = [
   ['Sweet!', 'Cute move!', 'Hey, you!', 'Ooh la la!'],
