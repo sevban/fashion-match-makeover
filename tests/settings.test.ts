@@ -3,7 +3,7 @@ import { LEVELS } from '../src/core/levels';
 import { load, store } from '../src/storage';
 import { albumHtml, girlsHtml } from '../src/story/album';
 import { GIRLS } from '../src/story/girls';
-import { settingsHtml } from '../src/ui';
+import { anyLevelHtml, settingsHtml } from '../src/ui';
 
 describe('the settings for testing', () => {
   const kept = new Map<string, string>();
@@ -30,6 +30,11 @@ describe('the settings for testing', () => {
     expect(settingsHtml({ muted: false, look: 'glass', buttons: 'glossy', allAlbums: true, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="true"/);
     expect(settingsHtml({ muted: false, look: 'glass', buttons: 'glossy', allAlbums: false, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="false"/);
     expect(settingsHtml({ muted: false, look: 'glass', buttons: 'glossy', allAlbums: false, wallet })).toContain('value="1234"');
+  });
+  it('list every level once, with the one reached marked', () => {
+    const html = anyLevelHtml(7);
+    expect([...html.matchAll(/data-any="(\d+)"/g)].map((m) => Number(m[1]))).toEqual(LEVELS.map((_, i) => i + 1));
+    expect(html.match(/data-any="\d+"[^>]*aria-current/g)).toEqual(['data-any="7" aria-label="Level 7" aria-current']);
   });
   it('open every photo of every girl', () => {
     expect(girlsHtml(LEVELS.length).match(/data-girl=/g)).toHaveLength(GIRLS.length);

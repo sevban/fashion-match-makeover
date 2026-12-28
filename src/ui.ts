@@ -1,6 +1,7 @@
 import { BUTTONS, LOOKS } from './city/looks';
 import { LOVE_FULL, type Goal, type Level } from './core/level';
-import { BOOSTS, POWERUPS, SHOP, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
+import { CHAPTERS } from './core/levels';
+import { BOOSTS, CHAPTER, POWERUPS, SHOP, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
 import { KINDS, type KindName, type Obstacle } from './core/types';
 import { COIN, itemSvg } from './itemArt';
 import type { Save } from './storage';
@@ -117,6 +118,7 @@ export const settingsHtml = ({ muted, look, buttons, allAlbums, wallet }: Pick<S
     ${choicesHtml('look', 'Look', LOOKS, look)}
     ${choicesHtml('style', 'Buttons', BUTTONS, buttons)}
     <h3>For testing</h3><button id="test-level" type="button">Open the test level</button>
+    <button id="any-level" type="button">Play any level</button>
     ${switchHtml('all-albums', 'Unlock all albums', allAlbums)}
     <div class="set-gold"><input id="gold-amount" type="number" inputmode="numeric" min="0" max="${MOST_GOLD}" step="1" value="${wallet.gold}" aria-label="Gold amount"><button id="set-gold" type="button">Set gold</button></div>
     <p role="status">You have ${goldHtml(wallet.gold)}</p>`;
@@ -163,6 +165,11 @@ export function trayHtml(wallet: Wallet, aiming: PowerUp | null, unlimited: bool
     return `<button type="button" data-power="${id}" aria-pressed="${aiming === id}" aria-label="${SHOP[id].name}, ${own ? `you have ${own}` : `${SHOP[id].price} gold`}" title="${SHOP[id].name}" ${off ? 'disabled' : ''}><i>${itemSvg(id)}</i><span class="${own ? 'count' : 'count none'}">${own || '+'}</span></button>`;
   }).join('');
 }
+
+/** Every level by chapter, for testing. `next` is the one the player has reached. */
+export const anyLevelHtml = (next: number) =>
+  `<h2>Play any level</h2><p>It starts at once. It earns no stars or gold, and the map stays as it is.</p>
+    ${CHAPTERS.map(({ brings, levels }, i) => `<h3>${i + 1}. ${brings}</h3><div class="any">${levels.map((_, j) => i * CHAPTER + j + 1).map((n) => `<button type="button" data-any="${n}" aria-label="Level ${n}"${n === next ? ' aria-current="true"' : ''}>${n}</button>`).join('')}</div>`).join('')}`;
 
 /** The tray of the level for testing: special pieces to put on the board, and power-ups that cost nothing. */
 export function testTrayHtml(aiming: Aim | null): string {
