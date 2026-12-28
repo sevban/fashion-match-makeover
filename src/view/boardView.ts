@@ -25,8 +25,9 @@ const DOME_LIP = 2;
 const domed = (board: Board) => board.golden.some(({ cell }) => rowOf(cell) === 0);
 /** How tall a board is for its width. */
 export const tallness = (board: Board) => (SPAN + (domed(board) ? DOME_ROOM : 0)) / SPAN;
-/** Pieces are drawn inside the cell with a small gap round them. */
-const PIECE_SCALE = ((CELL * 0.9) / 100) * (TEXTURE_UNITS / 240);
+/** The size of a piece, in squares. The rest is the gap round it. */
+const PIECE_SIZE = 0.81;
+const PIECE_SCALE = ((CELL * PIECE_SIZE) / 100) * (TEXTURE_UNITS / 240);
 const PORTAL_SCALE = (CELL / 100) * (TEXTURE_UNITS / 240);
 /** Over four squares, from a texture twice as wide. */
 const CAKE_SCALE = ((CELL * 1.94) / 100) * (TEXTURE_UNITS / 480);
@@ -39,7 +40,7 @@ const COVER_SCALE = ((CELL * 0.92) / 100) * (TEXTURE_UNITS / 240);
 const BUBBLE_SCALE = ((CELL - 2) / 100) * (TEXTURE_UNITS / 240);
 /** About two thirds as wide as the item, from a texture half as wide, and how far from its middle. */
 const BADGE_SCALE = PIECE_SCALE * 1.44;
-const BADGE_AT = CELL * 0.17;
+const BADGE_AT = CELL * PIECE_SIZE * 0.19;
 /** The width of a wheel's hub, in squares. */
 const HUB_SIZE = 0.64;
 /** The width of the countdown on a moving portal, in squares. */
