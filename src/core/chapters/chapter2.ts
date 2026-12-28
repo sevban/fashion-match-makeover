@@ -5,7 +5,7 @@ import { ALL, clear, collect, send, without } from './goals';
 export const chapter2: Level[] = [
   {
     moves: 20, kinds: without('ticket'), goals: [send(15)],
-    tip: 'Match below the bright portal to pull items through the dark one.',
+    tip: 'Match below the top portal to pull items through the bottom one.',
     portals: [
       '......a.',
       '........',

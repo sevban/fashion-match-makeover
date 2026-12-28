@@ -130,8 +130,8 @@ export const LESSONS: Lesson[] = [
     level: 16, name: 'Portals', seed: 4,
     items: [EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, '......c.', '......c.', '.....c..'],
     steps: [
-      { say: 'Items that fall into the dark portal, at the bottom, come out of the bright one at the top.', look: [at(7, 1), at(0, 6)] },
-      { say: 'Make room under the bright portal. Line up these three coffees.', look: [...down(1, 0, 7), ...down(6, 0, 7), at(7, 5)], swap: [at(7, 5), at(7, 6)] },
+      { say: 'Items that fall into the portal at the bottom come out of the one at the top.', look: [at(7, 1), at(0, 6)] },
+      { say: 'Make room under the top portal. Line up these three coffees.', look: [...down(1, 0, 7), ...down(6, 0, 7), at(7, 5)], swap: [at(7, 5), at(7, 6)] },
       { say: 'Three items fell through. Match there again to send more.' },
     ],
   },
