@@ -4,7 +4,7 @@ import { ALL, clear, collect, send, without } from './goals';
 /** Golden portals, alone in the first two levels, then with everything from the earlier chapters. */
 export const chapter4: Level[] = [
   {
-    moves: 20, kinds: without('ticket'), goals: [collect('rose', 28), collect('teddy', 20)],
+    moves: 20, kinds: without('ticket'), goals: [collect('rose', 28)],
     tip: 'Golden portals count down your moves. At the star, the next item they drop is a special piece.',
     portals: [
       '...*....',

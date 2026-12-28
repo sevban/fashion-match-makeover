@@ -26,6 +26,8 @@ export interface Save {
   paid: boolean;
   /** For testing: every photo shows in the albums, whatever has been beaten. */
   allAlbums: boolean;
+  /** The levels whose lesson the player has finished or skipped. */
+  taught: number[];
 }
 
 const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
@@ -123,9 +125,9 @@ export function load(): Save {
     const stars = Array.isArray(raw.stars) ? raw.stars.filter((s: unknown) => count(s) && s >= 1 && s <= 3).slice(0, LEVELS.length) : [];
     // The firework used to be a gift box.
     for (const cell of raw.run?.board?.cells ?? []) if (cell[1] === 'box') cell[1] = 'firework';
-    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null, wallet: readWallet(raw.wallet, stars), muted: raw.muted === true, look: Object.hasOwn(LOOKS, raw.look) ? raw.look : 'glass', buttons: Object.hasOwn(BUTTONS, raw.buttons) ? raw.buttons : 'glossy', downloads: Array.isArray(raw.downloads) ? raw.downloads.filter(count) : [], paid: raw.paid === true, allAlbums: raw.allAlbums === true };
+    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null, wallet: readWallet(raw.wallet, stars), muted: raw.muted === true, look: Object.hasOwn(LOOKS, raw.look) ? raw.look : 'glass', buttons: Object.hasOwn(BUTTONS, raw.buttons) ? raw.buttons : 'glossy', downloads: Array.isArray(raw.downloads) ? raw.downloads.filter(count) : [], paid: raw.paid === true, allAlbums: raw.allAlbums === true, taught: Array.isArray(raw.taught) ? raw.taught.filter(count) : [] };
   } catch {
-    return { stars: [], run: null, wallet: newWallet([]), muted: false, look: 'glass', buttons: 'glossy', downloads: [], paid: false, allAlbums: false };
+    return { stars: [], run: null, wallet: newWallet([]), muted: false, look: 'glass', buttons: 'glossy', downloads: [], paid: false, allAlbums: false, taught: [] };
   }
 }
 

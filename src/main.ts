@@ -2,6 +2,7 @@ import '@fontsource/lobster/latin-400.css';
 import '@fontsource-variable/outfit/wght.css';
 import './style.css';
 import { LOVE_EACH, LOVE_FULL, Run, progress } from './core/level';
+import { lessonFor, looksAt, startLesson, type Lesson } from './core/lessons';
 import { LEVELS } from './core/levels';
 import { PRACTICES, practice } from './core/practice';
 import { EXTRA_MOVES, CHAPTER, SHOP, VIDEO_GOLD, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
@@ -16,7 +17,7 @@ import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
 import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
-import { $, AD_ICON, anyLevelHtml, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, testTrayHtml, trayHtml } from './ui';
+import { $, AD_ICON, anyLevelHtml, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, coachHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, lessonTrayHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, testTrayHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView, type Aim } from './view/boardView';
 import { ENDINGS } from './view/finale';
@@ -29,6 +30,8 @@ const dialog = $<HTMLDialogElement>('dialog');
 let run: Run | null = null;
 /** The level was opened from the testing menu, so it earns nothing and the story stays where it was. */
 let trial = false;
+/** The lesson on the board, the step it is at, and the level that waits for it to end. */
+let course: { lesson: Lesson; at: number; next: Run } | null = null;
 /** Goal progress as shown, which follows the animation rather than the rules. */
 let shown: number[] = [];
 /** The love meter as shown, in the same way. */
@@ -106,6 +109,7 @@ function showMoves() {
 }
 
 function showTray() {
+  if (course) return showLessonTray();
   const { endless } = run!.level;
   $('tray').classList.toggle('testing', !!endless);
   $('tray').innerHTML = endless ? testTrayHtml(aiming) : trayHtml(wallet, aiming as PowerUp | null, run!.unlimited);
@@ -181,14 +185,18 @@ async function leave() {
 }
 
 /** The level comes out from behind the curtains, unless `reveal` takes something else off it. */
-async function showGame(reveal?: () => Promise<unknown>) {
+async function showGame(reveal?: () => Promise<unknown>, lesson: typeof course = null) {
   if (!reveal) await closeCurtain();
   document.body.dataset.screen = 'game';
+  course = lesson;
+  document.body.classList.toggle('lesson', !!lesson);
+  $('coach').hidden = !lesson;
+  if (lesson) showCoach();
   view.wakeUp();
   const { endless } = run!.level;
-  $('level').textContent = endless ? 'Test level' : `Level ${run!.number}`;
+  $('level').textContent = lesson ? `Level ${lesson.next.number}` : endless ? 'Test level' : `Level ${run!.number}`;
   $('goals').hidden = !!endless;
-  $('test').hidden = !endless;
+  $('test').hidden = !endless || !!lesson;
   tell(run!.level.tip ?? TIP);
   aiming = null;
   showTray();
@@ -199,6 +207,60 @@ async function showGame(reveal?: () => Promise<unknown>) {
     await (reveal ?? partCurtain)();
     view.wakeUp();
   });
+  if (lesson && course === lesson) showStep();
+}
+
+/** What the coach has to say about the step the lesson is at. */
+function showCoach() {
+  const { lesson, at } = course!;
+  $('coach').innerHTML = coachHtml(lesson.name, lesson.steps[at].say);
+  shrink('say');
+}
+
+function showLessonTray() {
+  const { lesson, at, next } = course!;
+  const { swap, tap } = lesson.steps[at];
+  const last = at === lesson.steps.length - 1;
+  $('tray').classList.remove('testing');
+  $('tray').innerHTML = lessonTrayHtml(swap || tap !== undefined ? null : last ? `Play level ${next.number}` : 'Next', !last);
+}
+
+/** Puts the step the lesson is at on the board. */
+function showStep() {
+  const step = course!.lesson.steps[course!.at];
+  const pressed = $('tray').contains(document.activeElement);
+  showCoach();
+  showTray();
+  view.guide({ look: looksAt(step, run!.board), move: step.swap ?? (step.tap === undefined ? [] : [step.tap]) });
+  // The button that was pressed is gone, so the keyboard goes on to the next one, or to the board.
+  if (pressed) ($('tray').querySelector<HTMLElement>('[data-lesson=next]') ?? $('board')).focus({ preventScroll: true });
+}
+
+/** Opens a run that has just begun, after the lesson about what is new in it. */
+function begin(next: Run, lesson: Lesson | null | undefined, reveal?: () => Promise<unknown>) {
+  run = lesson ? startLesson(lesson) : next;
+  void showGame(reveal, lesson ? { lesson, at: 0, next } : null);
+}
+
+/** The lesson that comes with a level, unless the player has had it or has beaten the level already. */
+const lessonDue = (number: number) => (save.stars[number - 1] || save.taught.includes(number) ? undefined : lessonFor(number));
+
+/** The lesson is over or skipped, and the level drops in. */
+async function endLesson() {
+  const ending = course;
+  await view.whenIdle();
+  if (!ending || course !== ending) return;
+  if (!trial) {
+    save.taught.push(ending.next.number);
+    store(save);
+  }
+  run = ending.next;
+  await showGame(async () => {});
+}
+
+function nextStep() {
+  course!.at++;
+  showStep();
 }
 
 function play(number: number, boosts: Boost[], reveal?: () => Promise<unknown>) {
@@ -207,7 +269,7 @@ function play(number: number, boosts: Boost[], reveal?: () => Promise<unknown>) 
   startWith(run, wallet, boosts);
   save.run = run.save();
   store(save);
-  void showGame(reveal);
+  begin(run, lessonDue(number), reveal);
 }
 
 const testBoard = $<HTMLSelectElement>('test-board');
@@ -221,12 +283,11 @@ async function test(reveal?: () => Promise<unknown>) {
   await showGame(reveal);
 }
 
-/** Any level, reached or not, without its picture, boosts or curtains. */
-async function tryLevel(number: number) {
+/** Any level, reached or not, without its picture, boosts or curtains. Its lesson comes along each time, so that it can be tested. */
+async function tryLevel(number: number, lesson: Lesson | null = lessonFor(number) ?? null) {
   await view.whenIdle();
   trial = true;
-  run = new Run(number, LEVELS[number - 1]);
-  await showGame(async () => {});
+  begin(new Run(number, LEVELS[number - 1]), lesson, async () => {});
 }
 
 /** The menu of every level, for testing. It opens at the level that is open, or the one the player has reached. */
@@ -707,6 +768,10 @@ async function chooseTool(id: Aim | 'mixtape') {
 }
 
 async function settled() {
+  if (course) {
+    if (run!.level.drain) catchUp();
+    return nextStep();
+  }
   const { number, status, level } = run!;
   // The meter drains once everything has settled.
   if (level.drain) catchUp();
@@ -725,7 +790,7 @@ async function settled() {
     const rang = run!.board.rang && run!.movesLeft > 0;
     const cold = !rang && run!.heartbroken && run!.movesLeft > 0;
     await view.finale({ lines: rang ? ENDINGS.alarm : cold ? ENDINGS.love : ENDINGS.moves, stars: null });
-    ask(`<h2>${rang ? 'An alarm rang' : cold ? 'Out of love' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}${run!.heartbroken ? ' Extra moves fill the love meter half way too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void (trial ? tryLevel(number) : offerAgain(number)));
+    ask(`<h2>${rang ? 'An alarm rang' : cold ? 'Out of love' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}${run!.heartbroken ? ' Extra moves fill the love meter half way too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void (trial ? tryLevel(number, null) : offerAgain(number)));
     $('rescue').onclick = async (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
       if (id && (await shut(dialog))) giveMoves(id);
@@ -777,8 +842,10 @@ $('path').addEventListener('click', (e) => {
 
 function resume() {
   trial = false;
-  run = new Run(save.run!.level, LEVELS[save.run!.level - 1], Math.random, save.run!);
-  void showGame();
+  const { level } = save.run!;
+  const next = new Run(level, LEVELS[level - 1], Math.random, save.run!);
+  // The game was closed during the lesson.
+  begin(next, next.movesLeft === LEVELS[level - 1].moves ? lessonDue(level) : undefined);
 }
 
 // Escape is the same as the second button, so a finished board is never left on screen.
@@ -794,6 +861,9 @@ $('back').addEventListener('click', async () => {
 $('continue').addEventListener('click', resume);
 $('hint').addEventListener('click', () => view.showHint());
 $('tray').addEventListener('click', (e) => {
+  const step = clicked(e, 'lesson');
+  if (step === 'next' && course && course.at < course.lesson.steps.length - 1) return nextStep();
+  if (step) return void endLesson();
   const id = clicked(e, 'power') as PowerUp | undefined;
   if (id) return void choosePower(id);
   const tool = clicked(e, 'tool') as Aim | 'mixtape' | undefined;

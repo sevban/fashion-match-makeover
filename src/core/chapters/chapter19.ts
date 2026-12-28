@@ -4,7 +4,7 @@ import { ALL, clear, collect, deliver, send, without } from './goals';
 /** Moving portals, alone in the first three levels, then with everything from the earlier chapters. */
 export const chapter19: Level[] = [
   {
-    moves: 18, kinds: without('ticket'), goals: [send(24)],
+    moves: 18, kinds: without('ticket'), goals: [send(20)],
     tip: 'Every three moves, the portals jump. Faint ones show where they go next.',
     portals: [
       '......a.',

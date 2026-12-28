@@ -4,7 +4,7 @@ import { ALL, clear, collect, deliver, send, without } from './goals';
 /** The rival, alone in the first three levels, then with everything from the earlier chapters. */
 export const chapter18: Level[] = [
   {
-    moves: 15, kinds: without('ticket'), goals: [clear('rival', 1), collect('rose', 20)],
+    moves: 15, kinds: without('ticket'), goals: [clear('rival', 1)],
     tip: 'The rival takes an item after every move. Match beside them three times.',
     layout: [
       '........',

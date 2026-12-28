@@ -4,7 +4,7 @@ import { ALL, clear, collect, deliver, send, without } from './goals';
 /** Secret diaries, alone in the first three levels, then with everything from the earlier chapters. */
 export const chapter14: Level[] = [
   {
-    moves: 25, kinds: without('ticket'), goals: [clear('diary', 3)],
+    moves: 25, kinds: without('ticket'), goals: [clear('diary', 2)],
     tip: 'Clear the item on a diary’s cover, right beside it, to open it.',
     layout: [
       '........',
@@ -12,7 +12,7 @@ export const chapter14: Level[] = [
       '........',
       '..m..n..',
       '........',
-      '...r....',
+      '........',
       '........',
       '........',
     ],

@@ -11,6 +11,7 @@ npm install
 npm run dev     # play at the address it prints
 npm test        # check the rules
 npm run build   # one self-contained page in dist/index.html
+npm run lessons     # checks the lessons, and finds seeds for them
 npm run difficulty  # how often a casual player beats each level, or only some: -- 4 15
 ```
 
@@ -43,6 +44,15 @@ fires three rows at once. New items fall, and then it fires three columns at onc
 Swapped with another special piece, each beam turns its item into that piece, and once all have turned they go off one after another.
 Two disco balls swapped together merge into one big ball (`src/view/discoBall.ts` draws it turning), which swivels a rainbow laser over the board, item by item and row by row from the top.
 Each item a beam clears also hits the obstacles beside it, as a match would: walls, ivy, gift boxes, cakes, balloons, rivals and dark squares.
+
+## Lessons
+
+A level that brings something new starts with a lesson: a board of its own where a hand shows a move or two, everything else is dimmed, and
+only that move works. `src/core/lessons.ts` has one for each thing the game teaches, by level number. A lesson costs no moves and leaves the level
+alone, and can be skipped. It plays once, the first time a player opens the level, and every time from "Play any level". Those levels have one goal each.
+
+The rest of a lesson's board is random but always the same, from its seed. `npm run lessons` tells whether every move still does what the coach says,
+and finds a new seed if not, so run it after changing a lesson or the rules. What each move has to do is in `tools/lessons.ts`.
 
 ## Combos
 

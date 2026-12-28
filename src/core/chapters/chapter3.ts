@@ -4,7 +4,7 @@ import { ALL, clear, collect, send, without } from './goals';
 /** Gaps, alone in the first two levels, then with portals and the obstacles from chapter 1. */
 export const chapter3: Level[] = [
   {
-    moves: 22, kinds: without('ticket'), goals: [collect('rose', 20), collect('coffee', 15)],
+    moves: 24, kinds: without('ticket'), goals: [collect('rose', 20)],
     tip: 'The board is in two parts now. Items can’t be swapped across the gap.',
     layout: [
       '....#...',

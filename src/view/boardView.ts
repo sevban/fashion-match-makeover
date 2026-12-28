@@ -1,9 +1,9 @@
 import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
 import { Application, Container, FillGradient, Graphics, GraphicsPath, Sprite, type FillInput, type Texture } from 'pixi.js';
-import { LASER_CHARGE_MS, setsOf, type Board } from '../core/board';
+import { LASER_CHARGE_MS, sectionsAround, setsOf, type Board } from '../core/board';
 import { BIG_COMBO, COMBO_LEVELS, HUGE_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Special, type Step, type Turn } from '../core/types';
-import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
+import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, handTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
 import { DiscoBall } from './discoBall';
 import { ARROW_MS, BEATS_MS, BURST_MS, CUPID_MS } from './cupid';
 import { BALL_MERGE_MS, BIG_BALL, Effects, KISS_MS, KISS_SMACK_MS, middleOf } from './effects';
@@ -62,6 +62,11 @@ const COL_WAIT_MS = 34;
 /** Refills come after every match, so they land more quietly than a new board. */
 const REFILL_VOLUME = 0.75;
 const HINT_AFTER_MS = 7000;
+/** In a lesson: how dark the rest of the board gets, how long that takes, and how long the hand takes to show the move once. */
+const VEIL = 'rgb(38 4 40 / .72)';
+const VEIL_MS = 90;
+const SHOW_SWAP_MS = 1900;
+const SHOW_TAP_MS = 1000;
 const SKIP_AFTER_MS = 500;
 const BREAK_COLORS = { bubble: 0xc9efff, lock: 0xffc21f, wall: 0xb8b5ca, gift: 0xff5fae, ivy: 0x45c463, dark: 0xffe27a, door: 0xffc21f, cake: 0xffb3d1, balloon: 0xf0479a, clock: 0x5fd8e6, diary: 0xb27aff, partner: 0xff7ab8, potion: 0xff8fd0, rival: 0x8a6bd8 };
 const HELD = {
@@ -93,6 +98,12 @@ interface Node {
 export type Tool = 'kiss' | 'switch' | 'mixtape';
 /** What can wait for the player to pick a spot: a power-up, or a special piece to put there in the level for testing. */
 export type Aim = 'kiss' | 'switch' | Exclude<Special, 'none'>;
+
+/** One step of a lesson: the squares to look at, and the only move the board takes. It is two squares to swap, one to tap, or none. */
+export interface Guide {
+  look: number[];
+  move: number[];
+}
 
 interface Callbacks {
   /** A move was accepted. Its steps are about to be played. `tool` is the power-up that made it, if any. */
@@ -164,6 +175,12 @@ export class BoardView {
   private tool: Tool | null = null;
   /** A special piece waiting in the same way. */
   private putting: Special | null = null;
+  /** The step of a lesson that the player is at. */
+  private guided: Guide | null = null;
+  private guidedAt = 0;
+  /** Dims everything that a lesson isn't about, and the hand that shows the move. */
+  private veil = new Graphics();
+  private hand!: Sprite;
   private waiting: (() => void)[] = [];
   private selected: number | null = null;
   private press: { cell: number; x: number; y: number; wasSelected: boolean } | null = null;
@@ -195,10 +212,14 @@ export class BoardView {
     for (const word of this.words) this.effects.expect(word);
     orderEndings();
 
+    this.hand = new Sprite({ texture: handTexture(), scale: PIECE_SCALE, alpha: 0 });
+    // The fingertip, with the bleed round the drawing.
+    this.hand.anchor.set((34 + 10) / TEXTURE_UNITS, (8 + 10) / TEXTURE_UNITS);
+    this.veil.alpha = 0;
     const items = new Container();
     items.addChild(this.pieces, this.covers, this.badges);
     items.mask = this.mask;
-    this.world.addChild(this.tray, this.lines, this.rim, this.belts, this.glows, this.mask, this.cursor, this.entrances, items, this.bubbles, this.portals, this.counts, this.fixed, this.effects.layer);
+    this.world.addChild(this.tray, this.lines, this.rim, this.belts, this.glows, this.mask, this.cursor, this.entrances, items, this.bubbles, this.portals, this.counts, this.fixed, this.veil, this.effects.layer, this.hand);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -212,6 +233,7 @@ export class BoardView {
     await this.whenIdle();
     this.busy = true;
     this.locked = false;
+    this.guide(null);
     this.board = board;
     this.aim(null);
     for (const node of this.nodes.values()) node.sprite.destroy();
@@ -425,6 +447,38 @@ export class BoardView {
     this.wake();
   }
 
+  /** Leads the player through a step of a lesson. Null gives the board back. */
+  guide(step: Guide | null) {
+    this.guided = step;
+    this.select(null);
+    this.wake();
+    this.guidedAt = this.clock;
+    if (!step?.look.length) return;
+    this.veil.clear();
+    const lit = new Set(step.look);
+    const groups = sectionsAround(new Set([...this.board.grid.keys()].filter((cell) => !lit.has(cell)))).map((cells) => ({ first: cells[0], loops: outline(cells, { edge: 3, gap: 0 }) }));
+    const gap = this.board.sections.length > 1 ? PINCHED_RIM : GAP_RIM;
+    for (const section of this.board.sections) {
+      const [round, ...inside] = outline(section, { edge: PAD, gap });
+      this.veil.path(new GraphicsPath(round)).fill(VEIL);
+      const holes = groups.filter(({ first }) => section.includes(first)).map(({ loops }) => loops[0]);
+      for (const loop of [...inside, ...holes]) this.veil.path(new GraphicsPath(loop)).cut();
+    }
+    for (const { loops } of groups) {
+      // Squares in the middle of a ring of bright ones are dim too.
+      for (const loop of loops.slice(1)) this.veil.path(new GraphicsPath(loop)).fill(VEIL);
+      for (const loop of loops) this.veil.path(new GraphicsPath(loop)).stroke({ width: 5, color: GOLD });
+    }
+  }
+
+  /** The move a lesson asks for, if this is it. A swap counts from either side, unless the item has to be pushed along ice. */
+  private asked(a: number, b?: number): number[] | null {
+    const [from, to] = this.guided!.move;
+    if (from === undefined || (b === undefined) !== (to === undefined)) return null;
+    if (a === from && b === to) return [from, to];
+    return a === to && b === from && this.board.slide(from, to).path.length === 2 ? [from, to] : null;
+  }
+
   async shuffle() {
     if (this.busy || this.locked) return;
     this.busy = true;
@@ -439,7 +493,7 @@ export class BoardView {
   }
 
   showHint() {
-    if (this.busy || this.locked) return;
+    if (this.busy || this.locked || this.guided) return;
     const move = this.board.hint();
     if (!move) return;
     // On ice, the item to push and the square it would reach.
@@ -464,6 +518,7 @@ export class BoardView {
       const [row, col] = [Math.floor(y / CELL), Math.floor(x / CELL)];
       if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return;
       const cell = cellAt(row, col);
+      if (this.guided && !this.guided.move.includes(cell)) return;
       this.wake();
       this.focus = null;
       if (this.tool === 'kiss') {
@@ -516,7 +571,7 @@ export class BoardView {
       this.wake();
       if (e.key === 'Escape') return this.select(null);
       if (this.focus === null) {
-        this.focus = this.selected ?? cellAt(3, 3);
+        this.focus = this.selected ?? this.guided?.move[0] ?? cellAt(3, 3);
         return;
       }
       if (!arrow) {
@@ -609,6 +664,11 @@ export class BoardView {
 
   private async trySwap(a: number, b: number) {
     this.press = null;
+    if (this.guided) {
+      const asked = this.asked(a, b);
+      if (!asked) return this.select(null);
+      [a, b] = asked;
+    }
     if (this.refuse(a) || this.refuse(b)) return;
     this.busy = true;
     this.select(null);
@@ -663,6 +723,7 @@ export class BoardView {
   }
 
   private async setOff(cell: number) {
+    if (this.guided && !this.asked(cell)) return;
     this.busy = true;
     this.select(null);
     await this.finishTurn(this.board.activate(cell), cell);
@@ -1156,13 +1217,39 @@ export class BoardView {
     this.world.position.set(PAD * scale);
   }
 
+  /** Dims the board and moves the hand while a lesson waits for the player. */
+  private showGuide(dt: number) {
+    const waiting = !!this.guided && !this.busy;
+    const goal = waiting && this.guided!.look.length ? 1 : 0;
+    this.veil.alpha = this.motion.matches ? goal : this.veil.alpha + (goal - this.veil.alpha) * Math.min(1, dt / VEIL_MS);
+    const [from, to] = this.guided?.move ?? [];
+    // It steps aside once the player has picked up an item.
+    if (!waiting || from === undefined || this.selected !== null) {
+      this.hand.alpha = 0;
+      return;
+    }
+    // It would run off the bottom of the board, so there it comes in from the side.
+    const low = Math.max(rowOf(from), rowOf(to ?? from)) === ROWS - 1;
+    const side = low && Math.max(colOf(from), colOf(to ?? from)) === COLS - 1 ? -1 : 1;
+    this.hand.rotation = side * (low ? (-Math.PI * 5) / 12 : -0.25);
+    const now = this.motion.matches ? 0 : ((this.clock - this.guidedAt) / (to === undefined ? SHOW_TAP_MS : SHOW_SWAP_MS)) % 1;
+    const pressed = to === undefined ? Math.sin(now * Math.PI) ** 2 : Math.min(1, now / 0.15) * Math.min(1, Math.max(0, 0.8 - now) / 0.1);
+    const gone = to === undefined ? 0 : easeInOut(Math.min(1, Math.max(0, (now - 0.2) / 0.4)));
+    const end = to ?? from;
+    this.hand.position.set(centerX(from) + (centerX(end) - centerX(from)) * gone + 8 * side, centerY(from) + (centerY(end) - centerY(from)) * gone + 12);
+    const size = PIECE_SCALE * (1.12 - 0.16 * pressed);
+    this.hand.scale.set(size * side, size);
+    this.hand.alpha = to === undefined || this.motion.matches ? 1 : Math.min(1, now / 0.08) * Math.min(1, (1 - now) / 0.12);
+  }
+
   private frame(dt: number) {
     if (!this.board) return;
     this.clock += dt;
     if (!this.busy && !this.locked) {
       this.idle += dt;
-      if (this.idle > HINT_AFTER_MS && !this.hint) this.showHint();
+      if (this.idle > HINT_AFTER_MS && !this.hint && !this.guided) this.showHint();
     }
+    this.showGuide(dt);
     const beat = this.motion.matches ? 0 : Math.sin(this.clock / 170);
     const at = (cell: number | null) => (cell === null || this.busy ? null : this.board.grid[cell]!.id);
     const picked = at(this.selected);
@@ -1192,6 +1279,8 @@ export class BoardView {
     const ring = (cell: number, color: number, width: number) =>
       this.cursor.roundRect(colOf(cell) * CELL + 4, rowOf(cell) * CELL + 4, CELL - 8, CELL - 8, 16).stroke({ color, width });
     if (this.busy) return;
+    // Without motion, the rings say where the item goes.
+    if (this.motion.matches) for (const cell of this.guided?.move ?? []) ring(cell, 0xffffff, 5);
     if (this.selected !== null) ring(this.selected, 0xffd34d, 7);
     if (this.focus !== null && this.focus !== this.selected) ring(this.focus, 0xffffff, 5);
     if (this.motion.matches) for (const cell of this.hint ?? []) ring(cell, 0xffffff, 5);
