@@ -24,9 +24,13 @@ describe('the city', () => {
   });
   it('opens only the levels reached so far, and keeps the next girl a surprise', () => {
     const html = mapHtml([3, 2]);
-    expect(html.match(/data-level/g)).toHaveLength(300);
-    expect(html.match(/disabled/g)).toHaveLength(297);
+    expect(html.match(/data-level/g)).toHaveLength(15);
+    expect(html.match(/disabled/g)).toHaveLength(12);
     expect(html).toContain('Level 3, Terrace, play now');
     expect([html.includes('Chapter 1: Mia'), html.includes('Leila')]).toEqual([true, false]);
+  });
+  it('shows a chapter once the one before it is beaten', () => {
+    const chapters = (beaten: number) => mapHtml(Array(beaten).fill(3)).match(/<section/g)!.length;
+    expect([0, 14, 15, 29, 30, 285, 300].map(chapters)).toEqual([1, 1, 2, 2, 3, 20, 20]);
   });
 });
