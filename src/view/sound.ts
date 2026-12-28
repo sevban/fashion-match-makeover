@@ -59,7 +59,9 @@ export function patter(landings: number[]): number[] {
 const VOICES = import.meta.glob<string>('./voices/*.mp3', { eager: true, query: '?inline', import: 'default' });
 /** How far the other sounds are turned down under the voice. */
 const DUCKED = 0.4;
-const VOICE_VOLUME = 1.6;
+const VOICE_BOOST = 1.6;
+/** How loud the voice is in the end. It has a limiter of its own, because a shared one would undo most of a change here. */
+const VOICE_VOLUME = 0.5;
 
 /** The clip for a message: 'Well, hello!' is `well-hello`. */
 export const voiceFile = (word: string) => word.toLowerCase().replace(/[^a-z ]/g, '').replaceAll(' ', '-');
@@ -200,17 +202,15 @@ const note = (base: number, i: number) => semitones(base, SCALE[i % 5] + 12 * Ma
 /** Builds each sound out of tones and filtered noise. */
 export class Synth {
   private out: GainNode;
-  private limiter: AudioNode;
+  private voice: GainNode;
   private hiss: AudioBuffer;
 
   constructor(private ctx: BaseAudioContext) {
     const volume = new GainNode(ctx, { gain: VOLUME });
-    // A big chain of blasts is turned down, and any peak that still gets through is rounded off instead of crackling.
-    const limiter = new DynamicsCompressorNode(ctx, { threshold: -14, ratio: 12, attack: 0.002, release: 0.15 });
-    const soften = new WaveShaperNode(ctx, { curve: Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(i / 512 - 1)) });
-    volume.connect(limiter).connect(soften).connect(ctx.destination);
+    this.limited(volume).connect(ctx.destination);
     this.out = volume;
-    this.limiter = limiter;
+    this.voice = new GainNode(ctx, { gain: VOICE_BOOST });
+    this.limited(this.voice).connect(new GainNode(ctx, { gain: VOICE_VOLUME })).connect(ctx.destination);
     this.hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const samples = this.hiss.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -221,6 +221,14 @@ export class Synth {
     else this[sound](this.ctx.currentTime + at / 1000, size, volume);
   }
 
+  /** Anything too loud, such as a big chain of blasts, is turned down, and any peak that still gets through is rounded off instead of crackling. */
+  private limited(from: AudioNode): AudioNode {
+    const limiter = new DynamicsCompressorNode(this.ctx, { threshold: -14, ratio: 12, attack: 0.002, release: 0.15 });
+    const soften = new WaveShaperNode(this.ctx, { curve: Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(i / 512 - 1)) });
+    from.connect(limiter).connect(soften);
+    return soften;
+  }
+
   /** Speaks over the other sounds, which come back up as it ends. */
   say(buffer: AudioBuffer) {
     const t = this.ctx.currentTime;
@@ -229,7 +237,7 @@ export class Synth {
     gain.setTargetAtTime(VOLUME * DUCKED, t, 0.03);
     gain.setTargetAtTime(VOLUME, t + buffer.duration * 0.85, 0.12);
     const voice = new AudioBufferSourceNode(this.ctx, { buffer });
-    voice.connect(new GainNode(this.ctx, { gain: VOICE_VOLUME })).connect(this.limiter);
+    voice.connect(this.voice);
     voice.start(t);
   }
 
