@@ -28,14 +28,14 @@ const PAINT_MS = 4;
 const MESSAGE_MS = 1500;
 const MESSAGE_ROOM = COLS * CELL - 80;
 /** Items take a moment to go. The laser runs this far behind, so they vanish in the light and not after it. */
-const LASER_LAG_MS = 45;
+const LASER_LAG_MS = 36;
 /** How long the laser takes to shoot out of the ball, and to go out at the end. */
-const LASER_OUT_MS = 130;
+const LASER_OUT_MS = 105;
 /** How long two disco balls take to come together, and how much bigger the one they make is. */
-export const BALL_MERGE_MS = 260;
-export const BIG_BALL = 2;
+export const BALL_MERGE_MS = 210;
+export const BIG_BALL = 1.45;
 /** The laser leaves the big ball a little inside its edge. */
-const BALL_EDGE = CELL * 0.7;
+const BALL_EDGE = CELL * 0.5;
 /** The point halfway between two cells. */
 export const middleOf = ([a, b]: [number, number]) => [(centerX(a) + centerX(b)) / 2, (centerY(a) + centerY(b)) / 2] as const;
 /** Wings are drawn larger in flight than on the board, so the flapping shows. */
@@ -146,9 +146,9 @@ export class Effects {
   private laser({ delay, balls }: Blast) {
     const [x, y] = middleOf(balls!);
     for (const [i, ball] of balls!.entries()) this.glow(delay, 300, centerX(ball), centerY(ball), 120, discoLight(i));
-    this.glow(delay + BALL_MERGE_MS, 360, x, y, 300, 0xffffff);
+    this.glow(delay + BALL_MERGE_MS, 300, x, y, 220, 0xffffff);
     void this.tweens.after(delay + BALL_MERGE_MS).then(() => this.sparkle(x, y, PINK, 24, 1.5));
-    this.glow(delay + LASER_END_MS, 460, x, y, 340, 0xffffff);
+    this.glow(delay + LASER_END_MS, 400, x, y, 270, 0xffffff);
     void this.tweens.after(delay + LASER_END_MS).then(() => {
       for (let i = 0; i < 6; i++) this.sparkle(x, y, discoLight(i), 7, 1.7);
     });
@@ -214,7 +214,7 @@ export class Effects {
         spot.setSize(250 * throb);
         source.tint = hue;
         source.position.set(sx, sy);
-        source.setSize(170 * throb);
+        source.setSize(140 * throb);
         for (; burnt <= last && at >= burnt; burnt++) this.sparkle(centerX(path[burnt]), centerY(path[burnt]), discoLight(burnt), 3, 1.1);
       }, { wait: start - LASER_OUT_MS, ease: (t) => t })
       .then(() => light.destroy({ children: true }));

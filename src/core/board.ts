@@ -25,8 +25,8 @@ const HOLD_MS = 320;
 /** From one of them going off to the next. With many of them they speed up, to keep near the total. */
 const SET_OFF_MS = { each: 80, total: 800 };
 /** Two disco balls merge into a big one and charge up for this long. Then it swivels a laser over the board, from one item to the next in this time. */
-export const LASER_CHARGE_MS = 620;
-export const LASER_STEP_MS = 32;
+export const LASER_CHARGE_MS = 500;
+export const LASER_STEP_MS = 26;
 /** The cells the laser burns, in order: along every row from the top, to the right on one and back to the left on the next. */
 export const LASER_PATH = Array.from({ length: ROWS * COLS }, (_, i) => {
   const row = Math.floor(i / COLS);

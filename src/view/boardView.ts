@@ -4,6 +4,7 @@ import { LASER_CHARGE_MS, setsOf, type Board } from '../core/board';
 import { BIG_COMBO, COMBO_LEVELS, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Special, type Step, type Turn } from '../core/types';
 import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
+import { DiscoBall } from './discoBall';
 import { BALL_MERGE_MS, BIG_BALL, Effects, KISS_MS, KISS_SMACK_MS, middleOf } from './effects';
 import { STAR_GAP, orderEndings, starsAt, type Ending } from './finale';
 import { CELL, centerX, centerY } from './grid';
@@ -19,6 +20,10 @@ const PIECE_SCALE = ((CELL * 0.9) / 100) * (TEXTURE_UNITS / 240);
 const PORTAL_SCALE = (CELL / 100) * (TEXTURE_UNITS / 240);
 /** Over four squares, from a texture twice as wide. */
 const CAKE_SCALE = ((CELL * 1.94) / 100) * (TEXTURE_UNITS / 480);
+/** The ball in the disco ball's icon, without its cap, in board units. */
+const BALL_RADIUS = PIECE_SCALE * 91;
+/** How fast the big ball turns, in radians a millisecond. Much faster, and its tiles would seem to flicker or stand still. */
+const BALL_SPIN = 0.004;
 /** Hides a whole piece, and leaves room for the ring round a chosen square. */
 const COVER_SCALE = ((CELL * 0.92) / 100) * (TEXTURE_UNITS / 240);
 const BUBBLE_SCALE = ((CELL - 2) / 100) * (TEXTURE_UNITS / 240);
@@ -64,6 +69,8 @@ interface Node {
   scale: number;
   /** A firework about to explode again. It trembles until then. */
   primed: boolean;
+  /** The big ball that two disco balls turned into, in place of the sprite. */
+  big?: DiscoBall;
   /** Its alarm clock, love potion or dance partner's badge, over the corner of the item. */
   badge?: Sprite;
 }
@@ -973,24 +980,32 @@ export class BoardView {
     return ms;
   }
 
-  /** Two disco balls come together and make a big one, which spins faster and faster and keeps turning while its laser is out. The second ball disappears into the first. */
+  /** Two disco balls come together and make a big one, which turns faster and faster and keeps turning while its laser is out. The second ball disappears into the first. */
   private merge(node: Node, balls: [number, number], cell: number, ms: number) {
     const { sprite } = node;
     const [x, y] = [centerX(cell), centerY(cell)];
     const [toX, toY] = middleOf(balls);
-    const extra = cell !== balls[0];
-    // Over the items around it.
-    this.pieces.addChild(sprite);
+    if (cell === balls[0]) {
+      const big = new DiscoBall(BALL_RADIUS);
+      big.visible = false;
+      // Over the items around it.
+      this.pieces.addChild(big);
+      node.big = big;
+      sprite.once('destroyed', () => big.destroy({ children: true }));
+    }
     void this.tweens.to(ms, (t) => {
       const now = t * ms;
       const near = easeInOut(Math.min(1, now / BALL_MERGE_MS));
       sprite.position.set(x + (toX - x) * near, y + (toY - y) * near);
-      if (extra) sprite.alpha = near < 1 ? 1 : 0;
-      node.scale = 1 + (BIG_BALL - 1) * backOut(Math.min(1, Math.max(0, now - BALL_MERGE_MS * 0.8) / 240));
+      if (near < 1) return;
+      sprite.visible = false;
+      if (!node.big) return;
+      node.big.visible = true;
+      const since = now - BALL_MERGE_MS;
+      node.scale = 1 + (BIG_BALL - 1) * backOut(Math.min(1, since / 200));
       if (this.motion.matches) return;
-      const up = Math.min(1, now / LASER_CHARGE_MS);
-      node.scale *= 1 + 0.03 * Math.sin(now / 18) * up;
-      sprite.rotation = 6 * up ** 3 + Math.max(0, now - LASER_CHARGE_MS) / 110;
+      const speedUp = LASER_CHARGE_MS - BALL_MERGE_MS;
+      node.big.turn((since < speedUp ? since ** 2 / speedUp / 2 : since - speedUp / 2) * BALL_SPIN);
     }, { ease: (t) => t });
   }
 
@@ -1085,13 +1100,17 @@ export class BoardView {
   }
 
   /** Size a piece, and shift it by whatever blasts are pushing on it. The pivot leaves its position to the falls and swaps. */
-  private place({ sprite, badge }: Node, size: number) {
+  private place({ sprite, badge, big }: Node, size: number) {
     const { dx, dy, swell } = shove(this.waves, sprite.x, sprite.y, this.clock);
     const scale = Math.max(0.001, PIECE_SCALE * size * swell);
     sprite.scale.set(scale);
     // The pivot is measured in the sprite's own turned and scaled units.
     const [cos, sin] = [Math.cos(sprite.rotation), Math.sin(sprite.rotation)];
     sprite.pivot.set(-(dx * cos + dy * sin) / scale, (dx * sin - dy * cos) / scale);
+    if (big) {
+      big.scale.set(Math.max(0.001, size * swell));
+      big.position.set(sprite.x + dx, sprite.y + dy);
+    }
     if (badge) {
       badge.scale.set(BADGE_SCALE * size * swell);
       badge.position.set(sprite.x + dx + BADGE_AT * size, sprite.y + dy + BADGE_AT * size);
