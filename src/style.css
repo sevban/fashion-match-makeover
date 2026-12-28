@@ -352,6 +352,14 @@ button:disabled { opacity: .5; }
 #board { position: absolute; inset: 0; display: grid; place-items: center; outline: none; }
 #board canvas { display: block; border-radius: 4%; box-shadow: 0 12px 30px 4px rgb(150 20 90 / .32); cursor: pointer; }
 #board:focus-visible canvas { box-shadow: 0 0 0 5px var(--gold), 0 12px 30px 4px rgb(150 20 90 / .32); }
+/* A board in sections has a shadow round each of them, not one round the whole square. */
+#board > * { grid-area: 1 / 1; }
+#board svg { display: none; overflow: visible; }
+#board.split svg { display: block; }
+#board.split canvas { box-shadow: none; }
+#board path { filter: url(#shade); }
+#board:focus-visible path { filter: url(#ring); }
+#board .ring { flood-color: var(--gold); }
 /* Always two lines high, so the board keeps its size whatever it says. */
 #message { height: calc(2.7em + 6px); padding-top: 6px; overflow: hidden; text-align: center; font-weight: 700; text-wrap: balance; }
 

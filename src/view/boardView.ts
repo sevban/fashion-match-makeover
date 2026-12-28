@@ -1,5 +1,5 @@
 import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
-import { Application, Container, FillGradient, Graphics, Sprite, type Texture } from 'pixi.js';
+import { Application, Container, FillGradient, Graphics, GraphicsPath, Sprite, type FillInput, type Texture } from 'pixi.js';
 import { LASER_CHARGE_MS, setsOf, type Board } from '../core/board';
 import { BIG_COMBO, COMBO_LEVELS, HUGE_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Special, type Step, type Turn } from '../core/types';
@@ -9,6 +9,7 @@ import { ARROW_MS, BEATS_MS, BURST_MS, CUPID_MS } from './cupid';
 import { BALL_MERGE_MS, BIG_BALL, Effects, KISS_MS, KISS_SMACK_MS, middleOf } from './effects';
 import { STAR_GAP, orderEndings, starsAt, type Ending } from './finale';
 import { CELL, centerX, centerY } from './grid';
+import { outline, pinched } from './panels';
 import { along } from './route';
 import { isOver, shove, wavesOf, type Wave } from './shockwave';
 import { SMACK_MS, Sounds, blastCues, makesSpecial, patter, type Cue } from './sound';
@@ -37,8 +38,20 @@ const HUB_SIZE = 0.64;
 const TIMER_SIZE = 0.42;
 /** Bubbles and the dark move less than the pieces in them. */
 const FLOOR_GIVE = 0.4;
-/** How much of the tray shows between a gap and the squares beside it. */
-const GAP_RIM = 8;
+/** How far the glass of a section runs past its squares into a gap, and where two sections meet at a corner. */
+const GAP_RIM = 10;
+const PINCHED_RIM = 2;
+/** Smooth glass, a little lighter at the top. The page shows through it. */
+const PLUM = new FillGradient({ end: { x: 0, y: 1 }, colorStops: [{ offset: 0, color: 'rgb(104 26 100 / .6)' }, { offset: 1, color: 'rgb(84 14 78 / .66)' }] });
+/** Glass catches the light along its rim, most of all at the top. */
+const light = (top: number, middle: number, bottom: number) =>
+  new FillGradient({ end: { x: 0, y: 1 }, colorStops: [[0, top], [0.12, middle], [0.75, middle], [1, bottom]].map(([offset, alpha]) => ({ offset, color: `rgb(255 255 255 / ${alpha})` })) });
+/** The shadow falls only outside the panels, because it would darken the glass. `#ring` shows where the keyboard is. */
+const SHADE = `<filter id="shade" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="15"/><feOffset dy="16"/><feComposite in2="SourceAlpha" operator="out" result="soft"/><feFlood flood-color="rgb(150 20 90)" flood-opacity=".5"/><feComposite in2="soft" operator="in"/></filter>
+<filter id="ring" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="11"/><feComposite in2="SourceAlpha" operator="out" result="edge"/><feFlood class="ring"/><feComposite in2="edge" operator="in"/></filter>
+<path fill-rule="evenodd"/>`;
+const RIM_GLOW = light(0.32, 0.06, 0.12);
+const RIM_LIGHT = light(1, 0.5, 0.75);
 /** How long a piece of a new board takes to fall and settle. */
 const DROP_MS = 782;
 /** How long an item takes to turn into a special piece. */
@@ -100,8 +113,11 @@ export class BoardView {
   private pieces = new Container();
   /** Above the pieces, which drop past behind them. */
   private fixed = new Container();
-  /** Gaps in the board. */
-  private holes = new Graphics();
+  /** The glass under the pieces, with a panel for each section, and the light along its rim. */
+  private tray = new Graphics();
+  private rim = new Graphics();
+  /** The shadow of the panels on the page, in the shape of the board. */
+  private shade = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   /** Keeps items inside the board, and out of sight as they drop past a gap. */
   private mask = new Graphics();
   private belts = new Container();
@@ -128,8 +144,6 @@ export class BoardView {
   private leaving = new Set<Node>();
   /** The faint grid that the pieces sit on. */
   private lines = new Graphics();
-  /** Light on the edges along the gaps, like the rim of the board. */
-  private edges = new Graphics();
   /** Blasts still pushing on the pieces around them. */
   private waves: Wave[] = [];
   /** The bubble on each square that has one. */
@@ -171,28 +185,20 @@ export class BoardView {
       resolution: Math.min(window.devicePixelRatio || 1, 3),
       preference: 'webgl',
     });
-    this.host.append(this.app.canvas);
+    this.shade.setAttribute('viewBox', `${-PAD} ${-PAD} ${SPAN} ${SPAN}`);
+    this.shade.setAttribute('aria-hidden', 'true');
+    this.shade.innerHTML = SHADE;
+    this.host.append(this.shade, this.app.canvas);
     this.tweens = new Tweens(this.app.ticker);
     this.effects = new Effects(this.app.ticker, this.tweens, () => this.motion.matches);
     this.effects.onMessage = (word) => this.sounds.say(word);
     for (const word of this.words) this.effects.expect(word);
     orderEndings();
 
-    // The gaps are cut right through, so the page shows behind the board.
-    this.holes.blendMode = 'erase';
-    // One smooth surface, a little lighter at the top. The page shows through it.
-    const plum = new FillGradient({ end: { x: 0, y: 1 }, colorStops: [{ offset: 0, color: 'rgb(104 26 100 / .6)' }, { offset: 1, color: 'rgb(84 14 78 / .66)' }] });
-    const tray = new Graphics().roundRect(-PAD, -PAD, SPAN, SPAN, 34).fill(plum);
-    // Glass catches the light along its rim, most of all at the top.
-    const light = (top: number, middle: number, bottom: number) =>
-      new FillGradient({ end: { x: 0, y: 1 }, colorStops: [[0, top], [0.12, middle], [0.75, middle], [1, bottom]].map(([offset, alpha]) => ({ offset, color: `rgb(255 255 255 / ${alpha})` })) });
-    const rim = new Graphics()
-      .roundRect(-PAD, -PAD, SPAN, SPAN, 34).stroke({ width: 9, alignment: 1, fill: light(0.32, 0.06, 0.12) })
-      .roundRect(-PAD, -PAD, SPAN, SPAN, 34).stroke({ width: 4, alignment: 1, fill: light(1, 0.5, 0.75) });
     const items = new Container();
     items.addChild(this.pieces, this.covers, this.badges);
     items.mask = this.mask;
-    this.world.addChild(tray, this.lines, this.holes, rim, this.edges, this.belts, this.glows, this.mask, this.cursor, this.entrances, items, this.bubbles, this.portals, this.counts, this.fixed, this.effects.layer);
+    this.world.addChild(this.tray, this.lines, this.rim, this.belts, this.glows, this.mask, this.cursor, this.entrances, items, this.bubbles, this.portals, this.counts, this.fixed, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -352,40 +358,34 @@ export class BoardView {
     await squeeze(this.gates, 0, 1);
   }
 
-  /** Cut the board into the shape of the level. */
+  /** Cut the board into the shape of the level: a panel of glass for each section, with the page showing between them. */
   private cut() {
-    this.holes.clear();
-    this.lines.clear();
-    this.edges.clear();
-    this.mask.clear();
-    const gaps = this.board.grid.map((p) => isGap(p!));
-    if (!gaps.includes(true)) this.mask.roundRect(-PAD / 2, -PAD / 2, COLS * CELL + PAD, ROWS * CELL + PAD, 24).fill(0xffffff);
-    for (const [cell, gap] of gaps.entries()) {
-      if (gap) {
-        const [row, col] = [rowOf(cell), colOf(cell)];
-        // Up to the edge of the board at the sides, and just short of the squares beside it.
-        const edge = (dRow: number, dCol: number) => {
-          const near = this.neighbour(cell, dRow, dCol);
-          return near === null ? PAD : gaps[near] ? 0 : -GAP_RIM;
-        };
-        const [left, right] = [col * CELL - edge(0, -1), (col + 1) * CELL + edge(0, 1)];
-        const [top, bottom] = [row * CELL - edge(-1, 0), (row + 1) * CELL + edge(1, 0)];
-        this.holes.rect(left, top, right - left, bottom - top).fill(0xffffff);
-        const beside = (dRow: number, dCol: number) => {
-          const near = this.neighbour(cell, dRow, dCol);
-          return near !== null && !gaps[near];
-        };
-        // The board below a gap catches the most light, on its upper edge.
-        if (beside(1, 0)) this.edges.moveTo(left, bottom).lineTo(right, bottom).stroke({ width: 4, color: 0xffffff, alpha: 0.9 });
-        if (beside(-1, 0)) this.edges.moveTo(left, top).lineTo(right, top).stroke({ width: 4, color: 0xffffff, alpha: 0.6 });
-        if (beside(0, -1)) this.edges.moveTo(left, top).lineTo(left, bottom).stroke({ width: 4, color: 0xffffff, alpha: 0.5 });
-        if (beside(0, 1)) this.edges.moveTo(right, top).lineTo(right, bottom).stroke({ width: 4, color: 0xffffff, alpha: 0.5 });
-      } else if (gaps.includes(true)) this.mask.rect(colOf(cell) * CELL, rowOf(cell) * CELL, CELL, CELL).fill(0xffffff);
-      // A line runs only between two squares, never along the edge of the board or of a gap.
+    for (const layer of [this.tray, this.rim, this.lines, this.mask]) layer.clear();
+    const gaps = new Set(this.board.grid.flatMap((p, cell) => (isGap(p!) ? [cell] : [])));
+    const gap = pinched(gaps) ? PINCHED_RIM : GAP_RIM;
+    const shapes: string[] = [];
+    for (const section of this.board.sections) {
+      const loops = outline(section, { edge: PAD, gap });
+      shapes.push(...loops);
+      const fill = (on: Graphics, [round, ...inside]: string[], style: FillInput) => {
+        on.path(new GraphicsPath(round)).fill(style);
+        for (const loop of inside) on.path(new GraphicsPath(loop)).cut();
+      };
+      fill(this.tray, loops, PLUM);
+      fill(this.mask, outline(section, { edge: PAD / 2, gap: gap / 2 }), 0xffffff);
+      for (const loop of loops) {
+        this.rim.path(new GraphicsPath(loop)).stroke({ width: 9, alignment: 1, fill: RIM_GLOW });
+        this.rim.path(new GraphicsPath(loop)).stroke({ width: 4, alignment: 1, fill: RIM_LIGHT });
+      }
+    }
+    this.shade.querySelector('path')!.setAttribute('d', shapes.join(''));
+    this.host.classList.toggle('split', gaps.size > 0);
+    // A line runs only between two squares, never along the edge of a panel.
+    for (const cell of this.board.grid.keys()) {
       const [x, y] = [centerX(cell) + CELL / 2, centerY(cell) + CELL / 2];
       const joined = (dRow: number, dCol: number) => {
         const near = this.neighbour(cell, dRow, dCol);
-        return !gap && near !== null && !gaps[near];
+        return !gaps.has(cell) && near !== null && !gaps.has(near);
       };
       if (joined(0, 1)) this.lines.moveTo(x, y - CELL).lineTo(x, y);
       if (joined(1, 0)) this.lines.moveTo(x - CELL, y).lineTo(x, y);
@@ -1150,6 +1150,7 @@ export class BoardView {
     const size = Math.floor(Math.min(this.host.clientWidth, this.host.clientHeight));
     if (size < 10) return;
     this.app.renderer.resize(size, size);
+    this.shade.style.width = this.shade.style.height = `${size}px`;
     const scale = size / SPAN;
     this.world.scale.set(scale);
     this.world.position.set(PAD * scale);
