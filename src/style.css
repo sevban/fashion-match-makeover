@@ -326,6 +326,10 @@ dialog > button { flex: none; width: 100%; white-space: normal; }
 .styles i { width: calc(100% - 12px); height: 32px; margin: 7px 0; border: 2px solid #fff; border-radius: 16px; background: linear-gradient(#f5406a, #d81f49); }
 .set-gold { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .set-gold input { min-height: 48px; padding: 0 14px; border: 3px solid #f3c3a5; border-radius: 12px; background: #fff; color: var(--wine); font: 700 18px/1 'Outfit Variable', system-ui, sans-serif; -webkit-user-select: text; user-select: text; }
+/* The testing menu of every level. */
+.any { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.any button { padding: 0; }
+.any [aria-current] { background: var(--red); }
 /* The edge of the pop-up would cut off a ring around the button. */
 #set-gold:focus-visible { outline-color: var(--gold); outline-offset: -5px; }
 [hidden] { display: none !important; }
