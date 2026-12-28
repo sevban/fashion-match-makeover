@@ -1,7 +1,7 @@
 import { startLesson, type Lesson } from '../src/core/lessons';
 import type { Run } from '../src/core/level';
 import { findMatches } from '../src/core/matches';
-import { COLS, cellAt as at, type Obstacle, type Step, type Turn } from '../src/core/types';
+import { BOUQUET, COLS, cellAt as at, type Obstacle, type Step, type Turn } from '../src/core/types';
 
 interface Played {
   turn: Turn;
@@ -28,14 +28,14 @@ const DOES: Record<number, ((played: Played) => boolean)[]> = {
   16: [(p) => plain(1)(p) && sum(p, (s) => s.sent) === 3],
   31: [(p) => p.turn.steps.length === 1 && cleared(p) === 7],
   46: [(p) => plain(1)(p) && p.run.board.golden[0].left === 0, (p) => plain(1)(p) && p.turn.steps[0].gifts.length === 1],
-  61: [(p) => plain(2)(p) && p.turn.steps[1].delivered.length === 1],
+  61: [(p) => plain(1)(p) && p.run.board.grid[at(5, 2)]!.kind === BOUQUET],
   76: [(p) => plain(3)(p) && p.turn.steps[1].slides.length === COLS && p.turn.steps[2].clears.length === 3 && p.turn.steps[2].clears.every((c) => c.kind === 0)],
   91: [(p) => plain(1)(p) && broke(p, 'ivy') === 3, (p) => plain(2)(p) && p.turn.steps[1].grown.length === 1],
   106: [(p) => plain(1)(p) && broke(p, 'dark') === 3],
-  121: [(p) => p.turn.steps.length <= 2 && cleared(p) === 3 && broke(p, 'door') === 16],
-  136: [(p) => p.turn.steps.length <= 2 && cleared(p) >= 60],
+  121: [(p) => plain(1)(p) && broke(p, 'door') === 6],
+  136: [(p) => plain(1)(p) && broke(p, 'cake') === 2],
   151: [(p) => plain(2)(p) && broke(p, 'balloon') === 2 && p.turn.steps[1].slides.length === 4],
-  166: [(p) => plain(1)(p) && broke(p, 'clock') === 1 && p.run.board.grid.filter((q) => q!.clock === 13).length === 1],
+  166: [(p) => plain(1)(p) && broke(p, 'clock') === 1 && p.run.board.grid.filter((q) => q!.clock === 13).length === 2],
   181: [plain(1)],
   196: [(p) => plain(1)(p) && broke(p, 'diary') === 1],
   211: [(p) => plain(3)(p) && !!p.turn.steps[1].turned && p.turn.steps[2].clears.length === 3 && p.turn.steps[2].clears.every((c) => c.kind === 0)],
@@ -48,7 +48,7 @@ const DOES: Record<number, ((played: Played) => boolean)[]> = {
 
 /** What is wrong with a lesson's board, or null if every move does its job and nothing else. */
 export function problem(lesson: Lesson, seed = lesson.seed): string | null {
-  const run = startLesson(lesson, seed);
+  const { run } = startLesson(lesson, seed);
   const { board } = run;
   if (findMatches(board.grid).length) return 'starts with a match';
   let move = 0;
@@ -61,6 +61,7 @@ export function problem(lesson: Lesson, seed = lesson.seed): string | null {
     run.take(turn);
     if (!DOES[lesson.level][move++]?.({ turn, run })) return `move ${move} does something else`;
   }
+  if (run.status !== 'playing') return 'ends the level';
   return move === DOES[lesson.level].length ? null : 'has too few moves';
 }
 

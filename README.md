@@ -47,12 +47,14 @@ Each item a beam clears also hits the obstacles beside it, as a match would: wal
 
 ## Lessons
 
-A level that brings something new starts with a lesson: a board of its own where a hand shows a move or two, everything else is dimmed, and
-only that move works. `src/core/lessons.ts` has one for each thing the game teaches, by level number. A lesson costs no moves and leaves the level
-alone, and can be skipped. It plays once, the first time a player opens the level, and every time from "Play any level". Those levels have one goal each.
+A level that brings something new starts with a lesson on its own board: a hand shows a move or two, everything else is dimmed or hidden, and
+only that move works. A step without a move has a Continue button. After the last move the rest of the page fades in, and the player goes on from the same
+board. `src/core/lessons.ts` has one for each thing the game teaches, by level number. Moves in a lesson are free, but what they clear counts, and a
+lesson never wins its level. It can be skipped. It plays the first time a player opens the level, and every time from "Play any level". Boosts are
+put on the board when it is over. Those levels have one goal each.
 
-The rest of a lesson's board is random but always the same, from its seed. `npm run lessons` tells whether every move still does what the coach says,
-and finds a new seed if not, so run it after changing a lesson or the rules. What each move has to do is in `tools/lessons.ts`.
+A lesson's board always starts the same, from its seed, and new items are left to chance once it is over. `npm run lessons` tells whether every move still
+does what the coach says, and finds a new seed if not, so run it after changing a lesson, its level or the rules. What each move has to do is in `tools/lessons.ts`.
 
 ## Combos
 

@@ -18,7 +18,7 @@ describe('lessons', () => {
   });
   it('show the squares of every move, and end on words alone', () => {
     for (const lesson of LESSONS) {
-      const { board } = startLesson(lesson);
+      const { board } = startLesson(lesson).run;
       for (const step of lesson.steps) {
         const move = step.swap ?? (step.tap === undefined ? [] : [step.tap]);
         const look = looksAt(step, board);

@@ -732,6 +732,17 @@ export class BoardView {
     this.on.onPut();
   }
 
+  /** Shows what items have turned into since they were drawn. */
+  freshen() {
+    for (const [cell, piece] of this.board.grid.entries()) {
+      const node = this.nodes.get(piece!.id);
+      if (!node || node.sprite.texture === textureFor(piece!)) continue;
+      this.dress(node, piece!);
+      this.effects.burst(cell, GOLD, 10);
+      void this.tweens.to(260, (t) => (node.scale = t), { ease: backOut });
+    }
+  }
+
   private async setOff(cell: number) {
     if (this.guided && !this.asked(cell)) return;
     this.busy = true;

@@ -4,17 +4,17 @@ import { ALL, clear, collect, deliver, send, without } from './goals';
 /** Keys and doors, alone in the first two levels, then with everything from the earlier chapters. */
 export const chapter9: Level[] = [
   {
-    moves: 14, kinds: without('ticket'), goals: [clear('door', 16)],
+    moves: 14, kinds: without('ticket'), goals: [clear('door', 12)],
     tip: 'Clear the item with the key to open the doors.',
     layout: [
       '...k....',
+      '......k.',
       '........',
       '........',
       '........',
       '........',
-      '........',
-      'DDDDDDDD',
-      'DDDDDDDD',
+      'DDD..DDD',
+      'DDD..DDD',
     ],
   },
   {
