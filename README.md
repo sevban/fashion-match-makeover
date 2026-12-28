@@ -223,9 +223,8 @@ and the pick is kept with the saved game. The main buttons have three styles of 
 
 ## Voice
 
-A woman says each combo message as it appears, and a longer clip keeps its message on screen until it ends. The game holds 14 short MP3
-clips in `src/view/voices`, named after their messages, and no speech software. Seven came as finished clips. `tools/voices.py` recorded
-the others with the Kokoro speech model, which is Apache 2.0. To change one, replace its file.
+A woman says a combo message as it appears, if it has a clip in `src/view/voices`. The others show without a voice. A clip is an MP3 named
+after its message, so `well-hello.mp3` goes with "Well, hello!". A longer clip keeps its message on screen until it ends.
 
 ## Settings for testing
 

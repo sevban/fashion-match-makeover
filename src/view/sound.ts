@@ -55,7 +55,7 @@ export function patter(landings: number[]): number[] {
   return taps;
 }
 
-/** A woman saying each combo message, as short clips built into the page. `tools/voices.py` recorded some of them. */
+/** A woman saying some of the combo messages, as short clips built into the page. */
 const VOICES = import.meta.glob<string>('./voices/*.mp3', { eager: true, query: '?inline', import: 'default' });
 /** How far the other sounds are turned down under the voice. */
 const DUCKED = 0.4;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Blast, Step } from '../src/core/types';
 import { WORDS } from '../src/core/combo';
-import { blastCues, makesSpecial, patter, voiceFor } from '../src/view/sound';
+import { blastCues, makesSpecial, patter, voiceFile, voiceFor } from '../src/view/sound';
 
 const blast = (type: Blast['type'], delay: number, targets: number[] = []): Blast => ({ type, cell: 0, delay, reach: 0, targets });
 
@@ -43,7 +43,10 @@ it('taps for a board that lands as a patter, first to last, without crowding', (
   expect(patter([])).toEqual([]);
 });
 
-it('has a voice for every combo message, and none for a shuffle', () => {
-  for (const word of WORDS.flat()) expect(voiceFor(word), word).toMatch(/^data:audio\/mpeg;base64,/);
+it('has a combo message for every voice clip, and no voice for a shuffle', () => {
+  const clips = Object.keys(import.meta.glob('../src/view/voices/*.mp3')).map((path) => path.split('/').pop()!);
+  const spoken = WORDS.flat().filter((word) => voiceFor(word));
+  expect(spoken.map((word) => `${voiceFile(word)}.mp3`).sort()).toEqual(clips.sort());
+  for (const word of spoken) expect(voiceFor(word), word).toMatch(/^data:audio\/mpeg;base64,/);
   expect(voiceFor('Shuffle!')).toBeUndefined();
 });
