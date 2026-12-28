@@ -22,6 +22,10 @@ const BEAMS_MS = 1400;
 const BEAM_GAP_MS = { least: 45, most: 120 };
 /** How long a beam takes to reach its item. */
 export const BEAM_MS = 120;
+/** A disco ball swapped with a special piece first turns every item into one. They wait this long after the last, then go off in the same order. */
+const HOLD_MS = 320;
+/** From one of them going off to the next. With many of them they speed up, to keep near the total. */
+const SET_OFF_MS = { each: 80, total: 800 };
 /** From take-off to landing. */
 export const FLY_MS = 900;
 /** How often to try for a move in every section before one anywhere will do. */
@@ -449,11 +453,11 @@ export class Board {
   /** Every item with a love potion turns into the next one. */
   private brewStep(chain: number): Step {
     const step: Step = { ...this.emptyStep(chain), brewed: true };
-    for (const piece of this.grid) {
+    for (const [cell, piece] of this.grid.entries()) {
       if (piece!.potion === undefined) continue;
       piece!.kind = piece!.potion;
       piece!.potion = this.another(piece!.kind);
-      step.transforms.push({ id: piece!.id, piece: { ...piece! } });
+      step.transforms.push({ id: piece!.id, cell, piece: { ...piece! }, delay: 0 });
     }
     return step;
   }
@@ -618,16 +622,12 @@ export class Board {
     } else if (pair.includes('ball')) {
       const other = p.special === 'ball' ? q : p;
       const ballCell = p.special === 'ball' ? b : a;
-      if (other.special !== 'none') {
-        for (const piece of this.grid) {
-          if (piece!.kind !== other.kind || piece!.special !== 'none' || piece!.layers || carries(piece!)) continue;
-          piece!.special = other.special === 'row' || other.special === 'col' ? (this.rng() < 0.5 ? 'row' : 'col') : other.special;
-          step.transforms.push({ id: piece!.id, piece: { ...piece! } });
-        }
-        used.delete(other.id);
-      }
       seeds.splice(0, 2, { cell: ballCell, delay: 0 });
       this.fire(step, seeds, 'ball', ballCell, 0, 0, other.kind);
+      if (other.special !== 'none') {
+        this.convert(step, seeds.filter((h) => h.beam), other.special);
+        used.delete(other.id);
+      }
     } else if (pair.every((s) => s === 'wings')) {
       this.fire(step, seeds, 'wings', b, 0, 0);
       for (let i = 1; i < 3; i++) this.fly(step, seeds, b, i * 90);
@@ -655,6 +655,20 @@ export class Board {
     }
     this.blow(step, seeds, used);
     return this.finish(step);
+  }
+
+  /** Each beam turns its item into a special piece as it lands. Once all of them have landed, everything they reached goes off in turn. */
+  private convert(step: Step, beams: Hit[], special: Special) {
+    const start = beams.at(-1)!.delay + HOLD_MS;
+    const gap = Math.round(Math.min(SET_OFF_MS.each, SET_OFF_MS.total / beams.length));
+    for (const [i, hit] of beams.entries()) {
+      const piece = this.grid[hit.cell]!;
+      if (piece.special === 'none' && !piece.layers && !carries(piece)) {
+        piece.special = special === 'row' || special === 'col' ? (this.rng() < 0.5 ? 'row' : 'col') : special;
+        step.transforms.push({ id: piece.id, cell: hit.cell, piece: { ...piece }, delay: hit.delay });
+      }
+      hit.delay = start + i * gap;
+    }
   }
 
   /** Three rows at once, then three columns at once. Fewer at the edge of the board. */

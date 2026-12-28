@@ -137,14 +137,19 @@ describe('setting off special pieces', () => {
     expect(few.targets.slice(-1)).toEqual([cellAt(0, 0)]);
   });
 
-  it('a disco ball skips items that the arrows it set off have already cleared', () => {
-    const b = boardWith({ '3,3': '*', '3,4': '0-', '0,0': '0', '0,7': '0', '7,0': '0', '7,7': '0', '5,2': '0' });
-    const { blasts, clears } = b.swap(cellAt(3, 3), cellAt(3, 4)).steps[0];
-    const ball = blasts.find((x) => x.type === 'ball')!;
-    for (const [i, cell] of ball.targets.entries()) {
-      expect(clears.find((x) => x.cell === cell)!.delay).toBeGreaterThan(ball.beams![i]);
-    }
-    expect(ball.targets.length).toBeLessThan(6);
+  it.each(['-', '#', '~'])('a disco ball and %s turn items into special pieces one by one, then set them all off', (mark) => {
+    const b = boardWith({ '3,3': '*', '3,4': `0${mark}`, '0,0': '0', '0,7': '0', '7,0': '0', '7,7': '0', '5,2': '0' });
+    const { blasts, clears, primed, transforms } = b.swap(cellAt(3, 3), cellAt(3, 4)).steps[0];
+    const [ball, ...others] = blasts;
+    // Every item gets a beam, and turns as it lands. The piece that was swapped is special already.
+    expect(ball.targets).toHaveLength(6);
+    const landed = ball.beams!.map((at) => at + BEAM_MS);
+    expect(transforms.map((t) => [t.cell, t.delay])).toEqual(ball.targets.map((cell, i) => [cell, landed[i]]).filter(([cell]) => cell !== cellAt(3, 3)));
+    expect(new Set(landed).size).toBe(6);
+    // Nothing but the ball itself goes before the last one has turned.
+    const last = Math.max(...landed);
+    for (const { delay } of [...others, ...primed, ...clears.filter((c) => c.cell !== ball.cell)]) expect(delay).toBeGreaterThan(last);
+    expect(new Set(others.map((x) => x.delay)).size).toBeGreaterThan(1);
   });
 
   it('an arrow and a firework in a corner fire the lines that fit', () => {
