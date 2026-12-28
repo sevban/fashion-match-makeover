@@ -211,8 +211,9 @@ export const goldenSvg = (px = TEXTURE_PX) => picture(goldenDome(0), px);
 export const portalSvg = (px = TEXTURE_PX) => picture(portalArt(), px);
 const portalArt = (): Art => [icon('portal-1', 104, 50, 70), icon('heart', 56, 50, 38)];
 
-/** The size of a plain item on the board. Special pieces and obstacles are drawn at 100, so they stand out. */
-const ITEM_SIZE = 90;
+/** How large items and special pieces are drawn on the board. Obstacles are drawn at full size. */
+export const ITEM_SCALE = 0.9;
+const smaller = (art: Art) => shift(art, 50 * (1 - ITEM_SCALE), 50 * (1 - ITEM_SCALE), ITEM_SCALE);
 
 /** An item, or a special piece made from it. */
 function pieceArt(kind: number, special: Special): Art {
@@ -398,16 +399,15 @@ export async function loadTextures() {
     ['wing', [icon('wing', 66, 26, 36)], TEXTURE_PX, false],
     ...Array.from({ length: GOLD_EVERY + 1 }, (_, left): (typeof painted)[number] => [`golden-${left}`, goldenDome(left)]),
     ...PORTAL_COLORS.flatMap((_, pair) => (['in', 'out'] as const).map((end): (typeof painted)[number] => [`portal-${pair}-${end}-rim`, portalRim(pair, end === 'out'), TEXTURE_PX, false])),
-    ['ball', pieceArt(-1, 'ball')],
+    ['ball', smaller(pieceArt(-1, 'ball'))],
     ...KINDS.flatMap((name, kind): typeof painted => {
       const item = icon(name);
-      const plain = icon(name, ITEM_SIZE);
+      const plain = smaller([item]);
       return [
-        [key(kind, 'none'), [plain]],
-        ...(['row', 'col', 'firework', 'wings'] as const).map((s): (typeof painted)[number] => [key(kind, s), pieceArt(kind, s)]),
+        ...(['none', 'row', 'col', 'firework', 'wings'] as const).map((s): (typeof painted)[number] => [key(kind, s), smaller(pieceArt(kind, s))]),
         ...[1, 2, 3].map((n): (typeof painted)[number] => [`${kind}-gift-${n}`, giftArt([item], n)]),
-        [`${kind}-locked`, [plain, ...LOCK]],
-        [`${kind}-key`, [plain, KEY_BADGE, icon('key', 48, 74, 74)]],
+        [`${kind}-locked`, [...plain, ...LOCK]],
+        [`${kind}-key`, [...plain, KEY_BADGE, icon('key', 48, 74, 74)]],
         [`diary-${kind}`, diaryArt([item])],
         [`potion-${kind}`, potionArt([item]), TEXTURE_PX / 2, false],
       ];
