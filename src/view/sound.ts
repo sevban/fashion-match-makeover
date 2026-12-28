@@ -61,7 +61,7 @@ const VOICES = import.meta.glob<string>('./voices/*.mp3', { eager: true, query: 
 const DUCKED = 0.4;
 const VOICE_BOOST = 1.6;
 /** How loud the voice is in the end. It has a limiter of its own, because a shared one would undo most of a change here. */
-const VOICE_VOLUME = 0.7;
+const VOICE_VOLUME = 0.5;
 
 /** The clip for a message: 'Well, hello!' is `well-hello`. */
 export const voiceFile = (word: string) => word.toLowerCase().replace(/[^a-z ]/g, '').replaceAll(' ', '-');
