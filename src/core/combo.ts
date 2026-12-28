@@ -16,7 +16,7 @@ export const HUGE_COMBO = 3;
 export const WORDS = [
   ['Sweet!', 'Cute move!'],
   ['Charming!', 'So smooth!', 'Well, hello!', 'Total crush!'],
-  ['Smitten!', 'Blushing!', 'Kiss me!', 'Swoon!'],
+  ['Smitten!', 'Blushing!', 'Irresistible!', 'Swoon!'],
   ['Swept away!', 'True love!', 'You rock!', 'Stunning!'],
 ];
 
