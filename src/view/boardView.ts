@@ -3,7 +3,7 @@ import { Application, Container, FillGradient, Graphics, GraphicsPath, Sprite, t
 import { LASER_CHARGE_MS, sectionsAround, setsOf, type Board } from '../core/board';
 import { BIG_COMBO, COMBO_LEVELS, HUGE_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Special, type Step, type Turn } from '../core/types';
-import { DOME_FOOT, GOLD, ITEM_SCALE, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
+import { DOME_FOOT, FLOW_COLORS, GOLD, ITEM_SCALE, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalFlowTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
 import { DiscoBall } from './discoBall';
 import { ARROW_MS, BEATS_MS, BURST_MS, CUPID_MS } from './cupid';
 import { BALL_MERGE_MS, BIG_BALL, Effects, KISS_MS, KISS_SMACK_MS, middleOf } from './effects';
@@ -29,6 +29,12 @@ export const tallness = (board: Board) => (SPAN + (domed(board) ? DOME_ROOM : 0)
 /** Pieces are drawn inside the cell with a small gap round them. */
 const PIECE_SCALE = ((CELL * 0.9) / 100) * (TEXTURE_UNITS / 240);
 const PORTAL_SCALE = (CELL / 100) * (TEXTURE_UNITS / 240);
+/** The lines of energy in each portal's square, and how long one takes to cross it. */
+const FLOW_LINES = 3;
+const FLOW_MS = 2400;
+/** How strong the lines are behind the item, and over it, where they only just show. */
+const FLOW_BEHIND = 1;
+const FLOW_OVER = 0.3;
 /** Over four squares, from a texture twice as wide. */
 const CAKE_SCALE = ((CELL * 1.94) / 100) * (TEXTURE_UNITS / 480);
 /** The ball in the disco ball's icon, without its cap, in board units. */
@@ -154,7 +160,9 @@ export class BoardView {
   /** Room above the board, in board units. */
   private head = 0;
   /** Everything that belongs to the portals where they are now. Moving ones take it all along. */
-  private gates: Sprite[] = [];
+  private gates: Container[] = [];
+  /** The lines of energy that run into each way in and out of each way out. */
+  private flows: { end: 'in' | 'out'; lines: Sprite[]; strength: number }[] = [];
   /** Faint portals where the moving ones go next, and the numbers that count down to it. */
   private ghosts: Sprite[] = [];
   private timers: Sprite[] = [];
@@ -275,7 +283,7 @@ export class BoardView {
     this.head = domed(board) ? DOME_ROOM : 0;
     this.resize();
     this.cut();
-    for (const layer of [this.belts, this.glows, this.entrances, this.portals, this.counts]) for (const sprite of layer.removeChildren()) sprite.destroy();
+    for (const layer of [this.belts, this.glows, this.entrances, this.portals, this.counts]) for (const sprite of layer.removeChildren()) sprite.destroy({ children: true });
     this.ghosts = [];
     this.drawPortals();
     for (const cell of board.ice) {
@@ -337,6 +345,7 @@ export class BoardView {
     const { board } = this;
     this.routes = board.routes;
     this.gates = [];
+    this.flows = [];
     this.timers = [];
     const put = (texture: Texture, cell: number, layer: Container, scale = PORTAL_SCALE, dy = 0) => {
       const sprite = new Sprite({ texture, anchor: 0.5, scale });
@@ -348,11 +357,35 @@ export class BoardView {
     for (const [pair, portal] of board.portals.entries()) {
       for (const [end, cell] of [['in', portal.from], ['out', portal.to]] as const) {
         for (const [part, layer] of [['glow', this.glows], ['rim', this.rims(end)]] as const) put(portalTexture(pair, end, part), cell, layer);
+        // In a container of their own, so that a portal can close while they run.
+        for (const [layer, strength] of [[this.glows, FLOW_BEHIND], [this.portals, FLOW_OVER]] as const) {
+          const flow = new Container();
+          flow.position.set(centerX(cell), centerY(cell));
+          const lines = Array.from({ length: FLOW_LINES }, () => new Sprite({ texture: portalFlowTexture(), anchor: 0.5, tint: FLOW_COLORS[pair], blendMode: 'add' }));
+          flow.addChild(...lines);
+          layer.addChild(flow);
+          this.gates.push(flow);
+          this.flows.push({ end, lines, strength });
+        }
       }
       if (board.stops.length > 1) this.timers.push(put(hubTexture(board.jumpIn), portal.from, this.counts, PORTAL_SCALE * TIMER_SIZE * 2, CELL * 0.35));
     }
     if (board.grid.some((p) => isBouquet(p!))) for (const route of board.routes) put(doorstepTexture(), route.at(-1)!, this.portals);
     this.drawGhosts();
+  }
+
+  /** Energy sinks into the ways in and pours out of the ways out, which shows the way items go. It is brightest at the ring. */
+  private flow() {
+    for (const { end, lines, strength } of this.flows) {
+      for (const [i, line] of lines.entries()) {
+        const t = ((this.motion.matches ? 0 : this.clock) / FLOW_MS + (i + 0.5) / FLOW_LINES) % 1;
+        /** From 0 at the far side of the square to 1 at the ring. */
+        const near = end === 'in' ? t : 1 - t;
+        line.y = CELL * (-0.36 + 0.72 * t);
+        line.scale.set(PORTAL_SCALE * (1 - 0.14 * near), PORTAL_SCALE);
+        line.alpha = strength * Math.min(1, near / 0.6) * Math.min(1, (1 - near) / 0.15);
+      }
+    }
   }
 
   /** On the last move before the portals change places, show where they are going. */
@@ -373,7 +406,7 @@ export class BoardView {
   /** The portals close, and open again in their next places. */
   private async jump() {
     this.sounds.portal();
-    const squeeze = (sprites: Sprite[], from: number, to: number) => {
+    const squeeze = (sprites: Container[], from: number, to: number) => {
       const wide = sprites.map((s) => s.scale.x);
       return this.tweens.to(220, (t) => {
         for (const [i, s] of sprites.entries()) {
@@ -384,7 +417,7 @@ export class BoardView {
     };
     const old = this.gates;
     await squeeze(old, 1, 0);
-    for (const sprite of old) sprite.destroy();
+    for (const sprite of old) sprite.destroy({ children: true });
     this.drawPortals();
     for (const [pair, { from, to }] of this.board.portals.entries()) for (const cell of [from, to]) this.effects.burst(cell, PORTAL_COLORS[pair], 6);
     await squeeze(this.gates, 0, 1);
@@ -1300,6 +1333,7 @@ export class BoardView {
       cover.scale.set(COVER_SCALE * (!this.busy && cell === this.selected ? 1.06 + 0.03 * beat : 1));
       cover.rotation = !this.busy && this.hint?.includes(cell) ? (this.motion.matches ? 0.12 : 0.13 * beat) : 0;
     }
+    this.flow();
     // A golden portal that is ready breathes, and one that drops something squashes and springs back.
     for (const { cell, left } of this.board.golden) {
       const { sprite, hop } = this.golden.get(cell)!;

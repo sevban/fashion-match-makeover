@@ -159,6 +159,8 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
 
 /** One for each pair of portals. They differ in brightness as well as hue. */
 export const PORTAL_COLORS = [0x35dcff, 0xffa526, 0xb6ff5c];
+/** The energy in each pair's light, paler so that it shows against it. */
+export const FLOW_COLORS = [0xa8f1ff, 0xffd890, 0xe2ffba];
 const PORTAL_ICONS = ['portal-1', 'portal-2', 'portal-3'] as const;
 
 export const GOLD = 0xffd34d;
@@ -168,15 +170,18 @@ const portalGlow = (color: number, out: boolean) =>
   `<linearGradient id="p" x1="0" x2="0" y1="${out ? 0 : 1}" y2="${out ? 1 : 0}"><stop offset="0" stop-color="${hex(color)}"/><stop offset=".8" stop-color="${hex(color)}" stop-opacity=".15"/></linearGradient>
     <rect x="2" y="2" width="96" height="96" rx="18" fill="url(#p)"/>`;
 
+/** A faint line of energy that runs through a portal's light, curved like the ring, with the light it trails above it. White, so that it can take each pair's colour. */
+const PORTAL_FLOW = `<linearGradient id="t" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
+    <linearGradient id="l"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".2" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient>
+    <path d="M4 26h92v20q-46 16-92 0z" fill="url(#t)"/><path d="M4 46q46 16 92 0" fill="none" stroke="url(#l)" stroke-width="3.500" stroke-linecap="round"/>`;
+
 /** How far the middle of a portal is from the edge of its square. The ring is just over twice this high, so that a way out right under a way in barely touches it. */
 const PORTAL_INSET = 12.5;
 
-/** One end of a portal. The way in is a dark hole at the foot of the square, behind the item, and the way out a bright one at the top, over it. */
+/** One end of a portal. The way in is at the foot of the square, behind the item, and the way out at the top, over it. */
 function portalRim(pair: number, out: boolean): Art {
   const y = out ? PORTAL_INSET : 100 - PORTAL_INSET;
-  const ring = icon(PORTAL_ICONS[pair], 106, 50, y, 0, 0.45);
-  // The arrow and the light in the hole tell the two ends apart.
-  return [ring, `${out ? `<ellipse cx="50" cy="${y - 1}" rx="37" ry="5" fill="#fff"/>` : ''}<path d="M41 ${y - 3}l9 5 9-5" fill="none" stroke="${out ? '#2a0420' : hex(PORTAL_COLORS[pair])}" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>`];
+  return [icon(PORTAL_ICONS[pair], 106, 50, y, 0, 0.45)];
 }
 
 /** Where the foot of a golden portal is in its drawing. It stands on the top edge of its square. */
@@ -264,6 +269,7 @@ const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `
 export const textureFor = ({ kind, special, layers, gift, key: carries }: Pick<Piece, 'kind' | 'special' | 'layers' | 'gift' | 'key'>) =>
   textures.get(kind === BOUQUET ? 'bouquet' : kind === IVY ? 'ivy' : kind === DOOR ? 'door' : kind === CAKE ? 'nothing' : kind === BALLOON ? 'balloon' : kind === RIVAL ? `rival-${layers}` : isDiary(kind) ? `diary-${coverOf(kind)}` : carries ? `${kind}-key` : kind === WALL ? `wall-${layers}` : gift ? `${kind}-gift-${layers}` : layers ? `${kind}-locked` : key(kind, special))!;
 export const portalTexture = (pair: number, end: 'in' | 'out', part: 'glow' | 'rim') => textures.get(`portal-${pair}-${end}-${part}`)!;
+export const portalFlowTexture = () => textures.get('portal-flow')!;
 export const goldenTexture = (left: number) => textures.get(`golden-${left}`)!;
 export const clockTexture = (left: number) => textures.get(`clock-${Math.min(left, CLOCK_MAX)}`)!;
 export const wheelTexture = (part: 'tile' | 'disc') => textures.get(part === 'tile' ? 'wheel' : 'wheel-disc')!;
@@ -367,6 +373,7 @@ export async function loadTextures() {
     ['ball-shade', BALL_SHADE],
     ...cupidPictures(),
     ...Array.from({ length: WHEEL_EVERY }, (_, i): [string, string] => [`hub-${i + 1}`, wrap(hubArt(i + 1), TEXTURE_PX / 2)]),
+    ['portal-flow', wrap(PORTAL_FLOW, TEXTURE_PX)],
     ['doorstep', wrap(DOORSTEP, TEXTURE_PX)],
     ...PORTAL_COLORS.flatMap((color, pair) =>
       (['in', 'out'] as const).flatMap((end): [string, string][] => [

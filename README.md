@@ -89,8 +89,8 @@ Levels place them with a small map, `layout` in `src/core/chapters/`. Wings fly 
 
 ## Portals
 
-From level 16, a level can have up to three pairs of portals. An item that falls into the dark end comes out of the bright end in the
-same colour. A level can ask for a number of items to be sent through, and each trip through a portal counts.
+From level 16, a level can have up to three pairs of portals. An item that falls into the end at the foot of a square comes out of the
+end at the top of another, in the same colour. Lines of energy run the way the items go. A level can ask for a number of items to be sent through, and each trip through a portal counts.
 
 Levels place them with a second map, `portals`, explained in `src/core/portals.ts`. `Board.routes` holds the squares items
 fall through in order, which are the columns when a level has no portals.
