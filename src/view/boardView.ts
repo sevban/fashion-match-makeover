@@ -3,7 +3,7 @@ import { Application, Container, FillGradient, Graphics, GraphicsPath, Sprite, t
 import { LASER_CHARGE_MS, sectionsAround, setsOf, type Board } from '../core/board';
 import { BIG_COMBO, COMBO_LEVELS, HUGE_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Special, type Step, type Turn } from '../core/types';
-import { DOME_FOOT, GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
+import { DOME_FOOT, GOLD, ITEM_SCALE, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
 import { DiscoBall } from './discoBall';
 import { ARROW_MS, BEATS_MS, BURST_MS, CUPID_MS } from './cupid';
 import { BALL_MERGE_MS, BIG_BALL, Effects, KISS_MS, KISS_SMACK_MS, middleOf } from './effects';
@@ -32,7 +32,7 @@ const PORTAL_SCALE = (CELL / 100) * (TEXTURE_UNITS / 240);
 /** Over four squares, from a texture twice as wide. */
 const CAKE_SCALE = ((CELL * 1.94) / 100) * (TEXTURE_UNITS / 480);
 /** The ball in the disco ball's icon, without its cap, in board units. */
-const BALL_RADIUS = PIECE_SCALE * 91;
+const BALL_RADIUS = PIECE_SCALE * ITEM_SCALE * 91;
 /** How fast the big ball turns, in radians a millisecond. Much faster, and its tiles would seem to flicker or stand still. */
 const BALL_SPIN = 0.004;
 /** Hides a whole piece, and leaves room for the ring round a chosen square. */
