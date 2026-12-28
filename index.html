@@ -5,13 +5,18 @@
 <title>Flirt &amp; Match</title>
 <meta name="claude:search" content="A playable match-3 puzzle game with dating items: roses, coffees, love letters, chocolates, teddy bears and tickets. Swap neighbours to line up three; squares, fours, fives and L shapes make wings, arrows, fireworks and disco balls that clear more. Three hundred levels set goals within a move limit, and later ones add bubbles, love locks, stone walls and gift boxes to clear, then portals that carry items across the board and gaps that split it into sections, golden portals that drop special pieces, bouquets to bring down to the bottom, sushi belts that carry items along, ivy that spreads, dark squares that hide their items, doors that open with a key, party cakes that blast the whole board, balloons to pop as they float up, alarm clocks to turn off before they ring, ice that items slide across, secret diaries that open when the item on the cover is cleared beside them, Ferris wheels that turn with the items on them, dance partners that are cleared together, love potions that turn one item into another after every move, a rival who walks around taking items, portals that jump to new squares, and a love meter that drains with every move. Beating levels earns gold for power-ups, boosts and unlimited moves, and each one shows the next picture of a dating story. A new girl is unlocked after every 15 levels. Styled as frosted glass over a pink gradient with faint hearts. The level map is a city seen from above, with a shop, café, park or landmark from the story at each level. Similar to Candy Crush or Bejeweled.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>@import './src/loading/loading.css';</style>
 </head>
 <body data-screen="loading">
+<div id="loading">
+  <b class="bevel" data-text="Flirt &amp; Match">Flirt &amp; Match</b>
+  <div><img src="./src/loading/rose.webp" alt=""><img src="./src/loading/coffee.webp" alt=""><img src="./src/loading/letter.webp" alt=""><img src="./src/loading/teddy.webp" alt=""><img src="./src/loading/ticket.webp" alt=""></div>
+  <p role="status">Loading…</p>
+</div>
 <header>
-  <h1><span id="title" data-text="Flirt &amp; Match">Flirt &amp; Match</span></h1>
+  <h1><span id="title" class="bevel" data-text="Flirt &amp; Match">Flirt &amp; Match</span></h1>
   <button id="gear" type="button" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.3 4.6L10.5 1.3L13.5 1.3L13.7 4.6L16.0 5.6L18.5 3.4L20.6 5.5L18.4 8.0L19.4 10.3L22.7 10.5L22.7 13.5L19.4 13.7L18.4 16.0L20.6 18.5L18.5 20.6L16.0 18.4L13.7 19.4L13.5 22.7L10.5 22.7L10.3 19.4L8.0 18.4L5.5 20.6L3.4 18.5L5.6 16.0L4.6 13.7L1.3 13.5L1.3 10.5L4.6 10.3L5.6 8.0L3.4 5.5L5.5 3.4L8.0 5.6zM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2z"/></svg></button>
 </header>
-<p id="loading">Setting the table…</p>
 <section id="map" aria-label="Levels">
   <div id="purse"><span id="gold"></span><button id="shop" type="button">Shop</button><button id="photos" type="button">Photos</button><p id="progress"></p></div>
   <div id="path"><div id="streets"></div></div>
