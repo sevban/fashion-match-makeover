@@ -564,7 +564,7 @@ function showAlbum(chapter: number) {
   const from = album;
   album = chapter;
   const open = photosOpen();
-  $('albums-title').textContent = chapter ? GIRLS[chapter - 1].name : 'Photos';
+  $('albums-title').textContent = chapter ? GIRLS[chapter - 1].name : 'Album';
   $('albums-back').setAttribute('aria-label', chapter ? 'Back to all girls' : 'Back to the map');
   body.innerHTML = chapter ? albumHtml(chapter, open) : girlsHtml(open);
   body.scrollTop = chapter ? 0 : listTop;

@@ -52,7 +52,7 @@ export function swipeHtml(chapter: number, beaten: number, free: number[] = []):
       <div><b aria-label="${name}, photo ${i + 1} of ${CHAPTER}">${two(i + 1)}/${CHAPTER}</b>${ending}${download}</div>
       <button type="button" data-do="close" aria-label="Close">${CLOSE_ICON}</button></article>${more}</li>`;
   });
-  return `<ul id="swipe" tabindex="0" aria-label="Photos, scroll for more">${slides.join('')}</ul>`;
+  return `<ul id="swipe" tabindex="0" aria-label="Album, scroll for more">${slides.join('')}</ul>`;
 }
 
 /** The levels of a girl's story, first to last. */

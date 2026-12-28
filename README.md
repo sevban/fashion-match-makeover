@@ -219,7 +219,7 @@ draining it, unlimited moves stop the drain, and bought moves top it up to half.
 
 ## Story
 
-Every level opens on a picture that fills the screen, with the goals, the boosts and Play below it. Trying again after a loss skips the picture. Beating the level adds the picture to the album behind the Photos button on the map, and beating a chapter's last level unlocks the next girl.
+Every level opens on a picture that fills the screen, with the goals, the boosts and Play below it. Trying again after a loss skips the picture. Beating the level adds the picture to the album behind the Album button on the map, and beating a chapter's last level unlocks the next girl.
 
 - `src/story/girls.ts`: the 20 girls, one a chapter, with their ages, jobs, looks and clothes. Everyone is an adult, and the pictures stay romantic and never sexual.
 - `src/story/scenes.ts`: the scene before each level. Chapters 1 and 2 have drawings, and `later.ts` has the words for chapters 3 to 20, which show alone until they get a picture.
