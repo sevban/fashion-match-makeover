@@ -167,7 +167,7 @@ const portalGlow = (color: number, out: boolean) =>
   `<linearGradient id="p" x1="0" x2="0" y1="${out ? 0 : 1}" y2="${out ? 1 : 0}"><stop offset="0" stop-color="${hex(color)}"/><stop offset=".8" stop-color="${hex(color)}" stop-opacity=".15"/></linearGradient>
     <rect x="2" y="2" width="96" height="96" rx="18" fill="url(#p)"/>`;
 
-/** One end of a portal, over the item. The way in is a dark hole at the foot of the square, and the way out a bright one at the top. */
+/** One end of a portal. The way in is a dark hole at the foot of the square, behind the item, and the way out a bright one at the top, over it. */
 function portalRim(pair: number, out: boolean): Art {
   const y = out ? 10 : 90;
   const ring = icon(PORTAL_ICONS[pair], 106, 50, y, 0, 0.6);
