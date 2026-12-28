@@ -29,12 +29,11 @@ describe('shockwaves', () => {
     expect(dy).toBeGreaterThan(5);
   });
 
-  it('push each row down as a laser burns through the one above', () => {
+  it('nudge the next item as a laser burns the one beside it', () => {
     const laser = blast('laser', cellAt(4, 3));
-    const top = LASER_CHARGE_MS;
-    expect(at([laser], cellAt(1, 3), top - 1).dy).toBe(0);
-    expect(at([laser], cellAt(1, 3), top + 100).dy).toBeGreaterThan(3);
-    expect(at([laser], cellAt(6, 3), top + 100).dy).toBe(0);
+    expect(at([laser], cellAt(0, 1), LASER_CHARGE_MS - 1).dx).toBe(0);
+    expect(at([laser], cellAt(0, 1), LASER_CHARGE_MS + 90).dx).not.toBe(0);
+    expect(at([laser], cellAt(6, 3), LASER_CHARGE_MS + 90)).toEqual({ dx: 0, dy: 0, swell: 1 });
   });
 
   it('wait for a blast that goes off late', () => {

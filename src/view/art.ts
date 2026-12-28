@@ -227,12 +227,8 @@ const SPARK_HEART = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="
 /** A soft round light, tinted and added over the board. */
 const GLOW = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff" stop-opacity=".62"/><stop offset=".65" stop-color="#fff" stop-opacity=".17"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><circle cx="64" cy="64" r="64" fill="url(#g)"/></svg>';
 
-/** Two turns of the colour wheel side by side, so that sliding by one of them ends where it began. It fades out above and below the brightest line. */
-const rainbow = (height: number, fades: [offset: number, alpha: number][]) => {
-  const colors = Array.from({ length: 25 }, (_, i) => `<stop offset="${i / 24}" stop-color="hsl(${(i * 30) % 360} 100% 60%)"/>`).join('');
-  const alphas = fades.map(([offset, alpha]) => `<stop offset="${offset}" stop-color="#fff" stop-opacity="${alpha}"/>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="${height}"><linearGradient id="c">${colors}</linearGradient><linearGradient id="a" x2="0" y2="1">${alphas}</linearGradient><mask id="m"><rect width="1024" height="${height}" fill="url(#a)"/></mask><rect width="1024" height="${height}" fill="url(#c)" mask="url(#m)"/></svg>`;
-};
+/** A strip of laser, once round the colour wheel so that it can repeat. It fades out above and below the brightest line. */
+const LASER = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="64"><linearGradient id="c">${Array.from({ length: 13 }, (_, i) => `<stop offset="${i / 12}" stop-color="hsl(${(i * 30) % 360} 100% 58%)"/>`).join('')}</linearGradient><linearGradient id="a" x2="0" y2="1">${[[0, 0], [0.22, 0.2], [0.36, 1], [0.64, 1], [0.78, 0.2], [1, 0]].map(([offset, alpha]) => `<stop offset="${offset}" stop-color="#fff" stop-opacity="${alpha}"/>`).join('')}</linearGradient><mask id="m"><rect width="512" height="64" fill="url(#a)"/></mask><rect width="512" height="64" fill="url(#c)" mask="url(#m)"/></svg>`;
 
 const textures = new Map<string, Texture>();
 const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `${kind}-${special}`);
@@ -259,8 +255,7 @@ export const emptyStarTexture = () => textures.get('empty-star')!;
 export const starTexture = () => textures.get('star')!;
 export const heartTexture = () => textures.get('heart')!;
 export const glowTexture = () => textures.get('glow')!;
-/** The laser of two disco balls, and the light it leaves behind it. */
-export const laserTexture = (part: 'beam' | 'trail') => textures.get(`laser-${part}`)!;
+export const laserTexture = () => textures.get('laser')!;
 export const wingTexture = () => textures.get('wing')!;
 export const hammerTexture = () => textures.get('hammer')!;
 export const bigKissTextures = () => ['puckered', 'relaxed'].map((name) => textures.get(name)!);
@@ -329,8 +324,7 @@ export async function loadTextures() {
     ['star', STAR],
     ['heart', SPARK_HEART],
     ['glow', GLOW],
-    ['laser-beam', rainbow(64, [[0, 0], [0.25, 0.2], [0.42, 1], [0.58, 1], [0.75, 0.2], [1, 0]])],
-    ['laser-trail', rainbow(64, [[0, 0], [0.5, 0.1], [1, 0.42]])],
+    ['laser', LASER],
     ...Array.from({ length: WHEEL_EVERY }, (_, i): [string, string] => [`hub-${i + 1}`, wrap(hubArt(i + 1), TEXTURE_PX / 2)]),
     ['doorstep', wrap(DOORSTEP, TEXTURE_PX)],
     ['golden-glow', wrap(portalGlow(GOLD, true), TEXTURE_PX)],

@@ -1,4 +1,4 @@
-import { BEAM_MS, FLY_MS, LASER_CHARGE_MS, LASER_ROW_MS } from '../core/board';
+import { BEAM_MS, FLY_MS, LASER_CHARGE_MS, LASER_END_MS, LASER_PATHS, LASER_STEP_MS } from '../core/board';
 import { ROWS, type Blast, type Step } from '../core/types';
 
 export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'laser' | 'match' | 'combo' | 'smooch' | 'portal' | 'pop' | 'fall' | 'land' | 'win' | 'star' | 'lose' | 'curtain';
@@ -313,18 +313,21 @@ export class Synth {
     this.ball(t, Array.from({ length: 12 }, (_, i) => i * 44));
   }
 
-  /** Two disco balls: a whine that climbs as they charge, then a buzzing laser with a zap and a note for each row. */
+  /** Two disco balls: a whine that climbs as they charge, then buzzing lasers that swing up and down with each row, and a zap and a note as it starts. */
   private laser(t: number) {
     const charge = LASER_CHARGE_MS / 1000;
-    const row = LASER_ROW_MS / 1000;
+    const row = (LASER_PATHS[0].length / ROWS) * (LASER_STEP_MS / 1000);
     this.tone(t, 'sawtooth', { length: charge, gain: 0.12, from: 110, to: 880, attack: charge * 0.8 });
     this.noise(t, 'bandpass', 2, { length: charge, gain: 0.5, from: 500, to: 5000, attack: charge * 0.8 });
     this.tone(t, 'sine', { at: charge, length: 0.4, gain: 0.9, from: 180, to: 45 });
-    for (const from of [110, 111.5]) this.tone(t, 'sawtooth', { at: charge, length: row * (ROWS + 1), gain: 0.11, from, to: from * 2, attack: 0.03 });
     for (let i = 0; i < ROWS; i++) {
-      this.tone(t, 'sawtooth', { at: charge + i * row, length: 0.12, gain: 0.1, from: 2400, to: 300, attack: 0.002 });
-      this.bell(t, charge + i * row, note(523, i), 0.2, 0.32);
+      const at = charge + i * row;
+      const [from, to] = i % 2 ? [260, 150] : [150, 260];
+      for (const off of [1, 1.012]) this.tone(t, 'sawtooth', { at, length: row * 1.25, gain: 0.1, from: from * off, to: to * off, attack: 0.03 });
+      this.tone(t, 'sawtooth', { at, length: 0.12, gain: 0.1, from: 2400, to: 300, attack: 0.002 });
+      this.bell(t, at, note(523, i), 0.2, 0.32);
     }
+    this.firework(t + LASER_END_MS / 1000);
   }
 
   /** A struck bell: a note with a quieter one two octaves up that fades sooner. */

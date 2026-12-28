@@ -1,4 +1,4 @@
-import { FLY_MS, LASER_CHARGE_MS, LASER_ROW_MS } from '../core/board';
+import { FLY_MS, LASER_CHARGE_MS, LASER_PATHS, LASER_STEP_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
 import { CELL, centerX, centerY } from './grid';
 
@@ -11,7 +11,6 @@ const MAX_PUSH = 46;
 /** The furthest a piece may lean over the edge of the board. */
 const EDGE = 8;
 const SWELL = 0.32;
-const MIDDLE_X = (COLS * CELL) / 2;
 
 /** A push that spreads out from a point, or sideways from the line of an arrow. */
 export interface Wave {
@@ -41,11 +40,11 @@ export function wavesOf({ type, cell, delay, reach, targets, heavy }: Blast, now
   if (type === 'row' || type === 'col') return [{ ...from, along: type, push: 24 + (heavy ? 8 : reach * 8), core, fade: 170 }];
   if (type === 'firework') return [{ ...from, push: 28 + reach * 10, core, fade: 340 }];
   if (type === 'all') return [{ ...from, push: 40, core: COLS * CELL, fade: CELL }];
-  // Each row jumps as the laser burns through the one above.
-  if (type === 'laser') {
-    return Array.from({ length: ROWS }, (_, row) => ({ x: MIDDLE_X, y: (row + 0.5) * CELL, along: 'row', start: from.start + LASER_CHARGE_MS + row * LASER_ROW_MS, push: 15, core, fade: 120 }));
-  }
   const small = { push: 16, core: CELL / 2, fade: 170 };
+  // Each item the lasers burn nudges the ones around it.
+  if (type === 'laser') {
+    return LASER_PATHS.flatMap((path) => path.map((c, i) => ({ x: centerX(c), y: centerY(c), start: from.start + LASER_CHARGE_MS + i * LASER_STEP_MS, push: 9, core: CELL / 2, fade: 100 })));
+  }
   if (type === 'wings') {
     const landings = targets.map((t) => ({ ...small, x: centerX(t), y: centerY(t), start: from.start + FLY_MS }));
     return [{ ...from, ...small }, ...landings];

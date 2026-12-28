@@ -724,8 +724,9 @@ export class BoardView {
     const strong = step.blasts.filter((b) => b.reach > 0 || b.type === 'all');
     if (strong.length) this.shake(strong.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8, Math.min(...strong.map((b) => b.delay)));
     for (const { delay } of step.blasts.filter((b) => b.type === 'laser')) this.shake(12, delay + LASER_CHARGE_MS);
-    // One jolt for the rows and a harder one for the columns.
-    [...new Set(step.blasts.filter((b) => b.heavy).map((b) => b.delay))].forEach((at, i) => this.shake(12 + i * 5, at));
+    // One jolt for three rows, and a harder one for the columns that follow.
+    const heavy = step.blasts.find((b) => b.heavy);
+    if (heavy) this.shake(heavy.type === 'row' ? 12 : 17);
 
     // These leave the board as the flying piece, so they don't pop.
     const flown = new Set(step.blasts.flatMap((b) => (b.type === 'wings' ? [b.cell] : [])));
@@ -970,12 +971,14 @@ export class BoardView {
     return ms;
   }
 
-  /** A disco ball about to fire a laser spins faster and faster, and swells. */
+  /** A disco ball spins faster and faster and swells, then keeps turning while its laser is out. */
   private charge(node: Node, ms: number) {
     if (this.motion.matches) return;
     void this.tweens.to(ms, (t) => {
-      node.scale = 1 + 0.35 * t * t + 0.04 * Math.sin(t * 50) * t;
-      node.sprite.rotation = Math.PI * 4 * t ** 3;
+      const now = t * ms;
+      const up = Math.min(1, now / LASER_CHARGE_MS);
+      node.scale = 1 + 0.3 * up * up + 0.04 * Math.sin(now / 18) * up;
+      node.sprite.rotation = 6 * up ** 3 + Math.max(0, now - LASER_CHARGE_MS) / 90;
     }, { ease: (t) => t });
   }
 
