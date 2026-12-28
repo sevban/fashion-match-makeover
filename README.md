@@ -215,7 +215,11 @@ and the pick is kept with the saved game. The main buttons have three styles of 
 ## Settings for testing
 
 The gear opens the settings. Under "For testing", "Unlock all albums" shows every photo of every girl without touching the levels beaten,
-and "Set gold" gives any amount up to 999,999. Take both out of `settingsHtml` in `src/ui.ts` before the game is released.
+and "Set gold" gives any amount up to 999,999. "Open the test level" is a board with no move limit that is never won or lost, and that
+leaves the saved game alone. Its tray puts any special piece on the item tapped next, and has a free Hammer, Switch and Mixtape. Its list
+picks the board: pairs of special pieces, a plain board, the obstacles, or the mechanic of a later chapter. Alarm clocks and the love meter
+are left out, because all they do is end a level. The boards are in `src/core/practice.ts`.
+Take all three settings out of `settingsHtml` in `src/ui.ts` before the game is released.
 
 ## Branches
 
