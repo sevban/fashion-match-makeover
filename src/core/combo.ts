@@ -16,8 +16,8 @@ export const HUGE_COMBO = 3;
 export const WORDS = [
   ['Sweet!', 'Cute move!'],
   ['Charming!', 'So smooth!', 'Well, hello!', 'Total crush!'],
-  ['Smitten!', 'Mwah!', 'What a kiss!', 'Swoon!'],
-  ['Swept away!', 'Head over heels!', 'You rock!', 'Irresistible!'],
+  ['Smitten!', 'Blushing!', 'Kiss me!', 'Swoon!'],
+  ['Swept away!', 'True love!', 'You rock!', 'Stunning!'],
 ];
 
 export const COMBO_LEVELS = WORDS.length;
