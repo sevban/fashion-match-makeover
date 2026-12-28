@@ -1,4 +1,4 @@
-import { FLY_MS, LASER_CHARGE_MS, LASER_PATHS, LASER_STEP_MS } from '../core/board';
+import { FLY_MS, LASER_CHARGE_MS, LASER_PATH, LASER_STEP_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
 import { CELL, centerX, centerY } from './grid';
 
@@ -41,9 +41,9 @@ export function wavesOf({ type, cell, delay, reach, targets, heavy }: Blast, now
   if (type === 'firework') return [{ ...from, push: 28 + reach * 10, core, fade: 340 }];
   if (type === 'all') return [{ ...from, push: 40, core: COLS * CELL, fade: CELL }];
   const small = { push: 16, core: CELL / 2, fade: 170 };
-  // Each item the lasers burn nudges the ones around it.
+  // Each item the laser burns nudges the ones around it.
   if (type === 'laser') {
-    return LASER_PATHS.flatMap((path) => path.map((c, i) => ({ x: centerX(c), y: centerY(c), start: from.start + LASER_CHARGE_MS + i * LASER_STEP_MS, push: 9, core: CELL / 2, fade: 100 })));
+    return LASER_PATH.map((c, i) => ({ x: centerX(c), y: centerY(c), start: from.start + LASER_CHARGE_MS + i * LASER_STEP_MS, push: 9, core: CELL / 2, fade: 100 }));
   }
   if (type === 'wings') {
     const landings = targets.map((t) => ({ ...small, x: centerX(t), y: centerY(t), start: from.start + FLY_MS }));

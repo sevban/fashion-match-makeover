@@ -41,7 +41,7 @@ Tap a special piece to set it off, swap it with a neighbour that makes no match,
 an arrow or a firework carry its power to where they land. An arrow swapped with a firework
 fires three rows at once. New items fall, and then it fires three columns at once. A disco ball's beams go out one by one, clockwise, each in its own colour.
 Swapped with another special piece, each beam turns its item into that piece, and once all have turned they go off one after another.
-Two disco balls swapped together charge up, then each swivels a rainbow laser over its half of the board, item by item and row by row from the top.
+Two disco balls swapped together merge into one big ball (`src/view/discoBall.ts` draws it turning), which swivels a rainbow laser over the board, item by item and row by row from the top.
 Each item a beam clears also hits the obstacles beside it, as a match would: walls, ivy, gift boxes, cakes, balloons, rivals and dark squares.
 
 ## Combos

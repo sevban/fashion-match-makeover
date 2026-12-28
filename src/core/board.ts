@@ -24,20 +24,16 @@ export const BEAM_MS = 120;
 const HOLD_MS = 320;
 /** From one of them going off to the next. With many of them they speed up, to keep near the total. */
 const SET_OFF_MS = { each: 80, total: 800 };
-/** Two disco balls charge up for this long. Then each swivels a laser over its half of the board, from one item to the next in this time. */
-export const LASER_CHARGE_MS = 480;
-export const LASER_STEP_MS = 52;
-/** The cells each laser burns, in order: along every row from the top, in from the sides on one and back out on the next. */
-export const LASER_PATHS = [0, 1].map((side) =>
-  Array.from({ length: (ROWS * COLS) / 2 }, (_, i) => {
-    const row = Math.floor(i / (COLS / 2));
-    const along = i % (COLS / 2);
-    const out = row % 2 ? COLS / 2 - 1 - along : along;
-    return cellAt(row, side ? COLS - 1 - out : out);
-  }),
-);
-/** From the swap to both lasers being done, when the balls burst. */
-export const LASER_END_MS = LASER_CHARGE_MS + LASER_PATHS[0].length * LASER_STEP_MS;
+/** Two disco balls merge into a big one and charge up for this long. Then it swivels a laser over the board, from one item to the next in this time. */
+export const LASER_CHARGE_MS = 500;
+export const LASER_STEP_MS = 26;
+/** The cells the laser burns, in order: along every row from the top, to the right on one and back to the left on the next. */
+export const LASER_PATH = Array.from({ length: ROWS * COLS }, (_, i) => {
+  const row = Math.floor(i / COLS);
+  return cellAt(row, row % 2 ? COLS - 1 - (i % COLS) : i % COLS);
+});
+/** From the swap to the laser being done, when the big ball bursts. */
+export const LASER_END_MS = LASER_CHARGE_MS + LASER_PATH.length * LASER_STEP_MS;
 /** From take-off to landing. */
 export const FLY_MS = 900;
 /** How often to try for a move in every section before one anywhere will do. */
@@ -647,11 +643,10 @@ export class Board {
 
     if (p.special === 'ball' && q.special === 'ball') {
       this.fire(step, seeds, 'laser', b, 0, 0);
-      // The ball on the left takes the left half.
-      const balls: [number, number] = colOf(a) <= colOf(b) ? [a, b] : [b, a];
+      const balls: [number, number] = [a, b];
       step.blasts[0].balls = balls;
       this.blow(step, seeds, used);
-      // The balls stay until their lasers are done, whatever else hits them.
+      // The big ball stays until its laser is done, whatever else hits it.
       for (const clear of step.clears) if (balls.includes(clear.cell)) clear.delay = LASER_END_MS;
       return this.finish(step);
     } else if (pair.includes('ball')) {
@@ -858,7 +853,7 @@ export class Board {
     } else if (type === 'col') {
       for (const c of every) if (Math.abs(colOf(c) - col) <= reach) hits.push({ cell: c, delay: delay + Math.abs(rowOf(c) - row) * SWEEP_MS });
     } else if (type === 'laser') {
-      for (const path of LASER_PATHS) for (const [i, c] of path.entries()) if (every.includes(c)) hits.push({ cell: c, delay: delay + LASER_CHARGE_MS + i * LASER_STEP_MS });
+      for (const [i, c] of LASER_PATH.entries()) if (every.includes(c)) hits.push({ cell: c, delay: delay + LASER_CHARGE_MS + i * LASER_STEP_MS });
     } else if (type === 'firework' || type === 'all') {
       for (const c of every) {
         const far = Math.max(Math.abs(rowOf(c) - row), Math.abs(colOf(c) - col));

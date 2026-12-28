@@ -1,4 +1,4 @@
-import { Texture } from 'pixi.js';
+import { Rectangle, Texture } from 'pixi.js';
 import { CAKE_SLICES } from '../core/board';
 import { BALLOON, BOUQUET, CAKE, DOOR, IVY, RIVAL, WALL, KINDS, coverOf, isDiary, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
 import { GOLD_EVERY, JUMP_EVERY } from '../core/portals';
@@ -230,6 +230,9 @@ const GLOW = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><
 /** A strip of laser, once round the colour wheel so that it can repeat. It fades out above and below the brightest line. */
 const LASER = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="64"><linearGradient id="c">${Array.from({ length: 13 }, (_, i) => `<stop offset="${i / 12}" stop-color="hsl(${(i * 30) % 360} 100% 58%)"/>`).join('')}</linearGradient><linearGradient id="a" x2="0" y2="1">${[[0, 0], [0.22, 0.2], [0.36, 1], [0.64, 1], [0.78, 0.2], [1, 0]].map(([offset, alpha]) => `<stop offset="${offset}" stop-color="#fff" stop-opacity="${alpha}"/>`).join('')}</linearGradient><mask id="m"><rect width="512" height="64" fill="url(#a)"/></mask><rect width="512" height="64" fill="url(#c)" mask="url(#m)"/></svg>`;
 
+/** Light and shadow over a round disco ball. */
+const BALL_SHADE = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><radialGradient id="d" cx=".4" cy=".36" r=".68"><stop offset=".45" stop-color="#4a1470" stop-opacity="0"/><stop offset=".8" stop-color="#4a1470" stop-opacity=".3"/><stop offset="1" stop-color="#3a0c60" stop-opacity=".68"/></radialGradient><radialGradient id="l" cx=".33" cy=".27" r=".34"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><circle cx="100" cy="100" r="100" fill="url(#d)"/><circle cx="100" cy="100" r="100" fill="url(#l)"/></svg>';
+
 const textures = new Map<string, Texture>();
 const key = (kind: number, special: Special) => (special === 'ball' ? 'ball' : `${kind}-${special}`);
 
@@ -255,6 +258,9 @@ export const emptyStarTexture = () => textures.get('empty-star')!;
 export const starTexture = () => textures.get('star')!;
 export const heartTexture = () => textures.get('heart')!;
 export const glowTexture = () => textures.get('glow')!;
+export const ballShadeTexture = () => textures.get('ball-shade')!;
+/** The gold cap at the top of the disco ball's icon. */
+export const ballCapTexture = () => new Texture({ source: textures.get('ball')!.source, frame: new Rectangle(100, 11, 40, 36) });
 export const laserTexture = () => textures.get('laser')!;
 export const wingTexture = () => textures.get('wing')!;
 export const hammerTexture = () => textures.get('hammer')!;
@@ -325,6 +331,7 @@ export async function loadTextures() {
     ['heart', SPARK_HEART],
     ['glow', GLOW],
     ['laser', LASER],
+    ['ball-shade', BALL_SHADE],
     ...Array.from({ length: WHEEL_EVERY }, (_, i): [string, string] => [`hub-${i + 1}`, wrap(hubArt(i + 1), TEXTURE_PX / 2)]),
     ['doorstep', wrap(DOORSTEP, TEXTURE_PX)],
     ['golden-glow', wrap(portalGlow(GOLD, true), TEXTURE_PX)],

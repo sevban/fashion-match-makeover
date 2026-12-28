@@ -1,4 +1,4 @@
-import { BEAM_MS, FLY_MS, LASER_CHARGE_MS, LASER_END_MS, LASER_PATHS, LASER_STEP_MS } from '../core/board';
+import { BEAM_MS, FLY_MS, LASER_CHARGE_MS, LASER_END_MS, LASER_PATH, LASER_STEP_MS } from '../core/board';
 import { ROWS, type Blast, type Step } from '../core/types';
 
 export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'laser' | 'match' | 'combo' | 'smooch' | 'portal' | 'pop' | 'fall' | 'land' | 'win' | 'star' | 'lose' | 'curtain';
@@ -313,10 +313,10 @@ export class Synth {
     this.ball(t, Array.from({ length: 12 }, (_, i) => i * 44));
   }
 
-  /** Two disco balls: a whine that climbs as they charge, then buzzing lasers that swing up and down with each row, and a zap and a note as it starts. */
+  /** Two disco balls: a whine that climbs as they charge, then a buzzing laser that swings up and down with each row, and a zap and a note as it starts. */
   private laser(t: number) {
     const charge = LASER_CHARGE_MS / 1000;
-    const row = (LASER_PATHS[0].length / ROWS) * (LASER_STEP_MS / 1000);
+    const row = (LASER_PATH.length / ROWS) * (LASER_STEP_MS / 1000);
     this.tone(t, 'sawtooth', { length: charge, gain: 0.12, from: 110, to: 880, attack: charge * 0.8 });
     this.noise(t, 'bandpass', 2, { length: charge, gain: 0.5, from: 500, to: 5000, attack: charge * 0.8 });
     this.tone(t, 'sine', { at: charge, length: 0.4, gain: 0.9, from: 180, to: 45 });

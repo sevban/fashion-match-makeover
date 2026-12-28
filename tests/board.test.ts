@@ -201,19 +201,19 @@ describe('setting off special pieces', () => {
     const b = boardWith({ '4,3': '*', '4,4': '*' });
     expect(cleared(b.swap(cellAt(4, 3), cellAt(4, 4))).size).toBe(64);
   });
-  it('two disco balls charge up, then burn their halves of the board item by item, row by row from the top', () => {
+  it('two disco balls merge and charge up, then burn the board item by item, row by row from the top', () => {
     const pair = [cellAt(4, 3), cellAt(4, 4)];
-    const { blasts, clears } = boardWith({ '4,3': '*', '4,4': '*' }).swap(pair[1], pair[0]).steps[0];
+    const { blasts, clears } = boardWith({ '4,3': '*', '4,4': '*' }).swap(pair[0], pair[1]).steps[0];
     expect(blasts.map((x) => [x.type, x.balls])).toEqual([['laser', pair]]);
     const at = (row: number, col: number) => (clears.find((c) => c.cell === cellAt(row, col))!.delay - LASER_CHARGE_MS) / LASER_STEP_MS;
-    expect([0, 1, 2, 3, 4, 5, 6, 7].map((col) => at(0, col))).toEqual([0, 1, 2, 3, 3, 2, 1, 0]);
-    expect([0, 1, 2, 3, 4, 5, 6, 7].map((col) => at(1, col))).toEqual([7, 6, 5, 4, 4, 5, 6, 7]);
-    expect(at(7, 0)).toBe(31);
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((col) => at(0, col))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((col) => at(1, col))).toEqual([15, 14, 13, 12, 11, 10, 9, 8]);
+    expect(at(7, 0)).toBe(63);
     for (const cell of pair) expect(clears.find((c) => c.cell === cell)!.delay).toBe(LASER_END_MS);
   });
-  it('the lasers set off special pieces as they get to them, and the balls stay to the end', () => {
+  it('the laser sets off special pieces as it gets to them, and the balls stay to the end', () => {
     const { blasts, clears } = boardWith({ '4,3': '*', '4,4': '*', '2,3': '0|' }).swap(cellAt(4, 3), cellAt(4, 4)).steps[0];
-    expect(blasts.map((x) => [x.type, x.delay])).toEqual([['laser', 0], ['col', LASER_CHARGE_MS + 11 * LASER_STEP_MS]]);
+    expect(blasts.map((x) => [x.type, x.delay])).toEqual([['laser', 0], ['col', LASER_CHARGE_MS + 19 * LASER_STEP_MS]]);
     expect(clears.find((c) => c.cell === cellAt(4, 3))!.delay).toBe(LASER_END_MS);
   });
 });
