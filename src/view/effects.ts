@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
+import { Color, Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
 import { BEAM_MS, FLY_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
 import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, starTexture, textureFor, wingTexture } from './art';
@@ -10,6 +10,8 @@ import { backOut, easeInOut, easeOut, type Tweens } from './tween';
 const GOLD = 0xffd34d;
 const ORANGE = 0xff9a2e;
 const PINK = 0xff5fae;
+/** The light of a disco ball's nth beam. This turn round the colour wheel makes neighbours look unlike, and never comes back to the same colour. */
+const discoLight = (n: number) => new Color({ h: (330 + n * 137.5) % 360, s: 100, l: 62 }).toNumber();
 /**
  * The big kiss, in two pictures: puckered lips grow, pull back and push out to the smack, then spring open into a smile and fade away.
  * The message shows after that.
@@ -109,6 +111,7 @@ export class Effects {
       this.glow(b.delay, 520, x, y, 260, PINK);
       for (const [i, target] of b.targets.entries()) {
         const wait = b.delay + b.beams![i];
+        const light = discoLight(i);
         const [dx, dy] = [centerX(target) - x, centerY(target) - y];
         // It reaches the item part of the way through, then thins out along its whole length.
         this.flash(wait, BEAM_MS * 2.5, (g, t) => {
@@ -116,13 +119,13 @@ export class Effects {
           const fade = 1 - Math.max(0, (t - 0.4) / 0.6);
           const line = (width: number, color: number, alpha: number) =>
             g.moveTo(x, y).lineTo(x + dx * head, y + dy * head).stroke({ width: width * fade, color, alpha, cap: 'round' });
-          line(34, PINK, 0.45);
-          line(20, GOLD, 0.9);
-          line(9, 0xffffff, 1);
-          g.circle(x + dx * head, y + dy * head, 28 * fade).fill(GOLD).circle(x + dx * head, y + dy * head, 14 * fade).fill(0xffffff);
+          line(38, light, 0.5);
+          line(24, light, 1);
+          line(7, 0xffffff, 1);
+          g.circle(x + dx * head, y + dy * head, 28 * fade).fill(light).circle(x + dx * head, y + dy * head, 14 * fade).fill(0xffffff);
         });
-        this.glow(wait, 200, x, y, 120, PINK);
-        this.glow(wait + BEAM_MS, 300, centerX(target), centerY(target), 150, GOLD);
+        this.glow(wait, 200, x, y, 120, light);
+        this.glow(wait + BEAM_MS, 300, centerX(target), centerY(target), 150, light);
       }
     } else this.explode(b, x, y);
   }
