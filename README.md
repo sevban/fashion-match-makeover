@@ -92,7 +92,8 @@ moves is shuffled by itself.
 
 ## Golden portals
 
-From level 46, golden portals (`*` in a level's `portals` map) sit at the top of a column. Each counts down four moves, two
+From level 46, golden portals (`*` in a level's `portals` map) feed the top of a column. They are drawn as domes
+standing on the board's top edge, outside it, and the board leaves room for them. Each counts down four moves, two
 the first time, and then shows a star. The next item it drops is an arrow, a firework or wings. Power-ups don't move the count.
 
 ## Bouquets
