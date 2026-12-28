@@ -1,7 +1,7 @@
-import { BEAM_MS, FLY_MS } from '../core/board';
-import type { Blast, Step } from '../core/types';
+import { BEAM_MS, FLY_MS, LASER_CHARGE_MS, LASER_END_MS, LASER_PATHS, LASER_STEP_MS } from '../core/board';
+import { ROWS, type Blast, type Step } from '../core/types';
 
-export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'match' | 'combo' | 'smooch' | 'portal' | 'pop' | 'fall' | 'land' | 'win' | 'star' | 'lose' | 'curtain';
+export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'laser' | 'match' | 'combo' | 'smooch' | 'portal' | 'pop' | 'fall' | 'land' | 'win' | 'star' | 'lose' | 'curtain';
 
 /** A sound to play `at` milliseconds from now. */
 export interface Cue {
@@ -28,7 +28,7 @@ const VOLUME = 1;
 /** How far into the kiss sound the lips smack. */
 export const SMACK_MS = 180;
 
-const SOUND_OF: Record<Blast['type'], SoundName> = { row: 'arrow', col: 'arrow', firework: 'firework', wings: 'wings', ball: 'ball', all: 'all' };
+const SOUND_OF: Record<Blast['type'], SoundName> = { row: 'arrow', col: 'arrow', firework: 'firework', wings: 'wings', ball: 'ball', all: 'all', laser: 'laser' };
 
 /** What a step's blasts sound like, without the ones that would pile up. */
 export function blastCues(blasts: Blast[]): Cue[] {
@@ -307,10 +307,27 @@ export class Synth {
     for (const [i, at] of beams.entries()) this.bell(t, (BEAM_MS + at) / 1000, note(698, Math.floor(i * climb)), 0.17, 0.3);
   }
 
-  /** Two disco balls: everything at once. */
+  /** The last slice of a cake: everything at once. */
   private all(t: number) {
     this.firework(t);
     this.ball(t, Array.from({ length: 12 }, (_, i) => i * 44));
+  }
+
+  /** Two disco balls: a whine that climbs as they charge, then buzzing lasers that swing up and down with each row, and a zap and a note as it starts. */
+  private laser(t: number) {
+    const charge = LASER_CHARGE_MS / 1000;
+    const row = (LASER_PATHS[0].length / ROWS) * (LASER_STEP_MS / 1000);
+    this.tone(t, 'sawtooth', { length: charge, gain: 0.12, from: 110, to: 880, attack: charge * 0.8 });
+    this.noise(t, 'bandpass', 2, { length: charge, gain: 0.5, from: 500, to: 5000, attack: charge * 0.8 });
+    this.tone(t, 'sine', { at: charge, length: 0.4, gain: 0.9, from: 180, to: 45 });
+    for (let i = 0; i < ROWS; i++) {
+      const at = charge + i * row;
+      const [from, to] = i % 2 ? [260, 150] : [150, 260];
+      for (const off of [1, 1.012]) this.tone(t, 'sawtooth', { at, length: row * 1.25, gain: 0.1, from: from * off, to: to * off, attack: 0.03 });
+      this.tone(t, 'sawtooth', { at, length: 0.12, gain: 0.1, from: 2400, to: 300, attack: 0.002 });
+      this.bell(t, at, note(523, i), 0.2, 0.32);
+    }
+    this.firework(t + LASER_END_MS / 1000);
   }
 
   /** A struck bell: a note with a quieter one two octaves up that fades sooner. */

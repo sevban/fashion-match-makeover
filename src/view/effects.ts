@@ -1,7 +1,7 @@
-import { Color, Container, Graphics, Sprite, Text, type Ticker } from 'pixi.js';
-import { BEAM_MS, FLY_MS } from '../core/board';
+import { Color, Container, Graphics, Sprite, Text, TilingSprite, type Ticker } from 'pixi.js';
+import { BEAM_MS, FLY_MS, LASER_CHARGE_MS, LASER_END_MS, LASER_PATHS, LASER_STEP_MS } from '../core/board';
 import { COLS, ROWS, type Blast } from '../core/types';
-import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, starTexture, textureFor, wingTexture } from './art';
+import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, laserTexture, starTexture, textureFor, wingTexture } from './art';
 import { playFinale, type Ending } from './finale';
 import { messageSprite, orderMessage, paintAhead } from './glassText';
 import { CELL, centerX, centerY } from './grid';
@@ -27,6 +27,10 @@ const PAINT_MS = 4;
 /** How long a combo message stays. */
 const MESSAGE_MS = 1500;
 const MESSAGE_ROOM = COLS * CELL - 80;
+/** Items take a moment to go. The lasers run this far behind, so they vanish in the light and not after it. */
+const LASER_LAG_MS = 45;
+/** How long a laser takes to shoot out of its ball, and to go out at the end. */
+const LASER_OUT_MS = 130;
 /** Wings are drawn larger in flight than on the board, so the flapping shows. */
 const WING = 0.72;
 
@@ -127,7 +131,78 @@ export class Effects {
         this.glow(wait, 200, x, y, 120, light);
         this.glow(wait + BEAM_MS, 300, centerX(target), centerY(target), 150, light);
       }
-    } else this.explode(b, x, y);
+    } else if (b.type === 'laser') this.laser(b);
+    else this.explode(b, x, y);
+  }
+
+  /** Both disco balls light up. Then each shoots out a rainbow laser and swivels it along the rows, one item after another. */
+  private laser({ delay, balls }: Blast) {
+    for (const [side, ball] of balls!.entries()) {
+      const [x, y] = [centerX(ball), centerY(ball)];
+      for (let n = 0; n < 3; n++) this.glow(delay + n * 130, 300, x, y, 120 + n * 45, discoLight(side * 3 + n));
+      this.glow(delay + LASER_END_MS, 420, x, y, 240, 0xffffff);
+      this.swivel(LASER_PATHS[side], x, y, delay + LASER_CHARGE_MS + LASER_LAG_MS, side);
+    }
+  }
+
+  /** A laser from x, y that burns its way along the path. It is on the first cell at `start`. */
+  private swivel(path: number[], x: number, y: number, start: number, side: number) {
+    const swoosh = new Graphics({ blendMode: 'add' });
+    const beam = new TilingSprite({ texture: laserTexture(), anchor: { x: 0, y: 0.5 }, height: 64, x, y, blendMode: 'add' });
+    const core = new Graphics();
+    const spot = new Sprite({ texture: glowTexture(), anchor: 0.5, blendMode: 'add' });
+    const source = new Sprite({ texture: glowTexture(), anchor: 0.5, x, y, blendMode: 'add' });
+    const light = new Container({ children: [swoosh, beam, core, source, spot], visible: false });
+    this.layer.addChildAt(light, 0);
+    const last = path.length - 1;
+    /** Where the laser points, part of the way from one cell to the next. */
+    const aim = (at: number) => {
+      const n = Math.min(last, Math.max(0, at));
+      const [from, to] = [path[Math.floor(n)], path[Math.ceil(n)]];
+      const part = n % 1;
+      return [centerX(from) + (centerX(to) - centerX(from)) * part, centerY(from) + (centerY(to) - centerY(from)) * part] as const;
+    };
+    const end = last * LASER_STEP_MS;
+    const ms = LASER_OUT_MS + end + LASER_OUT_MS;
+    let burnt = 0;
+    void this.tweens
+      .to(ms, (t) => {
+        const now = t * ms - LASER_OUT_MS;
+        const calm = this.calm();
+        const out = easeOut(Math.min(1, (now + LASER_OUT_MS) / LASER_OUT_MS));
+        const fade = 1 - Math.max(0, (now - end) / LASER_OUT_MS);
+        const at = now / LASER_STEP_MS;
+        const [tx, ty] = aim(at);
+        const [dx, dy] = [(tx - x) * out, (ty - y) * out];
+        const hue = discoLight(Math.max(0, Math.round(at)) * 2 + side);
+        const throb = calm ? 1 : 1 + 0.12 * Math.sin(now / 18);
+        light.visible = true;
+        light.alpha = fade;
+
+        beam.width = Math.max(1, Math.hypot(dx, dy));
+        beam.rotation = Math.atan2(dy, dx);
+        beam.scale.y = throb * fade;
+        // The colours stream out of the ball.
+        beam.tilePosition.x = calm ? 0 : now * 0.9;
+        core.clear().moveTo(x, y).lineTo(x + dx, y + dy).stroke({ width: 9 * throb, color: 0xffffff, cap: 'round' })
+          .circle(x + dx, y + dy, 15 * throb).fill(0xffffff);
+        // The light it leaves behind as it turns.
+        swoosh.clear();
+        if (now > 0) {
+          for (const [back, alpha] of [[2.4, 0.1], [1.2, 0.16]]) {
+            const trail = [0, 1, 2, 3].flatMap((i) => aim(at - (back * i) / 3));
+            swoosh.poly([x, y, ...trail]).fill({ color: discoLight(side), alpha });
+          }
+        }
+        spot.position.set(x + dx, y + dy);
+        spot.tint = hue;
+        spot.setSize(210 * throb);
+        source.tint = discoLight(side);
+        source.setSize(200 * throb);
+        source.alpha = 0.7;
+        for (; burnt <= last && at >= burnt; burnt++) this.sparkle(centerX(path[burnt]), centerY(path[burnt]), discoLight(burnt * 2 + side), 3, 1.1);
+      }, { wait: start - LASER_OUT_MS, ease: (t) => t })
+      .then(() => light.destroy({ children: true }));
   }
 
   /** A bright core, a ring that races outward, rays, and a shower of stars and hearts. */

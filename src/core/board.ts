@@ -9,8 +9,6 @@ import {
 
 const SWEEP_MS = 32;
 const BURST_MS = 45;
-/** An arrow swapped with a firework fires three rows together, then three columns together this much later. */
-const COLUMNS_MS = 440;
 /** Slices in a whole cake. */
 export const CAKE_SLICES = 8;
 /** From a key being picked up to its doors opening. */
@@ -26,6 +24,20 @@ export const BEAM_MS = 120;
 const HOLD_MS = 320;
 /** From one of them going off to the next. With many of them they speed up, to keep near the total. */
 const SET_OFF_MS = { each: 80, total: 800 };
+/** Two disco balls charge up for this long. Then each swivels a laser over its half of the board, from one item to the next in this time. */
+export const LASER_CHARGE_MS = 480;
+export const LASER_STEP_MS = 52;
+/** The cells each laser burns, in order: along every row from the top, in from the sides on one and back out on the next. */
+export const LASER_PATHS = [0, 1].map((side) =>
+  Array.from({ length: (ROWS * COLS) / 2 }, (_, i) => {
+    const row = Math.floor(i / (COLS / 2));
+    const along = i % (COLS / 2);
+    const out = row % 2 ? COLS / 2 - 1 - along : along;
+    return cellAt(row, side ? COLS - 1 - out : out);
+  }),
+);
+/** From the swap to both lasers being done, when the balls burst. */
+export const LASER_END_MS = LASER_CHARGE_MS + LASER_PATHS[0].length * LASER_STEP_MS;
 /** From take-off to landing. */
 export const FLY_MS = 900;
 /** How often to try for a move in every section before one anywhere will do. */
@@ -132,6 +144,8 @@ export class Board {
   private nextId = 1;
   /** Cells already cleared, or being flown to, in the step being worked out. */
   private taken = new Set<number>();
+  /** An arrow and a firework have fired their rows here. Their columns follow once everything has fallen. */
+  private columnsAt: number | null = null;
 
   /** `kinds` are the items in play. Fewer kinds make an easier board. */
   constructor(private rng: Rng = Math.random, saved?: SavedBoard, private kinds = KINDS.map((_, k) => k), layout: Layout = [], portals: PortalMap = [], belts: BeltMap = [], ice: IceMap = [], wheels: WheelMap = [], jumps: PortalMap[] = []) {
@@ -575,13 +589,16 @@ export class Board {
     return this.finish(step);
   }
 
-  /** The second explosion of any firework that went off in the step before. */
+  /** What follows once everything has fallen: the second explosion of any firework that went off in the step before, and the columns of an arrow and a firework. */
   private echoStep(chain: number): Step | null {
     const cells = this.grid.flatMap((p, c) => (p!.primed ? [c] : []));
-    if (!cells.length) return null;
+    const columns = this.columnsAt;
+    this.columnsAt = null;
+    if (!cells.length && columns === null) return null;
     const step = this.emptyStep(chain);
     const seeds: Hit[] = cells.map((cell) => ({ cell, delay: 0 }));
     for (const cell of cells) this.fire(step, seeds, 'firework', cell, 0, this.grid[cell]!.primed!);
+    if (columns !== null) this.volley(step, seeds, 'col', columns);
     this.blow(step, seeds, new Set(cells.map((c) => this.grid[c]!.id)));
     return this.finish(step);
   }
@@ -629,7 +646,14 @@ export class Board {
     const pair = [p.special, q.special];
 
     if (p.special === 'ball' && q.special === 'ball') {
-      this.fire(step, seeds, 'all', b, 0, 0);
+      this.fire(step, seeds, 'laser', b, 0, 0);
+      // The ball on the left takes the left half.
+      const balls: [number, number] = colOf(a) <= colOf(b) ? [a, b] : [b, a];
+      step.blasts[0].balls = balls;
+      this.blow(step, seeds, used);
+      // The balls stay until their lasers are done, whatever else hits them.
+      for (const clear of step.clears) if (balls.includes(clear.cell)) clear.delay = LASER_END_MS;
+      return this.finish(step);
     } else if (pair.includes('ball')) {
       const other = p.special === 'ball' ? q : p;
       const ballCell = p.special === 'ball' ? b : a;
@@ -659,7 +683,8 @@ export class Board {
       this.fire(step, seeds, 'firework', b, 0, 2);
       this.prime(step, p, 0, 2);
     } else if (pair.includes('firework')) {
-      this.volley(step, seeds, b);
+      this.volley(step, seeds, 'row', b);
+      this.columnsAt = b;
     } else {
       this.fire(step, seeds, 'row', b, 0, 0);
       this.fire(step, seeds, 'col', b, 0, 0);
@@ -682,18 +707,17 @@ export class Board {
     }
   }
 
-  /** Three rows at once, then three columns at once. Fewer at the edge of the board. */
-  private volley(step: Step, queue: Hit[], cell: number) {
+  /** Three lines at once, through this cell and either side of it. Fewer at the edge of the board. */
+  private volley(step: Step, queue: Hit[], type: 'row' | 'col', cell: number) {
     const [row, col] = [rowOf(cell), colOf(cell)];
-    const rows = [row - 1, row, row + 1].filter((r) => r >= 0 && r < ROWS).map((r) => cellAt(r, col));
-    const cols = [col - 1, col, col + 1].filter((c) => c >= 0 && c < COLS).map((c) => cellAt(row, c));
-    const line = (type: 'row' | 'col', from: number, delay: number) => {
-      if (this.grid[from] && !isGap(this.grid[from])) queue.push({ cell: from, delay });
-      this.fire(step, queue, type, from, delay, 0);
+    const lines = type === 'row'
+      ? [row - 1, row, row + 1].filter((r) => r >= 0 && r < ROWS).map((r) => cellAt(r, col))
+      : [col - 1, col, col + 1].filter((c) => c >= 0 && c < COLS).map((c) => cellAt(row, c));
+    for (const from of lines) {
+      if (this.grid[from] && !isGap(this.grid[from])) queue.push({ cell: from, delay: 0 });
+      this.fire(step, queue, type, from, 0, 0);
       step.blasts.at(-1)!.heavy = true;
-    };
-    for (const from of rows) line('row', from, 0);
-    for (const from of cols) line('col', from, COLUMNS_MS);
+    }
   }
 
   /** Clear every seed, setting off any special piece that gets hit. `used` pieces have gone off already. */
@@ -812,7 +836,7 @@ export class Board {
     return cell;
   }
 
-  private fire(step: Step, queue: Hit[], type: Special | 'all', cell: number, delay: number, reach: number, kind = -1, loose = false) {
+  private fire(step: Step, queue: Hit[], type: Special | 'all' | 'laser', cell: number, delay: number, reach: number, kind = -1, loose = false) {
     if (type === 'none') return;
     if (type === 'wings') {
       // The plus shape goes first, so the flight never aims at something already on its way out.
@@ -833,6 +857,8 @@ export class Board {
       for (const c of every) if (Math.abs(rowOf(c) - row) <= reach) hits.push({ cell: c, delay: delay + Math.abs(colOf(c) - col) * SWEEP_MS });
     } else if (type === 'col') {
       for (const c of every) if (Math.abs(colOf(c) - col) <= reach) hits.push({ cell: c, delay: delay + Math.abs(rowOf(c) - row) * SWEEP_MS });
+    } else if (type === 'laser') {
+      for (const path of LASER_PATHS) for (const [i, c] of path.entries()) if (every.includes(c)) hits.push({ cell: c, delay: delay + LASER_CHARGE_MS + i * LASER_STEP_MS });
     } else if (type === 'firework' || type === 'all') {
       for (const c of every) {
         const far = Math.max(Math.abs(rowOf(c) - row), Math.abs(colOf(c) - col));
