@@ -1,16 +1,17 @@
 import 'pixi.js/unsafe-eval'; // Shaders without eval, so strict page security policies allow the game.
 import { Application, Container, FillGradient, Graphics, Sprite, type Texture } from 'pixi.js';
 import { LASER_CHARGE_MS, setsOf, type Board } from '../core/board';
-import { BIG_COMBO, COMBO_LEVELS, comboLevel, comboWord } from '../core/combo';
+import { BIG_COMBO, COMBO_LEVELS, HUGE_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Special, type Step, type Turn } from '../core/types';
 import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
 import { DiscoBall } from './discoBall';
+import { ARROW_MS, BEATS_MS, BURST_MS, CUPID_MS } from './cupid';
 import { BALL_MERGE_MS, BIG_BALL, Effects, KISS_MS, KISS_SMACK_MS, middleOf } from './effects';
 import { STAR_GAP, orderEndings, starsAt, type Ending } from './finale';
 import { CELL, centerX, centerY } from './grid';
 import { along } from './route';
 import { isOver, shove, wavesOf, type Wave } from './shockwave';
-import { SMACK_MS, Sounds, blastCues, makesSpecial, patter } from './sound';
+import { SMACK_MS, Sounds, blastCues, makesSpecial, patter, type Cue } from './sound';
 import { LANDED, Tweens, backOut, easeInOut, fall } from './tween';
 
 const PAD = 14;
@@ -705,6 +706,17 @@ export class BoardView {
     this.effects.expect(this.words[level]);
     if (level < BIG_COMBO) {
       void this.effects.praise(word, () => this.sounds.combo(level));
+      return;
+    }
+    if (level >= HUGE_COMBO) {
+      void this.effects.cupid(word, () =>
+        this.sounds.play([
+          ...BEATS_MS.map((at): Cue => ({ sound: 'heartbeat', at, size: 0 })),
+          { sound: 'arrow', at: ARROW_MS, size: 0 },
+          { sound: 'heartburst', at: BURST_MS, size: 0 },
+          { sound: 'combo', at: CUPID_MS, size: level },
+        ]),
+      );
       return;
     }
     // The smack comes a moment into its sound, so that starts before the lips do it. The fanfare goes with the message.
