@@ -22,6 +22,12 @@ npm run difficulty  # how often a casual player beats each level, or only some: 
 - `src/main.ts`, `src/ui.ts`, `src/storage.ts`: the level map, dialogs and saved game.
 - `tools/`: a simulated casual player, used to set the move limits.
 
+## The loading screen
+
+It is in `index.html`, with its styles, pictures and font in `src/loading/`. The whole game is one file of several megabytes, so `vite.config.ts`
+puts the loading screen at the start of it and the code at the end. The screen shows while the rest is still arriving, so keep `src/loading/`
+small. `lobster.woff2` there has only the letters of the title: make it again with `pyftsubset` if the name changes.
+
 ## Special pieces
 
 | Match | Earns | Clears |
