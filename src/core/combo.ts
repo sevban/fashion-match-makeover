@@ -14,7 +14,7 @@ export const HUGE_COMBO = 3;
 
 /** Each one is also spoken, so a new message needs a clip from `tools/voices.py`. */
 export const WORDS = [
-  ['Sweet!', 'Cute move!', 'Hey, you!', 'Ooh la la!'],
+  ['Sweet!', 'Cute move!', 'Hey, you!', 'Well, hello!'],
   ['Charming!', 'So smooth!', 'Heart flutter!', 'Total crush!'],
   ['Smitten!', 'Mwah!', 'What a kiss!', 'Swoon!'],
   ['Swept away!', 'Head over heels!', 'Love at first swipe!', 'Irresistible!'],

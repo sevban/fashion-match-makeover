@@ -223,7 +223,7 @@ and the pick is kept with the saved game. The main buttons have three styles of 
 
 ## Voice
 
-A woman says each combo message as it appears. The game holds 16 short MP3 clips in `src/view/voices`, about 100 KB in all, and no speech
+A woman says each combo message as it appears. The game holds 16 short MP3 clips in `src/view/voices`, about 120 KB in all, and no speech
 software. `tools/voices.py` recorded them with the Kokoro speech model, which is Apache 2.0, and says how to add one for a new message.
 
 ## Settings for testing
