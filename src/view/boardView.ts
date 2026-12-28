@@ -3,7 +3,7 @@ import { Application, Container, FillGradient, Graphics, GraphicsPath, Sprite, t
 import { LASER_CHARGE_MS, sectionsAround, setsOf, type Board } from '../core/board';
 import { BIG_COMBO, COMBO_LEVELS, HUGE_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Special, type Step, type Turn } from '../core/types';
-import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
+import { DOME_FOOT, GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
 import { DiscoBall } from './discoBall';
 import { ARROW_MS, BEATS_MS, BURST_MS, CUPID_MS } from './cupid';
 import { BALL_MERGE_MS, BIG_BALL, Effects, KISS_MS, KISS_SMACK_MS, middleOf } from './effects';
@@ -18,6 +18,14 @@ import { LANDED, Tweens, backOut, easeInOut, fall } from './tween';
 
 const PAD = 14;
 const SPAN = COLS * CELL + PAD * 2;
+/** Room above the board for golden portals, which stand on its top edge. */
+const DOME_ROOM = 82;
+/** How far the foot of a golden portal reaches into its square. It hides the rim, and new items come out from behind it. */
+const DOME_LIP = 2;
+/** Whether a level needs room above the board. */
+const domed = (board: Board) => board.golden.some(({ cell }) => rowOf(cell) === 0);
+/** How tall a board is for its width. */
+export const tallness = (board: Board) => (SPAN + (domed(board) ? DOME_ROOM : 0)) / SPAN;
 /** Pieces are drawn inside the cell with a small gap round them. */
 const PIECE_SCALE = ((CELL * 0.9) / 100) * (TEXTURE_UNITS / 240);
 const PORTAL_SCALE = (CELL / 100) * (TEXTURE_UNITS / 240);
@@ -142,7 +150,9 @@ export class BoardView {
   private portals = new Container();
   /** The countdowns on moving portals, over every portal so that none can hide a number. */
   private counts = new Container();
-  private golden = new Map<number, Sprite>();
+  private golden = new Map<number, { sprite: Sprite; hop: number }>();
+  /** Room above the board, in board units. */
+  private head = 0;
   /** Everything that belongs to the portals where they are now. Moving ones take it all along. */
   private gates: Sprite[] = [];
   /** Faint portals where the moving ones go next, and the numbers that count down to it. */
@@ -203,7 +213,6 @@ export class BoardView {
       resolution: Math.min(window.devicePixelRatio || 1, 3),
       preference: 'webgl',
     });
-    this.shade.setAttribute('viewBox', `${-PAD} ${-PAD} ${SPAN} ${SPAN}`);
     this.shade.setAttribute('aria-hidden', 'true');
     this.shade.innerHTML = SHADE;
     this.host.append(this.shade, this.app.canvas);
@@ -263,6 +272,8 @@ export class BoardView {
       this.fixed.addChild(sprite);
       return { ids: cells.map((cell) => board.grid[cell]!.id), sprite };
     });
+    this.head = domed(board) ? DOME_ROOM : 0;
+    this.resize();
     this.cut();
     for (const layer of [this.belts, this.glows, this.entrances, this.portals, this.counts]) for (const sprite of layer.removeChildren()) sprite.destroy();
     this.ghosts = [];
@@ -289,12 +300,10 @@ export class BoardView {
     }
     this.golden.clear();
     for (const { cell, left } of board.golden) {
-      for (const [part, layer] of [['glow', this.glows], [left, this.portals]] as const) {
-        const sprite = new Sprite({ texture: goldenTexture(part), anchor: 0.5, scale: PORTAL_SCALE });
-        sprite.position.set(centerX(cell), centerY(cell));
-        layer.addChild(sprite);
-        if (part !== 'glow') this.golden.set(cell, sprite);
-      }
+      const sprite = new Sprite({ texture: goldenTexture(left), anchor: { x: 0.5, y: (DOME_FOOT + 10) / TEXTURE_UNITS }, scale: PORTAL_SCALE });
+      sprite.position.set(centerX(cell), rowOf(cell) * CELL + DOME_LIP);
+      this.portals.addChild(sprite);
+      this.golden.set(cell, { sprite, hop: 0 });
     }
     const falling = board.grid.flatMap((piece, cell) => {
       if (isGap(piece!)) return [];
@@ -402,7 +411,7 @@ export class BoardView {
       }
     }
     this.shade.querySelector('path')!.setAttribute('d', shapes.join(''));
-    this.host.classList.toggle('split', gaps.size > 0);
+    this.host.classList.toggle('split', gaps.size > 0 || this.head > 0);
     // A line runs only between two squares, never along the edge of a panel.
     for (const cell of this.board.grid.keys()) {
       const [x, y] = [centerX(cell) + CELL / 2, centerY(cell) + CELL / 2];
@@ -511,7 +520,7 @@ export class BoardView {
     const at = (e: PointerEvent) => {
       const box = canvas.getBoundingClientRect();
       const unit = SPAN / box.width;
-      return { x: (e.clientX - box.left) * unit - PAD, y: (e.clientY - box.top) * unit - PAD };
+      return { x: (e.clientX - box.left) * unit - PAD, y: (e.clientY - box.top) * unit - PAD - this.head };
     };
     canvas.addEventListener('pointerdown', (e) => {
       if (this.busy || this.locked || !e.isPrimary) return;
@@ -754,8 +763,8 @@ export class BoardView {
       if (piece!.clock !== undefined) this.nodes.get(piece!.id)!.badge!.texture = clockTexture(piece!.clock);
     }
     for (const { cell, left } of this.board.golden) {
-      const sprite = this.golden.get(cell)!;
-      if (sprite.texture !== goldenTexture(left) && !left) this.effects.burst(cell, GOLD, 6);
+      const { sprite } = this.golden.get(cell)!;
+      if (sprite.texture !== goldenTexture(left) && !left) this.effects.sparkle(sprite.x, sprite.y - CELL * 0.4, GOLD, 8);
       sprite.texture = goldenTexture(left);
     }
   }
@@ -904,7 +913,11 @@ export class BoardView {
     };
     if (step.gifts.length) {
       this.sounds.create();
-      for (const cell of step.gifts) this.effects.burst(cell, GOLD, 14);
+      for (const cell of step.gifts) {
+        const dome = this.golden.get(cell)!;
+        this.effects.sparkle(dome.sprite.x, dome.sprite.y, GOLD, 14);
+        if (!this.motion.matches) void this.tweens.to(420, (t) => (dome.hop = Math.sin(t * Math.PI * 3) * (1 - t)), { ease: (t) => t });
+      }
     }
     if (step.sent) {
       this.sounds.portal();
@@ -1209,13 +1222,16 @@ export class BoardView {
   }
 
   private resize() {
-    const size = Math.floor(Math.min(this.host.clientWidth, this.host.clientHeight));
-    if (size < 10) return;
-    this.app.renderer.resize(size, size);
-    this.shade.style.width = this.shade.style.height = `${size}px`;
-    const scale = size / SPAN;
+    const tall = SPAN + this.head;
+    const scale = Math.floor(Math.min(this.host.clientWidth, (this.host.clientHeight * SPAN) / tall)) / SPAN;
+    if (scale * SPAN < 10) return;
+    const [width, height] = [scale * SPAN, Math.floor(scale * tall)];
+    this.app.renderer.resize(width, height);
+    this.shade.setAttribute('viewBox', `${-PAD} ${-PAD - this.head} ${SPAN} ${tall}`);
+    this.shade.style.width = `${width}px`;
+    this.shade.style.height = `${height}px`;
     this.world.scale.set(scale);
-    this.world.position.set(PAD * scale);
+    this.world.position.set(PAD * scale, (PAD + this.head) * scale);
   }
 
   /** Dims the board and moves the hand while a lesson waits for the player. */
@@ -1272,6 +1288,12 @@ export class BoardView {
     for (const [cell, cover] of this.unlit) {
       cover.scale.set(COVER_SCALE * (!this.busy && cell === this.selected ? 1.06 + 0.03 * beat : 1));
       cover.rotation = !this.busy && this.hint?.includes(cell) ? (this.motion.matches ? 0.12 : 0.13 * beat) : 0;
+    }
+    // A golden portal that is ready breathes, and one that drops something squashes and springs back.
+    for (const { cell, left } of this.board.golden) {
+      const { sprite, hop } = this.golden.get(cell)!;
+      const swell = hop * 0.14 + (left || this.motion.matches ? 0 : 0.03 * Math.sin(this.clock / 260));
+      sprite.scale.set(PORTAL_SCALE * (1 + swell / 2), PORTAL_SCALE * (1 - swell));
     }
     // A cake jolts when any of its quarters does.
     for (const { ids, sprite } of this.cakes) sprite.scale.set(CAKE_SCALE * (1 + Math.max(...ids.map((id) => this.nodes.get(id)!.scale - 1)) / 2));

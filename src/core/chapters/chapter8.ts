@@ -138,7 +138,7 @@ export const chapter8: Level[] = [
   },
   {
     moves: 24, kinds: ALL, goals: [clear('dark', 32), collect('coffee', 20)],
-    tip: 'Golden pieces are good for finding the switch.',
+    tip: 'Golden pieces are good for lighting up the dark.',
     layout: [
       '........',
       '........',

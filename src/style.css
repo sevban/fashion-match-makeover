@@ -360,7 +360,7 @@ button:disabled { opacity: .5; }
 #board { position: absolute; inset: 0; display: grid; place-items: center; outline: none; }
 #board canvas { display: block; border-radius: 4%; box-shadow: 0 12px 30px 4px rgb(150 20 90 / .32); cursor: pointer; }
 #board:focus-visible canvas { box-shadow: 0 0 0 5px var(--gold), 0 12px 30px 4px rgb(150 20 90 / .32); }
-/* A board in sections has a shadow round each of them, not one round the whole square. */
+/* A board in sections has a shadow round each of them, not one round the whole square. So does one with golden portals, which stand above it. */
 #board > * { grid-area: 1 / 1; }
 #board svg { display: none; overflow: visible; }
 #board.split svg { display: block; }
