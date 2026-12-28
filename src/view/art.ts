@@ -167,12 +167,15 @@ const portalGlow = (color: number, out: boolean) =>
   `<linearGradient id="p" x1="0" x2="0" y1="${out ? 0 : 1}" y2="${out ? 1 : 0}"><stop offset="0" stop-color="${hex(color)}"/><stop offset=".8" stop-color="${hex(color)}" stop-opacity=".15"/></linearGradient>
     <rect x="2" y="2" width="96" height="96" rx="18" fill="url(#p)"/>`;
 
+/** How far the middle of a portal is from the edge of its square. The ring is just over twice this high, so that a way out right under a way in barely touches it. */
+const PORTAL_INSET = 12.5;
+
 /** One end of a portal. The way in is a dark hole at the foot of the square, behind the item, and the way out a bright one at the top, over it. */
 function portalRim(pair: number, out: boolean): Art {
-  const y = out ? 10 : 90;
-  const ring = icon(PORTAL_ICONS[pair], 106, 50, y, 0, 0.6);
+  const y = out ? PORTAL_INSET : 100 - PORTAL_INSET;
+  const ring = icon(PORTAL_ICONS[pair], 106, 50, y, 0, 0.45);
   // The arrow and the light in the hole tell the two ends apart.
-  return [ring, `${out ? `<ellipse cx="50" cy="${y - 1}" rx="37" ry="6.500" fill="#fff"/>` : ''}<path d="M40 ${y - 4}l10 6 10-6" fill="none" stroke="${out ? '#2a0420' : hex(PORTAL_COLORS[pair])}" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>`];
+  return [ring, `${out ? `<ellipse cx="50" cy="${y - 1}" rx="37" ry="5" fill="#fff"/>` : ''}<path d="M41 ${y - 3}l9 5 9-5" fill="none" stroke="${out ? '#2a0420' : hex(PORTAL_COLORS[pair])}" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>`];
 }
 
 /** A golden portal, over the item. It counts down the moves until it is ready, and then shows a star. */
