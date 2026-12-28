@@ -90,16 +90,20 @@ h1 {
   display: grid;
   place-content: center;
   height: 100%;
-  /* The gear sits in the space at the side. */
+  /* The home button and the gear sit in the space at the sides. */
   padding: 0 52px;
   white-space: nowrap;
   overflow: hidden;
   font: 400 clamp(27px, 8.4vw, 39px)/1.2 Lobster, Georgia, serif;
 }
 .bar h2 { background: linear-gradient(100deg, #d3127a, #7a0f4c 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-#gear { position: absolute; top: calc(50% - 22px); right: 5px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
-#gear svg { width: 26px; height: 26px; fill: var(--wine); }
-:is(#gear, .bar button):focus-visible { outline-offset: -4px; }
+/* The home button is there in a level only, because the map is home. */
+body:not([data-screen=game]) #home { display: none; }
+#home { left: 5px; }
+#gear { right: 5px; }
+:is(#home, #gear) { position: absolute; top: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
+header svg { width: 26px; height: 26px; fill: var(--wine); }
+:is(header, .bar) button:focus-visible { outline-offset: -4px; }
 main {
   flex: 1;
   min-height: 0;
@@ -113,28 +117,29 @@ main {
 }
 body[data-screen=map] main, body[data-screen=game] #map { display: none; }
 
-#till { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 10px 12px 10px 16px; border-radius: 26px; background: linear-gradient(rgb(255 255 255 / .62), rgb(255 255 255 / .36)); box-shadow: var(--rim), var(--lift); }
+/* The level, its goals in the middle, and the moves left. */
+#till { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 4px 12px; padding: 8px 18px; border-radius: 26px; background: linear-gradient(rgb(255 255 255 / .62), rgb(255 255 255 / .36)); box-shadow: var(--rim), var(--lift); }
 #level { grid-area: 1 / 1; font: 400 23px/1.1 Lobster, Georgia, serif; white-space: nowrap; }
-#till p { grid-area: 2 / 1; display: flex; align-items: baseline; gap: 6px; font-size: 14px; white-space: nowrap; }
-#moves { min-width: 2ch; font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+#till p { grid-area: 1 / 3; justify-self: end; }
+#moves { display: block; min-width: 2ch; text-align: right; font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .few #moves { color: #b3002d; }
-#till :is(#goals, #test) { grid-area: 1 / 2 / 3 / 3; }
+#till :is(#goals, #test) { grid-area: 1 / 2; }
 /* In place of the goals, in the level for testing. */
 #test { display: grid; gap: 6px; padding: 0; border: 0; }
 #test select { width: 100%; min-height: 44px; padding: 0 8px; border: 2px solid #fff; border-radius: 22px; background: rgb(255 255 255 / .85); color: var(--wine); font: 700 16px/1 'Outfit Variable', system-ui, sans-serif; }
 /* The love meter, in levels that have one. */
-#meter { grid-area: 3 / 1 / 4 / -1; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 6px; margin-top: 2px; }
+#meter { grid-area: 2 / 1 / 3 / -1; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 6px; margin-top: 2px; }
 #meter svg { display: block; width: 30px; height: 30px; }
 #meter > i { height: 18px; padding: 3px; border-radius: 9px; background: var(--wine); }
 #meter i i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(#ff8fb0, #ff3d6e 60%); transition: width .3s; }
 #meter .low i { background: linear-gradient(#ffe89a, var(--gold) 60%); }
 #meter b { font-size: 14px; font-weight: 700; }
-#till div { grid-area: 1 / 3 / 3 / 4; display: grid; gap: 6px; }
-/* While a level starts with a lesson, the coach talks in place of the goals, and the buttons take the place of the power-ups. What they cover keeps its size, so the board does too. */
+/* While a level starts with a lesson, the coach talks in place of the goals, and its buttons take the place of the power-ups. What they cover keeps its size, so the board does too. */
+.taught #till { grid-template-rows: minmax(98px, auto); }
 .lesson :is(#till > :not(#coach, #meter), #message) { visibility: hidden; }
-#coach { grid-area: 1 / 1 / 3 / -1; contain: size; align-self: stretch; display: grid; align-content: center; gap: 4px; font-size: 18px; text-align: center; }
+#coach { grid-area: 1 / 1 / 2 / -1; contain: size; align-self: stretch; display: grid; align-content: center; gap: 4px; font-size: 18px; text-align: center; }
 #coach h2 { font: 400 23px/1.1 Lobster, Georgia, serif; }
-#till #say { grid-area: auto; display: block; font-weight: 600; line-height: 1.25; white-space: normal; text-wrap: balance; }
+#till #say { grid-area: auto; justify-self: auto; font-weight: 600; line-height: 1.25; white-space: normal; text-wrap: balance; }
 .lesson #tray { display: flex; justify-content: center; gap: 10px; }
 .lesson #tray button { flex: 0 1 190px; border-radius: 27px; background: linear-gradient(#f5406a, #d81f49); font-size: 18px; }
 .lesson #tray [data-lesson=skip] { flex-basis: 110px; background: linear-gradient(rgb(255 255 255 / .85), rgb(255 255 255 / .55)); color: var(--wine); }
@@ -324,12 +329,10 @@ button {
   white-space: nowrap;
   cursor: pointer;
 }
-#hint { background: rgb(255 255 255 / .85); color: var(--wine); }
 button:active { transform: translateY(2px); }
 /* The main buttons come in three styles, and the player picks one in the settings. Flat is how they are drawn above. */
 button, .styles i { --top: #3d0b28; --middle: #611740; --low: #86265c; --glow: #ff9ccb; --mirror: .3; --under: rgb(74 16 48 / .4); --shine: #c98bb0; --metal: #6b2450; --dark: #2c0619; --pool: #a04a80; --rim-light: #f3cfe2; --rim-dark: #5e1b43; }
 :is(#continue, #dialog-yes, #buy-yes), .styles i { --top: #e3204f; --middle: #f22a58; --low: #ff5a72; --glow: #ffbe82; --under: rgb(225 20 75 / .4); --shine: #ff9cf4; --metal: #ff3fd0; --dark: #8a0f6c; --pool: #ff5fd8; --rim-light: #ffd9f6; --rim-dark: #b3126f; }
-#hint { --top: #fff; --middle: #fff2f8; --low: #ffe3f0; --glow: #fff; --mirror: .9; --under: rgb(150 20 90 / .22); --shine: #fff; --metal: #f6effc; --dark: #cbb9df; --pool: #fff; --rim-light: #fff; --rim-dark: #ab9bc4; }
 /* Glass: a window mirrored along the upper edge, light gathering at the bottom, and a coloured glow underneath. */
 body[data-buttons=glossy] :is(#continue, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button), .styles [data-style=glossy] i {
   border: 0; border-radius: 30px;
@@ -353,7 +356,7 @@ body[data-buttons=metallic] :is(#continue, #dialog-yes, #buy-yes, #purse button,
   box-shadow: 0 4px 10px var(--under);
 }
 /* Letters on dark glass or metal need an edge of their own. */
-body:not([data-buttons=flat]) :is(#continue, #dialog-yes, #buy-yes, #purse button, #till button:not(#hint), #set-gold, .shop button, #swipe div button) { text-shadow: 0 1px 2px rgb(60 0 35 / .7); }
+body:not([data-buttons=flat]) :is(#continue, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button) { text-shadow: 0 1px 2px rgb(60 0 35 / .7); }
 button:disabled { opacity: .5; }
 :focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
 #stage { position: relative; min-height: 0; }
@@ -371,17 +374,14 @@ button:disabled { opacity: .5; }
 /* Always two lines high, so the board keeps its size whatever it says. */
 #message { height: calc(2.7em + 6px); padding-top: 6px; overflow: hidden; text-align: center; font-weight: 700; text-wrap: balance; }
 
-/* For a small screen or large text: the goals get a row beside the moves, and everything round the board gets smaller. */
+/* For a small screen or large text: everything round the board gets smaller. */
 .compact main { grid-template-rows: auto minmax(180px, 1fr) auto auto; gap: 8px; padding-top: 4px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
-.compact #till { grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; padding: 6px 8px 6px 14px; border-radius: 22px; }
+.compact #till { gap: 2px 8px; padding: 5px 14px; border-radius: 22px; }
 .compact #level { font-size: 17px; }
 .compact #meter { margin-top: 0; }
-.compact #till div { grid-area: 1 / 2; grid-auto-flow: column; justify-content: end; }
 .compact #till button { padding: 0 10px; min-height: 40px; font-size: 14px; }
-.compact #till p { grid-area: 2 / 1; flex-direction: column; align-items: start; gap: 0; font-size: 12px; }
 .compact #moves { font-size: 26px; }
-.compact #till :is(#goals, #test) { grid-area: 2 / 2; }
-.compact #goals { flex-wrap: nowrap; justify-content: end; gap: 4px; }
+.compact #goals { flex-wrap: nowrap; gap: 4px; }
 .compact #test { grid-template-columns: minmax(0, 1fr) auto; }
 .compact #test select { min-height: 40px; }
 .compact #tray.testing { grid-template-columns: repeat(8, minmax(0, 46px)); gap: 5px; }
@@ -404,21 +404,20 @@ button:disabled { opacity: .5; }
   #tray, #tray.testing { grid-area: 3 / 1; grid-template-columns: repeat(3, 64px); gap: 12px; padding: 0; }
   #stage { grid-area: 1 / 2 / -1 / 3; height: 100%; }
   #message { grid-area: 4 / 1; }
-  #till { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 24px; }
+  #till, .taught #till { grid-template: auto / minmax(0, 1fr) auto; gap: 18px 12px; padding: 24px; }
   .lesson #till > :not(#coach, #meter) { display: none; }
-  #coach { contain: none; gap: 12px; font-size: 20px; text-align: left; }
+  #coach { grid-area: 1 / 1 / 2 / -1; contain: none; gap: 12px; font-size: 20px; text-align: left; }
   #coach h2 { font-size: 30px; }
   #till #say { text-wrap: wrap; }
-  #till > * { grid-area: auto !important; }
+  #till p { grid-area: 1 / 2; }
+  #till :is(#goals, #test) { grid-area: 2 / 1 / 3 / -1; }
+  #meter { grid-area: 3 / 1 / 4 / -1; }
   #level { font-size: 30px; }
-  #moves { font-size: 56px; }
+  #moves { font-size: 48px; }
   #goals { justify-content: start; }
   #goals svg { width: 56px; height: 56px; }
   #goals li { font-size: 22px; }
-  #hint { background: var(--gold); --top: #ffc02e; --middle: #ffcf45; --low: #ffdf70; --glow: #fffbd0; --shine: #fff6c4; --metal: #ffd84a; --dark: #f0a21c; --pool: #fff0a0; --rim-light: #fff3bd; --rim-dark: #b8690c; }
-  /* The meter or a fifth goal needs a row, so the buttons share one. */
   #till:has(#meter:not([hidden]), li:nth-child(5)) { gap: 14px; }
-  #till:has(#meter:not([hidden]), li:nth-child(5)) div { grid-template-columns: 1fr 1fr; }
   #till:has(#meter:not([hidden]), li:nth-child(5)) #goals svg { width: 48px; height: 48px; }
   #message { height: auto; min-height: 2.5em; padding: 0; text-align: left; font-size: 20px; line-height: 1.25; }
 }
@@ -427,18 +426,18 @@ button:disabled { opacity: .5; }
   :root { --island: 36px; }
   header { margin-bottom: 2px; }
   h1 { font-size: 20px; }
-  #gear { top: 0; height: 36px; min-height: 0; }
-  #gear svg { width: 24px; height: 24px; }
-  /* The bar is thin here, so the button reaches past it to stay easy to tap. */
-  #gear::after { content: ''; position: absolute; inset: 0 0 -14px; }
+  :is(#home, #gear) { top: 0; height: 36px; min-height: 0; }
+  header svg { width: 24px; height: 24px; }
+  /* The bar is thin here, so its buttons reach past it to stay easy to tap. */
+  :is(#home, #gear)::after { content: ''; position: absolute; inset: 0 0 -14px; }
   main { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) 250px; gap: 8px 20px; padding-top: 6px; padding-bottom: 14px; }
   #stage { grid-area: 1 / 1 / 4 / 2; }
-  #till { grid-area: 1 / 2; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 10px; }
+  #till, .taught #till { grid-area: 1 / 2; grid-template: auto / minmax(0, 1fr) auto; align-content: center; gap: 10px; }
   #level { grid-area: 1 / 1; }
   #till p { grid-area: 1 / 2; }
   #till :is(#goals, #test) { grid-area: 2 / 1 / 3 / 3; }
   #test { grid-template-columns: minmax(0, 1fr) auto; }
-  #till div { grid-area: 4 / 1 / 5 / 3; grid-template-columns: 1fr 1fr; }
+  #meter { grid-area: 3 / 1 / 4 / 3; }
   .lesson #till > :not(#coach, #meter) { display: none; }
   #coach { grid-area: 1 / 1 / 3 / 3; contain: none; }
   /* With a meter or a fifth goal, the goals keep to one row. */

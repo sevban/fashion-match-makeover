@@ -502,7 +502,7 @@ export class BoardView {
     for (const done of this.waiting.splice(0)) done();
   }
 
-  showHint() {
+  private showHint() {
     if (this.busy || this.locked || this.guided) return;
     const move = this.board.hint();
     if (!move) return;
