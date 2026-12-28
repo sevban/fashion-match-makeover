@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Blast, Step } from '../src/core/types';
-import { blastCues, makesSpecial, patter } from '../src/view/sound';
+import { WORDS } from '../src/core/combo';
+import { blastCues, makesSpecial, patter, voiceFile, voiceFor } from '../src/view/sound';
 
 const blast = (type: Blast['type'], delay: number, targets: number[] = []): Blast => ({ type, cell: 0, delay, reach: 0, targets });
 
@@ -40,4 +41,12 @@ it('chimes for a new special piece, but not for a firework that wings deliver', 
 it('taps for a board that lands as a patter, first to last, without crowding', () => {
   expect(patter([535, 419, 441, 476, 485, 529])).toEqual([419, 476, 535]);
   expect(patter([])).toEqual([]);
+});
+
+it('has a combo message for every voice clip, and no voice for a shuffle', () => {
+  const clips = Object.keys(import.meta.glob('../src/view/voices/*.mp3')).map((path) => path.split('/').pop()!);
+  const spoken = WORDS.flat().filter((word) => voiceFor(word));
+  expect(spoken.map((word) => `${voiceFile(word)}.mp3`).sort()).toEqual(clips.sort());
+  for (const word of spoken) expect(voiceFor(word), word).toMatch(/^data:audio\/mpeg;base64,/);
+  expect(voiceFor('Shuffle!')).toBeUndefined();
 });

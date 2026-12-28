@@ -221,6 +221,11 @@ The story knows levels only by number, so levels can change without touching it.
 The settings offer three looks for the level numbers and the top bar: Glass, Metal and Plain. They are listed in `src/city/looks.ts`,
 and the pick is kept with the saved game. The main buttons have three styles of their own, Glossy, Metallic and Flat, drawn in `src/style.css`.
 
+## Voice
+
+A woman says a combo message as it appears, if it has a clip in `src/view/voices`. The others show without a voice. A clip is an MP3 named
+after its message, so `well-hello.mp3` goes with "Well, hello!". A longer clip keeps its message on screen until it ends.
+
 ## Settings for testing
 
 The gear opens the settings. Under "For testing", "Unlock all albums" shows every photo of every girl without touching the levels beaten,
