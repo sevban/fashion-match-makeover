@@ -197,6 +197,8 @@ async function showGame(reveal?: () => Promise<unknown>, lesson: typeof course =
   course = lesson;
   closing = false;
   document.body.classList.toggle('lesson', !!lesson);
+  // It stays on after the lesson, so that the board keeps its place.
+  document.body.classList.toggle('taught', !!lesson);
   $('coach').hidden = !lesson;
   if (lesson) showCoach();
   view.wakeUp();
@@ -887,13 +889,12 @@ dialog.addEventListener('cancel', (e) => {
   e.preventDefault();
   $('dialog-no').click();
 });
-$('back').addEventListener('click', async () => {
+$('home').addEventListener('click', async () => {
   await view.whenIdle();
   // The level may have just ended, and then its dialog leads on.
-  if (run!.status === 'playing') void leave();
+  if (run!.status === 'playing' && !dialog.open) void leave();
 });
 $('continue').addEventListener('click', resume);
-$('hint').addEventListener('click', () => view.showHint());
 $('tray').addEventListener('click', (e) => {
   const step = clicked(e, 'lesson');
   if (step === 'next' && course) return nextStep();

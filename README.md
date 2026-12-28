@@ -242,7 +242,7 @@ after its message, so `well-hello.mp3` goes with "Well, hello!". A longer clip k
 
 ## Settings for testing
 
-The gear opens the settings. Under "For testing", "Unlock all albums" shows every photo of every girl without touching the levels beaten,
+The home button at the other end of the top bar leaves a level for the map, and the level can be continued from there. The gear opens the settings. Under "For testing", "Unlock all albums" shows every photo of every girl without touching the levels beaten,
 and "Set gold" gives any amount up to 999,999. "Open the test level" is a board with no move limit that is never won or lost, and that
 leaves the saved game alone. Its tray puts any special piece on the item tapped next, and has a free Hammer, Switch and Mixtape. Its list
 picks the board: pairs of special pieces, a plain board, the obstacles, or the mechanic of a later chapter. Alarm clocks and the love meter
