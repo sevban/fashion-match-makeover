@@ -135,24 +135,6 @@ export const bouquetSvg = (px = TEXTURE_PX) => picture([icon('bouquet')], px);
 /** Marks the end of a route, where bouquets are handed over. */
 const DOORSTEP = '<path d="M4 91h92v7q0 3-4 3H8q-4 0-4-3z" fill="#ffd34d" stroke="#5a1236" stroke-width="2.500"/><path d="M41 93l9 5 9-5" fill="none" stroke="#5a1236" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>';
 
-const twinkle = (x: number, y: number, size: number) =>
-  `<path transform="translate(${x} ${y}) scale(${size})" d="M0-1Q.16-.16 1 0 .16 .16 0 1-.16 .16-1 0-.16-.16 0-1z" fill="#fff3c4"/>`;
-const farStar = (x: number, y: number, r = 1.8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#c9c2ff"/>`;
-const MOON = '<circle cx="48" cy="50" r="33" fill="#8f86ff" opacity=".16"/><path d="M57 25A26 26 0 1 0 74 59 22 22 0 0 1 57 25z" fill="#ffe9a3" stroke="#1a1040" stroke-width="3" stroke-linejoin="round"/>';
-/** What the sky holds on a dark square. The first has the moon, and stands for them all in goals and the help. */
-const SKIES = [
-  MOON + twinkle(74, 28, 9) + farStar(20, 24) + farStar(82, 78) + farStar(24, 82, 1.4),
-  twinkle(30, 34, 10) + twinkle(68, 66, 7) + farStar(70, 24) + farStar(24, 74) + farStar(50, 50, 1.4) + farStar(84, 44, 1.4),
-  twinkle(66, 32, 8) + twinkle(36, 70, 10) + farStar(28, 28) + farStar(78, 78) + farStar(52, 48, 1.4) + farStar(16, 52, 1.4),
-];
-let nights = 0;
-/** A dark square: a piece of night sky. It is flat, with nothing on it that looks like a switch, because tapping it does nothing. Each has its own id, as icons share one page. */
-function darkArt(sky = 0): string {
-  const id = `night${nights++}`;
-  return `<linearGradient id="${id}" x2="0" y2="1"><stop offset="0" stop-color="#17103f"/><stop offset="1" stop-color="#3b2a86"/></linearGradient>
-    <rect x="1.500" y="1.500" width="97" height="97" rx="15" fill="url(#${id})" stroke="#110a30" stroke-width="3"/>${SKIES[sky]}`;
-}
-
 /** An obstacle by itself, as goals show it. */
 export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
   const alone: Record<Obstacle, Art> = {
@@ -162,7 +144,7 @@ export function obstacleSvg(type: Obstacle, px = TEXTURE_PX): string {
     wall: [icon('wall')],
     gift: [icon('gift')],
     ivy: [icon('ivy')],
-    dark: [darkArt()],
+    dark: [icon('dark')],
     door: [icon('door')],
     cake: cakeArt(CAKE_SLICES),
     balloon: [icon('balloon')],
@@ -269,8 +251,7 @@ export const potionTexture = (next: number) => textures.get(`potion-${next}`)!;
 export const beltTexture = () => textures.get('belt')!;
 export const doorstepTexture = () => textures.get('doorstep')!;
 export const cakeTexture = (slices: number) => textures.get(`cake-${slices}`)!;
-/** The moon is on one dark square in five, never two side by side, so that a patch of them looks like one sky. */
-export const darkTexture = (col: number, row: number) => textures.get(`dark-${(col + row * 2) % 5 === 0 ? 0 : 1 + ((col + row) % 2)}`)!;
+export const darkTexture = () => textures.get('dark')!;
 export const bubbleTexture = () => textures.get('bubble')!;
 /** A star earned at the end of a level. */
 export const goldStarTexture = () => textures.get('gold-star')!;
@@ -361,7 +342,6 @@ export async function loadTextures() {
     ...cupidPictures(),
     ...Array.from({ length: WHEEL_EVERY }, (_, i): [string, string] => [`hub-${i + 1}`, wrap(hubArt(i + 1), TEXTURE_PX / 2)]),
     ['doorstep', wrap(DOORSTEP, TEXTURE_PX)],
-    ...SKIES.map((_, sky): [string, string] => [`dark-${sky}`, wrap(darkArt(sky), TEXTURE_PX)]),
     ['golden-glow', wrap(portalGlow(GOLD, true), TEXTURE_PX)],
     ...PORTAL_COLORS.flatMap((color, pair) =>
       (['in', 'out'] as const).flatMap((end): [string, string][] => [
@@ -384,6 +364,7 @@ export async function loadTextures() {
     ['ice', [icon('ice', 102)], TEXTURE_PX, false],
     ['wheel', [icon('wheel-tile')], TEXTURE_PX, false],
     ['wheel-disc', [icon('wheel-disc')], TEXTURE_PX * 2, false],
+    ['dark', [icon('dark')], TEXTURE_PX, false],
     ...Array.from({ length: CAKE_SLICES }, (_, i): (typeof painted)[number] => [`cake-${i + 1}`, cakeArt(i + 1), TEXTURE_PX * 2, false]),
     ...[1, 2, 3].map((left): (typeof painted)[number] => [`rival-${left}`, rivalArt(left)]),
     // Badges are drawn at half the size of a piece.

@@ -227,7 +227,7 @@ export class BoardView {
     for (const sprite of this.unlit.values()) sprite.destroy();
     this.unlit.clear();
     for (const cell of board.dark) {
-      const sprite = new Sprite({ texture: darkTexture(colOf(cell), rowOf(cell)), anchor: 0.5, scale: COVER_SCALE });
+      const sprite = new Sprite({ texture: darkTexture(), anchor: 0.5, scale: COVER_SCALE });
       sprite.position.set(centerX(cell), centerY(cell));
       this.covers.addChild(sprite);
       this.unlit.set(cell, sprite);
