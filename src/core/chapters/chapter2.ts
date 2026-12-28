@@ -4,7 +4,7 @@ import { ALL, clear, collect, send, without } from './goals';
 /** Portals, alone in the first three levels and then with the obstacles from chapter 1. */
 export const chapter2: Level[] = [
   {
-    moves: 20, kinds: without('ticket'), goals: [send(15), collect('rose', 15)],
+    moves: 20, kinds: without('ticket'), goals: [send(15)],
     tip: 'Match below the bright portal to pull items through the dark one.',
     portals: [
       '......a.',

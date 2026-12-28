@@ -4,7 +4,7 @@ import { ALL, clear, collect, deliver, send, without } from './goals';
 /** Ice, alone in the first three levels, then with everything from the earlier chapters. */
 export const chapter13: Level[] = [
   {
-    moves: 20, kinds: without('ticket'), goals: [collect('rose', 32)],
+    moves: 20, kinds: without('ticket'), goals: [collect('rose', 28)],
     tip: 'Swap an item onto the ice and it slides until it makes a match.',
     ice: [
       '........',

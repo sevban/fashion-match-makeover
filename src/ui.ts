@@ -48,6 +48,13 @@ export function goalsHtml(level: Level, done: number[]): string {
     .join('');
 }
 
+/** What the coach says, in place of the goals. */
+export const coachHtml = (name: string, say: string) => `<h2>${name}</h2><p id="say">${say}</p>`;
+
+/** The buttons of a lesson, in place of the power-ups. A step without a move has one to go on. */
+export const lessonTrayHtml = (waits: boolean) =>
+  `<button type="button" data-lesson="skip">Skip</button>${waits ? '<button type="button" data-lesson="next">Continue</button>' : ''}`;
+
 /** The love meter of a level, with `love` in it. */
 export function meterHtml(love: number, drain: number): string {
   const low = love <= drain * 2;

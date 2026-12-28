@@ -1,13 +1,13 @@
 import type { Level } from '../level';
 import { ALL, clear, collect, without } from './goals';
 
-/** Bubbles arrive at level 4, love locks at 6, stone walls at 9 and gift boxes at 11. */
+/** Bubbles arrive at level 4, love locks at 6, stone walls at 9 and gift boxes at 11. Levels 2, 3, 5, 7 and 10 each bring a special piece. */
 export const chapter1: Level[] = [
   { moves: 20, kinds: without('ticket'), goals: [collect('rose', 10)], tip: 'Swap two neighbours to line up three roses.' },
   { moves: 20, kinds: without('ticket'), goals: [collect('coffee', 15)], tip: 'Match four in a line to make an arrow, then tap it.' },
-  { moves: 20, kinds: without('rose'), goals: [collect('letter', 12), collect('teddy', 12)], tip: 'Match a 2x2 square to make wings. They fly to something you need.' },
+  { moves: 20, kinds: without('rose'), goals: [collect('letter', 15)], tip: 'Match a 2x2 square to make wings. They fly to something you need.' },
   {
-    moves: 20, kinds: without('coffee'), goals: [clear('bubble', 8), collect('chocolates', 15)],
+    moves: 20, kinds: without('coffee'), goals: [clear('bubble', 8)],
     tip: 'Clear the item inside a bubble to pop it.',
     layout: [
       '........',
@@ -20,9 +20,9 @@ export const chapter1: Level[] = [
       '........',
     ],
   },
-  { moves: 18, kinds: without('letter'), goals: [collect('ticket', 20), collect('rose', 20)], tip: 'Match an L or T shape to make a firework. It explodes twice.' },
+  { moves: 18, kinds: without('letter'), goals: [collect('ticket', 20)], tip: 'Match an L or T shape to make a firework. It explodes twice.' },
   {
-    moves: 28, kinds: ALL, goals: [clear('lock', 4), collect('teddy', 16)],
+    moves: 31, kinds: ALL, goals: [clear('lock', 4)],
     tip: 'Match a locked item to open its lock. It can’t be swapped until then.',
     layout: [
       '........',
@@ -35,7 +35,7 @@ export const chapter1: Level[] = [
       '........',
     ],
   },
-  { moves: 23, kinds: ALL, goals: [collect('coffee', 18), collect('letter', 18)], tip: 'Swap two special pieces together for a bigger blast.' },
+  { moves: 26, kinds: ALL, goals: [collect('coffee', 18)], tip: 'Swap two special pieces together for a bigger blast.' },
   {
     moves: 25, kinds: ALL, goals: [collect('letter', 16), clear('bubble', 16)],
     tip: 'Wings fly to bubbles too.',
@@ -51,7 +51,7 @@ export const chapter1: Level[] = [
     ],
   },
   {
-    moves: 18, kinds: ALL, goals: [clear('wall', 6), collect('ticket', 16)],
+    moves: 18, kinds: ALL, goals: [clear('wall', 6)],
     tip: 'Match right beside a stone wall to knock it down. Blasts work too.',
     layout: [
       '........',
@@ -64,21 +64,9 @@ export const chapter1: Level[] = [
       '........',
     ],
   },
+  { moves: 27, kinds: without('letter'), goals: [collect('chocolates', 24)], tip: 'Match five in a line to make a disco ball, then swap it with any item.' },
   {
-    moves: 27, kinds: ALL, goals: [collect('chocolates', 24), clear('lock', 6)],
-    layout: [
-      '........',
-      '........',
-      '.x....x.',
-      '..x..x..',
-      '...xx...',
-      '........',
-      '........',
-      '........',
-    ],
-  },
-  {
-    moves: 27, kinds: ALL, goals: [clear('gift', 4), collect('rose', 24)],
+    moves: 27, kinds: ALL, goals: [clear('gift', 4)],
     tip: 'Match beside a gift box three times to unwrap it. The item inside is yours to use.',
     layout: [
       '........',

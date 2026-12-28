@@ -4,7 +4,7 @@ import { ALL, clear, collect, deliver, send, without } from './goals';
 /** Ferris wheels, alone in the first three levels, then with everything from the earlier chapters. */
 export const chapter15: Level[] = [
   {
-    moves: 19, kinds: without('ticket'), goals: [collect('rose', 34)],
+    moves: 19, kinds: without('ticket'), goals: [collect('rose', 30)],
     tip: 'Every three moves, the wheel makes a quarter turn.',
     wheels: [
       '........',

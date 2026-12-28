@@ -4,7 +4,7 @@ import { ALL, clear, collect, deliver, send, without } from './goals';
 /** Belts, alone in the first three levels, then with everything from the earlier chapters. */
 export const chapter6: Level[] = [
   {
-    moves: 18, kinds: without('ticket'), goals: [collect('rose', 32), collect('coffee', 30)],
+    moves: 18, kinds: without('ticket'), goals: [collect('rose', 32)],
     tip: 'After every move, the belt carries its items one square along.',
     belts: [
       '........',

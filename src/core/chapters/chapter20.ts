@@ -4,7 +4,7 @@ import { ALL, clear, collect, deliver, love, send, without } from './goals';
 /** The love meter, alone in the first three levels, then with everything from the earlier chapters. */
 export const chapter20: Level[] = [
   {
-    moves: 16, kinds: without('ticket'), goals: [love],
+    moves: 18, kinds: without('ticket'), goals: [love],
     tip: 'Every item you clear fills the love meter. Every move drains it.',
     drain: 12,
   },

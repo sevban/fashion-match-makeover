@@ -241,6 +241,9 @@ export const picture = (art: Art, px = TEXTURE_PX) => wrap(shadowed(markup(art))
 
 const STAR = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 2l5 17 17 5-17 5-5 17-5-17-17-5 17-5z" fill="#fff"/></svg>';
 
+/** A hand that shows a move in a lesson. The fingertip is at 34,8. */
+const HAND = '<path d="M26 14C26 3 42 3 42 14V44C43 36 57 36 58 45C59 38 72 39 73 48C75 42 87 44 87 53V70C87 88 76 98 59 98H52C42 98 36 94 30 86L10 61C4 52 14 43 22 50L26 54Z" fill="#fff" stroke="#4a1030" stroke-width="5" stroke-linejoin="round"/><path d="M42 44V60M58 47V61M73 50V62" stroke="#e7a9c6" stroke-width="4" stroke-linecap="round"/>';
+
 const SPARK_HEART = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">${heart(24, 23, 20, 'fill="#fff"')}</svg>`;
 /** A soft round light, tinted and added over the board. */
 const GLOW = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff" stop-opacity=".62"/><stop offset=".65" stop-color="#fff" stop-opacity=".17"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><circle cx="64" cy="64" r="64" fill="url(#g)"/></svg>';
@@ -273,6 +276,7 @@ export const bubbleTexture = () => textures.get('bubble')!;
 /** A star earned at the end of a level. */
 export const goldStarTexture = () => textures.get('gold-star')!;
 export const emptyStarTexture = () => textures.get('empty-star')!;
+export const handTexture = () => textures.get('hand')!;
 export const starTexture = () => textures.get('star')!;
 export const heartTexture = () => textures.get('heart')!;
 export const glowTexture = () => textures.get('glow')!;
@@ -353,6 +357,7 @@ export async function loadTextures() {
   const jobs: [string, string][] = [
     ['star', STAR],
     ['heart', SPARK_HEART],
+    ['hand', wrap(shadowed(HAND), TEXTURE_PX)],
     ['glow', GLOW],
     ['laser', LASER],
     ['ball-shade', BALL_SHADE],

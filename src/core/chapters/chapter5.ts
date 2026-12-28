@@ -4,7 +4,7 @@ import { ALL, clear, collect, deliver, send, without } from './goals';
 /** Bouquets, alone in the first three levels, then with everything from the earlier chapters. */
 export const chapter5: Level[] = [
   {
-    moves: 24, kinds: without('ticket'), goals: [deliver(2)],
+    moves: 29, kinds: without('ticket'), goals: [deliver(2)],
     tip: 'Bring the bouquets down to the golden step. Clear what is under them.',
     layout: [
       '........',
