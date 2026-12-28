@@ -14,8 +14,8 @@ export const HUGE_COMBO = 3;
 
 /** The ones with a clip in `src/view/voices` are also spoken. */
 export const WORDS = [
-  ['Sweet!', 'Cute move!'],
-  ['Charming!', 'So smooth!', 'Well, hello!', 'Total crush!'],
+  ['Sweet!', 'So smooth!'],
+  ['Charming!', 'Cute move!', 'Well, hello!', 'Total crush!'],
   ['Smitten!', 'Blushing!', 'Irresistible!', 'Swoon!'],
   ['Swept away!', 'True love!', 'You rock!', 'Stunning!'],
 ];
