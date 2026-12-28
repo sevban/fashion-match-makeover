@@ -4,7 +4,7 @@ import { LASER_CHARGE_MS, setsOf, type Board } from '../core/board';
 import { BIG_COMBO, COMBO_LEVELS, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Special, type Step, type Turn } from '../core/types';
 import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
-import { Effects, KISS_MS, KISS_SMACK_MS } from './effects';
+import { BALL_MERGE_MS, BIG_BALL, Effects, KISS_MS, KISS_SMACK_MS, middleOf } from './effects';
 import { STAR_GAP, orderEndings, starsAt, type Ending } from './finale';
 import { CELL, centerX, centerY } from './grid';
 import { along } from './route';
@@ -763,7 +763,9 @@ export class BoardView {
         let popped = false;
         const beams = step.blasts.find((b) => b.type === 'ball' && b.cell === c.cell);
         const spin = beams ? this.spin(node, beams) : 0;
-        if (step.blasts.some((b) => b.balls?.includes(c.cell))) this.charge(node, c.delay);
+        const pair = step.blasts.find((b) => b.balls?.includes(c.cell))?.balls;
+        if (pair) this.merge(node, pair, c.cell, c.delay);
+        const full = pair ? BIG_BALL : 1;
         return this.tweens
           .to(c.into === undefined ? 210 : 190, (t) => {
             if (!popped) {
@@ -779,7 +781,7 @@ export class BoardView {
               sprite.position.set(x + (centerX(c.into) - x) * t, y + (centerY(c.into) - y) * t);
               node.scale = 1 - 0.35 * t;
             } else {
-              node.scale = t < 0.3 ? 1 + 0.6 * t : 1.18 * (1 - (t - 0.3) / 0.7);
+              node.scale = full * (t < 0.3 ? 1 + 0.6 * t : 1.18 * (1 - (t - 0.3) / 0.7));
             }
           }, { wait: c.delay + spin, ease: (t) => t })
           .then(() => {
@@ -971,14 +973,24 @@ export class BoardView {
     return ms;
   }
 
-  /** A disco ball spins faster and faster and swells, then keeps turning while its laser is out. */
-  private charge(node: Node, ms: number) {
-    if (this.motion.matches) return;
+  /** Two disco balls come together and make a big one, which spins faster and faster and keeps turning while its laser is out. The second ball disappears into the first. */
+  private merge(node: Node, balls: [number, number], cell: number, ms: number) {
+    const { sprite } = node;
+    const [x, y] = [centerX(cell), centerY(cell)];
+    const [toX, toY] = middleOf(balls);
+    const extra = cell !== balls[0];
+    // Over the items around it.
+    this.pieces.addChild(sprite);
     void this.tweens.to(ms, (t) => {
       const now = t * ms;
+      const near = easeInOut(Math.min(1, now / BALL_MERGE_MS));
+      sprite.position.set(x + (toX - x) * near, y + (toY - y) * near);
+      if (extra) sprite.alpha = near < 1 ? 1 : 0;
+      node.scale = 1 + (BIG_BALL - 1) * backOut(Math.min(1, Math.max(0, now - BALL_MERGE_MS * 0.8) / 240));
+      if (this.motion.matches) return;
       const up = Math.min(1, now / LASER_CHARGE_MS);
-      node.scale = 1 + 0.3 * up * up + 0.04 * Math.sin(now / 18) * up;
-      node.sprite.rotation = 6 * up ** 3 + Math.max(0, now - LASER_CHARGE_MS) / 90;
+      node.scale *= 1 + 0.03 * Math.sin(now / 18) * up;
+      sprite.rotation = 6 * up ** 3 + Math.max(0, now - LASER_CHARGE_MS) / 110;
     }, { ease: (t) => t });
   }
 

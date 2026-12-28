@@ -116,7 +116,7 @@ export interface Blast {
   heavy?: boolean;
   /** For a disco ball: when each beam leaves for its target, in milliseconds after `delay`. */
   beams?: number[];
-  /** For a laser: the disco balls that fire it, the one for the left half first. */
+  /** For a laser: the two disco balls that merge to fire it. */
   balls?: [number, number];
   /** Extra rows or columns either side, or the firework radius. */
   reach: number;
