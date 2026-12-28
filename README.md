@@ -226,7 +226,9 @@ and "Set gold" gives any amount up to 999,999. "Open the test level" is a board 
 leaves the saved game alone. Its tray puts any special piece on the item tapped next, and has a free Hammer, Switch and Mixtape. Its list
 picks the board: pairs of special pieces, a plain board, the obstacles, or the mechanic of a later chapter. Alarm clocks and the love meter
 are left out, because all they do is end a level. The boards are in `src/core/practice.ts`.
-Take all three settings out of `settingsHtml` in `src/ui.ts` before the game is released.
+"Play any level" lists all 300 and starts the one you tap at once, without its picture or boosts. Such a level earns no stars or gold and
+doesn't move the story on, and a level left half way is still there to continue. Power-ups used in it are spent.
+Take all four settings out of `settingsHtml` in `src/ui.ts` before the game is released.
 
 ## Branches
 

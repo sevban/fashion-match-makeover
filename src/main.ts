@@ -16,7 +16,7 @@ import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
 import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
-import { $, AD_ICON, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, testTrayHtml, trayHtml } from './ui';
+import { $, AD_ICON, anyLevelHtml, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, testTrayHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView, type Aim } from './view/boardView';
 import { ENDINGS } from './view/finale';
@@ -27,6 +27,8 @@ const save = load();
 const { wallet } = save;
 const dialog = $<HTMLDialogElement>('dialog');
 let run: Run | null = null;
+/** The level was opened from the testing menu, so it earns nothing and the story stays where it was. */
+let trial = false;
 /** Goal progress as shown, which follows the animation rather than the rules. */
 let shown: number[] = [];
 /** The love meter as shown, in the same way. */
@@ -200,6 +202,7 @@ async function showGame(reveal?: () => Promise<unknown>) {
 }
 
 function play(number: number, boosts: Boost[], reveal?: () => Promise<unknown>) {
+  trial = false;
   run = new Run(number, LEVELS[number - 1]);
   startWith(run, wallet, boosts);
   save.run = run.save();
@@ -213,8 +216,31 @@ testBoard.innerHTML = PRACTICES.map(({ name }, i) => `<option value="${i}">${nam
 /** The level for testing. It never touches the saved game, so a level left half way is still there to continue. */
 async function test(reveal?: () => Promise<unknown>) {
   await view.whenIdle();
+  trial = false;
   run = practice(PRACTICES[Number(testBoard.value)]);
   await showGame(reveal);
+}
+
+/** Any level, reached or not, without its picture, boosts or curtains. */
+async function tryLevel(number: number) {
+  await view.whenIdle();
+  trial = true;
+  run = new Run(number, LEVELS[number - 1]);
+  await showGame(async () => {});
+}
+
+/** The menu of every level, for testing. It opens at the level that is open, or the one the player has reached. */
+async function openLevels() {
+  if (!(await shut(dialog, { leadsOn: true }))) return;
+  const reached = Math.min(LEVELS.length, save.stars.length + 1);
+  ask(anyLevelHtml(document.body.dataset.screen === 'game' ? run!.number || reached : reached), 'Close', CLOSE.then, CLOSE);
+  const here = $('dialog-body').querySelector<HTMLElement>('[aria-current]')!;
+  here.scrollIntoView({ block: 'center' });
+  here.focus({ preventScroll: true });
+}
+
+async function pickLevel(number: number) {
+  if (await shut(dialog)) await tryLevel(number);
 }
 
 /** From the settings, which are open over the map or a level. */
@@ -619,7 +645,8 @@ function openHelp() {
 
 function saveRun() {
   if (run!.level.endless) return;
-  save.run = run!.save();
+  // Power-ups used in a trial are gone all the same.
+  if (!trial) save.run = run!.save();
   store(save);
 }
 
@@ -688,19 +715,28 @@ async function settled() {
     return;
   }
   view.lock();
-  save.run = null;
-  save.paid = false;
+  if (!trial) {
+    save.run = null;
+    save.paid = false;
+  }
   if (status === 'lost') {
     store(save);
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
     const rang = run!.board.rang && run!.movesLeft > 0;
     const cold = !rang && run!.heartbroken && run!.movesLeft > 0;
     await view.finale({ lines: rang ? ENDINGS.alarm : cold ? ENDINGS.love : ENDINGS.moves, stars: null });
-    ask(`<h2>${rang ? 'An alarm rang' : cold ? 'Out of love' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}${run!.heartbroken ? ' Extra moves fill the love meter half way too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void offerAgain(number));
+    ask(`<h2>${rang ? 'An alarm rang' : cold ? 'Out of love' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}${run!.heartbroken ? ' Extra moves fill the love meter half way too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void (trial ? tryLevel(number) : offerAgain(number)));
     $('rescue').onclick = async (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
       if (id && (await shut(dialog))) giveMoves(id);
     };
+    return;
+  }
+  if (trial) {
+    store(save);
+    await view.finale({ lines: number % CHAPTER === 0 ? ENDINGS.chapter : ENDINGS.level, stars: run!.stars });
+    const more = number < LEVELS.length;
+    ask(`<h2>Level ${number} complete</h2><div>${starsHtml(run!.stars)}</div><p>Opened from the testing menu, so it earns no stars or gold.</p>`, more ? 'Next level' : 'Play again', () => void tryLevel(more ? number + 1 : number));
     return;
   }
   const isNew = !save.stars[number - 1];
@@ -740,6 +776,7 @@ $('path').addEventListener('click', (e) => {
 });
 
 function resume() {
+  trial = false;
   run = new Run(save.run!.level, LEVELS[save.run!.level - 1], Math.random, save.run!);
   void showGame();
 }
@@ -773,7 +810,10 @@ $('shop').addEventListener('click', openShop);
 $('photos').addEventListener('click', openPhotos);
 $('gear').addEventListener('click', () => void openSettings());
 $('dialog-body').addEventListener('click', (e) => {
-  const setting = (e.target as HTMLElement).closest('#sound, #all-albums, #set-gold, #test-level')?.id;
+  const setting = (e.target as HTMLElement).closest('#sound, #all-albums, #set-gold, #test-level, #any-level')?.id;
+  if (setting === 'any-level') return void openLevels();
+  const any = clicked(e, 'any');
+  if (any) return void pickLevel(Number(any));
   if (setting === 'test-level') return void openTest();
   if (setting) return setting === 'sound' ? toggleSound() : setting === 'all-albums' ? toggleAlbums() : setGold();
   const look = clicked(e, 'look') as Look | undefined;
