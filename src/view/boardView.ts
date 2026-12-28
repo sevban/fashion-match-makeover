@@ -35,6 +35,8 @@ const FLOOR_GIVE = 0.4;
 const GAP_RIM = 8;
 /** How long a piece of a new board takes to fall and settle. */
 const DROP_MS = 782;
+/** How long an item takes to turn into a special piece. */
+const TURN_MS = 220;
 /** How much later each row, from the bottom, and each column, from the left, starts to fall. */
 const ROW_WAIT_MS = 60;
 const COL_WAIT_MS = 34;
@@ -714,24 +716,13 @@ export class BoardView {
     if (step.slides.length) return this.carry(step.slides);
     if (step.grown.length) return this.grow(step);
     if (step.walks.length) await this.walk(step.walks);
-    if (step.transforms.length) {
-      this.sounds.create();
-      await Promise.all(
-        step.transforms.map(({ id, piece }, i) => {
-          const node = this.nodes.get(id)!;
-          return this.tweens.to(220, (t) => {
-            if (t > 0 && node.piece !== piece) this.dress(node, piece);
-            node.scale = 0.5 + 0.5 * t;
-          }, { wait: i * 30, ease: backOut });
-        }),
-      );
-    }
 
     for (const blast of step.blasts) this.effects.blast(blast);
     if (!this.motion.matches) this.waves.push(...step.blasts.flatMap((b) => wavesOf(b, this.clock)));
     this.sounds.play(blastCues(step.blasts));
     if (step.matches) this.sounds.match(step.chain);
-    if (step.blasts.some((b) => b.reach > 0 || b.type === 'all')) this.shake(step.blasts.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8);
+    const strong = step.blasts.filter((b) => b.reach > 0 || b.type === 'all');
+    if (strong.length) this.shake(strong.some((b) => b.reach > 1 || b.type === 'all') ? 16 : 8, Math.min(...strong.map((b) => b.delay)));
     // One jolt for the rows and a harder one for the columns.
     [...new Set(step.blasts.filter((b) => b.heavy).map((b) => b.delay))].forEach((at, i) => this.shake(12 + i * 5, at));
 
@@ -744,7 +735,19 @@ export class BoardView {
         node.scale = 1 + 0.35 * Math.sin(t * Math.PI);
       }, { wait: delay });
     });
+    // A disco ball's beams turn items into special pieces, one as each beam lands.
+    const turned = step.transforms.map(({ id, cell, piece, delay }) => {
+      const node = this.nodes.get(id)!;
+      return this.tweens.to(TURN_MS, (t) => {
+        if (node.piece !== piece) {
+          this.dress(node, piece);
+          this.effects.burst(cell, GOLD, 5);
+        }
+        node.scale = 0.5 + 0.5 * t;
+      }, { wait: delay, ease: backOut });
+    });
     await Promise.all([
+      ...turned,
       ...swell,
       ...step.breaks.map((b) => this.breakUp(b)),
       ...step.delivered.map((d) => this.handOver(d)),
@@ -830,13 +833,13 @@ export class BoardView {
   /** Items with a love potion shrink into the bottle, and come out as the next item. */
   private async brew(transforms: Step['transforms']) {
     await Promise.all(
-      transforms.map(({ id, piece }) => {
+      transforms.map(({ id, cell, piece }) => {
         const node = this.nodes.get(id)!;
         return this.tweens.to(300, (t) => {
           if (t >= 0.5 && node.piece !== piece) {
             this.dress(node, piece);
             node.badge!.texture = potionTexture(piece.potion!);
-            this.effects.burst(this.board.grid.findIndex((p) => p!.id === id), BREAK_COLORS.potion, 4);
+            this.effects.burst(cell, BREAK_COLORS.potion, 4);
           }
           node.scale = 0.35 + 0.65 * Math.abs(1 - 2 * t);
         }, { ease: easeInOut });

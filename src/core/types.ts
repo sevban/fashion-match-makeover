@@ -129,7 +129,8 @@ export interface Step {
   /** How many lines, squares and other shapes were matched. 0 when only special pieces or power-ups cleared things. */
   matches: number;
   points: number;
-  transforms: { id: number; piece: Piece }[];
+  /** Items that turn into something else, and when. */
+  transforms: { id: number; cell: number; piece: Piece; delay: number }[];
   clears: Clear[];
   /** Obstacles that were hit. */
   breaks: Break[];
