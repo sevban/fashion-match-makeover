@@ -25,7 +25,7 @@ LINES = {
     'so-smooth': ('So smooth!', 0.82, False),
     'heart-flutter': ('Heart flutter!', 0.88, False),
     'total-crush': ('Total crush!', 0.82, False),
-    'smitten': ('Smitten!', 0.82, False),
+    'smitten': ('smˈɪtən!', 0.88, True),
     'mwah': ('mwˈæ!', 0.82, True),
     'what-a-kiss': ('What a kiss!', 0.82, False),
     'swoon': ('Swoon!', 0.82, False),
