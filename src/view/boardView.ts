@@ -3,11 +3,12 @@ import { Application, Container, FillGradient, Graphics, GraphicsPath, Sprite, t
 import { LASER_CHARGE_MS, sectionsAround, setsOf, type Board } from '../core/board';
 import { BIG_COMBO, COMBO_LEVELS, HUGE_COMBO, comboLevel, comboWord } from '../core/combo';
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Special, type Step, type Turn } from '../core/types';
-import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, handTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
+import { GOLD, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
 import { DiscoBall } from './discoBall';
 import { ARROW_MS, BEATS_MS, BURST_MS, CUPID_MS } from './cupid';
 import { BALL_MERGE_MS, BIG_BALL, Effects, KISS_MS, KISS_SMACK_MS, middleOf } from './effects';
 import { STAR_GAP, orderEndings, starsAt, type Ending } from './finale';
+import { handTexture } from './art';
 import { CELL, centerX, centerY } from './grid';
 import { outline, pinched } from './panels';
 import { along } from './route';
