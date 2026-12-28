@@ -8,7 +8,7 @@ import { EXTRA_MOVES, CHAPTER, SHOP, VIDEO_GOLD, buy, reward, spend, startWith, 
 import { watchVideo } from './ads';
 import { layNumbers, type ButtonStyle, type Look } from './city/looks';
 import { drawPlaces, mapHtml, layGround } from './city/map';
-import { shut } from './closing';
+import { finished, shut } from './closing';
 import { close, drawn, hangIn, part } from './curtain';
 import { download, prepare } from './download';
 import { itemSvg } from './itemArt';
@@ -21,6 +21,7 @@ import { loadTextures } from './view/art';
 import { BoardView, type Aim } from './view/boardView';
 import { ENDINGS } from './view/finale';
 
+const UNCOVER_MS = 400;
 const TIP = 'Swap to match three. Tap special pieces.';
 const save = load();
 const { wallet } = save;
@@ -841,14 +842,28 @@ async function boot() {
     document.fonts.load('800 40px "Outfit Variable"').catch(() => []),
   ]);
   await view.start();
-  $('loading').remove();
   // Never straight into a level: browsers keep the game silent until the first tap, so its pieces would drop without a sound.
   showMap();
+  arrange();
+  await uncover();
+}
+
+/** Fades the loading screen away, once the map behind it is drawn. */
+async function uncover() {
+  const loading = $('loading');
+  await drawn();
+  // Taps go through to the map already.
+  loading.style.pointerEvents = 'none';
+  await finished(loading.animate({ opacity: 0 }, { duration: UNCOVER_MS, easing: 'ease-in-out', fill: 'forwards' }), UNCOVER_MS);
+  loading.remove();
 }
 
 boot().catch((error) => {
   console.error(error);
-  $('loading').textContent = 'The game could not start. It needs a browser with WebGL turned on.';
+  const loading = document.getElementById('loading');
+  if (!loading) return;
+  loading.classList.add('failed');
+  loading.querySelector('p')!.textContent = 'The game could not start. It needs a browser with WebGL turned on.';
 });
 
 // An iPhone can still pinch to zoom in spite of touch-action, so the gesture is stopped as it starts. Larger system text is not affected.

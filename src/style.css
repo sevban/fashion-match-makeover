@@ -31,18 +31,8 @@ body {
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-/* The gradient behind everything. It never moves, so a phone draws it once. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    url('./backdrop.svg') 50% 100% / cover,
-    radial-gradient(90% 40% at 100% 0, rgb(202 214 255 / .75), #0000),
-    radial-gradient(80% 34% at 0 30%, rgb(255 205 165 / .6), #0000),
-    linear-gradient(#ff72bd, #ff9fcf 42%, #ffc4dc 74%, #ffd9cf);
-}
+/* The gradient itself is in loading/loading.css. */
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; }
 
 /* Glass islands: the bar at the top of the page, and the one at the top of the album. */
 header, .bar {
@@ -107,23 +97,6 @@ h1 {
   font: 400 clamp(27px, 8.4vw, 39px)/1.2 Lobster, Georgia, serif;
 }
 .bar h2 { background: linear-gradient(100deg, #d3127a, #7a0f4c 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-/*
- * Beveled letters lit from above. The text itself is the light on the upper edges, and two copies lie on top, each a little lower:
- * the shade along the lower edges, then the face, whose gradient drops to its darkest halfway down. The light and the shade are at least a pixel thick, and the edge of the face is
- * a little soft, because thinner, sharper lines break up into specks.
- */
-#title {
-  --edge: max(1px, .028em);
-  position: relative;
-  isolation: isolate;
-  padding: 0 .3em;
-  color: #ffe6f3;
-  text-shadow: 0 calc(var(--edge) * 2.6) #750845;
-  filter: drop-shadow(0 0 .6px #86094f) drop-shadow(0 .05em .05em rgb(74 8 48 / .35));
-}
-#title::before, #title::after { content: attr(data-text); content: attr(data-text) / ''; position: absolute; inset: 0; padding: inherit; text-shadow: none; }
-#title::before { top: calc(var(--edge) * 1.8); color: #86094f; }
-#title::after { top: var(--edge); background: linear-gradient(#ff9bce 23%, #fb4fa3 51.3%, #c90f6c 51.3%, #fb5aa9 82%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: blur(.012em); }
 #gear { position: absolute; top: calc(50% - 22px); right: 5px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
 #gear svg { width: 26px; height: 26px; fill: var(--wine); }
 :is(#gear, .bar button):focus-visible { outline-offset: -4px; }
@@ -138,9 +111,7 @@ main {
   margin: 0 auto;
   padding: 6px 12px calc(12px + env(safe-area-inset-bottom, 0px));
 }
-body[data-screen=loading] :is(main, #map, #gear), body[data-screen=map] main, body[data-screen=game] #map { display: none; }
-#loading { flex: 1; display: grid; place-items: center; padding: 24px; text-align: center; font-weight: 700; }
-body:not([data-screen=loading]) #loading { display: none; }
+body[data-screen=map] main, body[data-screen=game] #map { display: none; }
 
 #till { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 10px 12px 10px 16px; border-radius: 26px; background: linear-gradient(rgb(255 255 255 / .62), rgb(255 255 255 / .36)); box-shadow: var(--rim), var(--lift); }
 #level { grid-column: 1; font: 400 23px/1.1 Lobster, Georgia, serif; white-space: nowrap; }

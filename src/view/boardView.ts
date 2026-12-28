@@ -98,8 +98,12 @@ export class BoardView {
   /** The part of each wheel that turns, and its hub, in the order of the board's wheels. */
   private wheels: { disc: Sprite; hub: Sprite }[] = [];
   private glows = new Container();
-  /** Over the pieces, which sink into one end and drop out of the other. */
+  /** The ways in, at the foot of their squares. Pieces stand in front of them, and shrink into them. */
+  private entrances = new Container();
+  /** Over the pieces, which drop out from behind the ways out. */
   private portals = new Container();
+  /** The countdowns on moving portals, over every portal so that none can hide a number. */
+  private counts = new Container();
   private golden = new Map<number, Sprite>();
   /** Everything that belongs to the portals where they are now. Moving ones take it all along. */
   private gates: Sprite[] = [];
@@ -177,7 +181,7 @@ export class BoardView {
     const items = new Container();
     items.addChild(this.pieces, this.covers, this.badges);
     items.mask = this.mask;
-    this.world.addChild(tray, this.lines, this.holes, rim, this.edges, this.belts, this.glows, this.mask, this.cursor, items, this.bubbles, this.portals, this.fixed, this.effects.layer);
+    this.world.addChild(tray, this.lines, this.holes, rim, this.edges, this.belts, this.glows, this.mask, this.cursor, this.entrances, items, this.bubbles, this.portals, this.counts, this.fixed, this.effects.layer);
     this.app.stage.addChild(this.world);
 
     new ResizeObserver(() => this.resize()).observe(this.host);
@@ -220,7 +224,7 @@ export class BoardView {
       return { ids: cells.map((cell) => board.grid[cell]!.id), sprite };
     });
     this.cut();
-    for (const layer of [this.belts, this.glows, this.portals]) for (const sprite of layer.removeChildren()) sprite.destroy();
+    for (const layer of [this.belts, this.glows, this.entrances, this.portals, this.counts]) for (const sprite of layer.removeChildren()) sprite.destroy();
     this.ghosts = [];
     this.drawPortals();
     for (const cell of board.ice) {
@@ -274,6 +278,11 @@ export class BoardView {
     this.free();
   }
 
+  /** The layer for the rims at one end of the portals. */
+  private rims(end: 'in' | 'out') {
+    return end === 'in' ? this.entrances : this.portals;
+  }
+
   /** Draw the portals where they are now, and what goes with them. */
   private drawPortals() {
     const { board } = this;
@@ -289,9 +298,9 @@ export class BoardView {
     };
     for (const [pair, portal] of board.portals.entries()) {
       for (const [end, cell] of [['in', portal.from], ['out', portal.to]] as const) {
-        for (const [part, layer] of [['glow', this.glows], ['rim', this.portals]] as const) put(portalTexture(pair, end, part), cell, layer);
+        for (const [part, layer] of [['glow', this.glows], ['rim', this.rims(end)]] as const) put(portalTexture(pair, end, part), cell, layer);
       }
-      if (board.stops.length > 1) this.timers.push(put(hubTexture(board.jumpIn), portal.from, this.portals, PORTAL_SCALE * TIMER_SIZE * 2, CELL * 0.4));
+      if (board.stops.length > 1) this.timers.push(put(hubTexture(board.jumpIn), portal.from, this.counts, PORTAL_SCALE * TIMER_SIZE * 2, CELL * 0.35));
     }
     if (board.grid.some((p) => isBouquet(p!))) for (const route of board.routes) put(doorstepTexture(), route.at(-1)!, this.portals);
     this.drawGhosts();
@@ -306,7 +315,7 @@ export class BoardView {
       for (const [end, cell] of [['in', from], ['out', to]] as const) {
         const sprite = new Sprite({ texture: portalTexture(pair, end, 'rim'), anchor: 0.5, scale: PORTAL_SCALE, alpha: 0.65 });
         sprite.position.set(centerX(cell), centerY(cell));
-        this.portals.addChild(sprite);
+        this.rims(end).addChild(sprite);
         this.ghosts.push(sprite);
       }
     }
