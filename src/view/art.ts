@@ -3,6 +3,7 @@ import { CAKE_SLICES } from '../core/board';
 import { BALLOON, BOUQUET, CAKE, DOOR, IVY, RIVAL, WALL, KINDS, coverOf, isDiary, type KindName, type Obstacle, type Piece, type Special } from '../core/types';
 import { GOLD_EVERY, JUMP_EVERY } from '../core/portals';
 import { WHEEL_EVERY } from '../core/wheels';
+import { BIT_KINDS, cupidPictures } from './cupidArt';
 import { icon, loadIcon, loadImage, markup, shift, type Art } from './icons';
 
 /**
@@ -265,6 +266,12 @@ export const laserTexture = () => textures.get('laser')!;
 export const wingTexture = () => textures.get('wing')!;
 export const hammerTexture = () => textures.get('hammer')!;
 export const bigKissTextures = () => ['puckered', 'relaxed'].map((name) => textures.get(name)!);
+/** The big heart, the arrow that hits it, and the little hearts it bursts into. */
+export const cupidTextures = () => ({
+  heart: textures.get('cupid-heart')!,
+  arrow: textures.get('cupid-arrow')!,
+  bits: Array.from({ length: BIT_KINDS }, (_, i) => textures.get(`cupid-bit-${i}`)!),
+});
 export const colorOf = (kind: number) => (kind < 0 ? 0xffffff : COLORS[KINDS[kind]]);
 
 function canvasOf(px: number) {
@@ -332,6 +339,7 @@ export async function loadTextures() {
     ['glow', GLOW],
     ['laser', LASER],
     ['ball-shade', BALL_SHADE],
+    ...cupidPictures(),
     ...Array.from({ length: WHEEL_EVERY }, (_, i): [string, string] => [`hub-${i + 1}`, wrap(hubArt(i + 1), TEXTURE_PX / 2)]),
     ['doorstep', wrap(DOORSTEP, TEXTURE_PX)],
     ['golden-glow', wrap(portalGlow(GOLD, true), TEXTURE_PX)],

@@ -1,7 +1,7 @@
 import { BEAM_MS, FLY_MS, LASER_CHARGE_MS, LASER_END_MS, LASER_PATH, LASER_STEP_MS } from '../core/board';
 import { ROWS, type Blast, type Step } from '../core/types';
 
-export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'laser' | 'match' | 'combo' | 'smooch' | 'portal' | 'pop' | 'fall' | 'land' | 'win' | 'star' | 'lose' | 'curtain';
+export type SoundName = 'create' | 'arrow' | 'firework' | 'wings' | 'ball' | 'all' | 'laser' | 'match' | 'combo' | 'smooch' | 'heartbeat' | 'heartburst' | 'portal' | 'pop' | 'fall' | 'land' | 'win' | 'star' | 'lose' | 'curtain';
 
 /** A sound to play `at` milliseconds from now. */
 export interface Cue {
@@ -321,6 +321,20 @@ export class Synth {
     this.noise(t, 'bandpass', 5, { length: 0.17, gain: 0.7, from: 1300, to: 2900, attack: 0.09 });
     this.noise(t, 'bandpass', 1.2, { at: SMACK_MS / 1000, length: 0.06, gain: 1.2, from: 2300, to: 900, attack: 0.002 });
     this.tone(t, 'sine', { at: SMACK_MS / 1000, length: 0.09, gain: 0.45, from: 900, to: 260, attack: 0.002 });
+  }
+
+  /** One beat of a big heart, in two thuds. */
+  private heartbeat(t: number) {
+    this.tone(t, 'sine', { length: 0.2, gain: 0.95, from: 130, to: 48 });
+    this.tone(t, 'triangle', { length: 0.1, gain: 0.3, from: 210, to: 90 });
+    this.tone(t, 'sine', { at: 0.13, length: 0.2, gain: 0.65, from: 105, to: 42 });
+  }
+
+  /** The heart pops, and its pieces tinkle down. */
+  private heartburst(t: number) {
+    this.tone(t, 'sine', { length: 0.35, gain: 0.95, from: 320, to: 45 });
+    this.noise(t, 'bandpass', 0.8, { length: 0.22, gain: 1.1, from: 3200, to: 500, attack: 0.002 });
+    for (let i = 0; i < 9; i++) this.bell(t, 0.06 + i * 0.055, note(1047, 9 - i), 0.12, 0.35);
   }
 
   /** The bowstring twangs, then the arrow swishes away. */
