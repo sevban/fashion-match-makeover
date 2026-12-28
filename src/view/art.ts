@@ -211,6 +211,9 @@ export const goldenSvg = (px = TEXTURE_PX) => picture(goldenDome(0), px);
 export const portalSvg = (px = TEXTURE_PX) => picture(portalArt(), px);
 const portalArt = (): Art => [icon('portal-1', 104, 50, 70), icon('heart', 56, 50, 38)];
 
+/** The size of a plain item on the board. Special pieces and obstacles are drawn at 100, so they stand out. */
+const ITEM_SIZE = 90;
+
 /** An item, or a special piece made from it. */
 function pieceArt(kind: number, special: Special): Art {
   if (special === 'ball') return [icon('ball', 108)];
@@ -398,11 +401,13 @@ export async function loadTextures() {
     ['ball', pieceArt(-1, 'ball')],
     ...KINDS.flatMap((name, kind): typeof painted => {
       const item = icon(name);
+      const plain = icon(name, ITEM_SIZE);
       return [
-        ...(['none', 'row', 'col', 'firework', 'wings'] as const).map((s): (typeof painted)[number] => [key(kind, s), pieceArt(kind, s)]),
+        [key(kind, 'none'), [plain]],
+        ...(['row', 'col', 'firework', 'wings'] as const).map((s): (typeof painted)[number] => [key(kind, s), pieceArt(kind, s)]),
         ...[1, 2, 3].map((n): (typeof painted)[number] => [`${kind}-gift-${n}`, giftArt([item], n)]),
-        [`${kind}-locked`, [item, ...LOCK]],
-        [`${kind}-key`, [item, KEY_BADGE, icon('key', 48, 74, 74)]],
+        [`${kind}-locked`, [plain, ...LOCK]],
+        [`${kind}-key`, [plain, KEY_BADGE, icon('key', 48, 74, 74)]],
         [`diary-${kind}`, diaryArt([item])],
         [`potion-${kind}`, potionArt([item]), TEXTURE_PX / 2, false],
       ];
