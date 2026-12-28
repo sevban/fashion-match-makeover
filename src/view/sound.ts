@@ -55,11 +55,27 @@ export function patter(landings: number[]): number[] {
   return taps;
 }
 
-/** Plays the sounds. They are made with Web Audio as they are needed, so there are no files to load. */
+/** A woman saying each combo message, as short clips built into the page. `tools/voices.py` records them. */
+const VOICES = import.meta.glob<string>('./voices/*.mp3', { eager: true, query: '?inline', import: 'default' });
+/** How far the other sounds are turned down under the voice. */
+const DUCKED = 0.4;
+const VOICE_VOLUME = 1.6;
+
+/** The clip for a message: 'Hey, you!' is `hey-you`. */
+export const voiceFile = (word: string) => word.toLowerCase().replace(/[^a-z ]/g, '').replaceAll(' ', '-');
+
+/** The clip's data, or undefined for a message nobody says. */
+export const voiceFor = (word: string): string | undefined => VOICES[`./voices/${voiceFile(word)}.mp3`];
+
+const bytesOf = (dataUrl: string) => Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
+
+/** Plays the sounds. All but the voice are made with Web Audio as they are needed, so there are no files to load. */
 export class Sounds {
   muted = false;
   private ctx: AudioContext | null = null;
   private synth: Synth | null = null;
+  /** The spoken messages, by their data, decoded once there is audio to decode them with. */
+  private voices = new Map<string, AudioBuffer>();
   /** When the last bubble popped. */
   private popped = -Infinity;
 
@@ -69,16 +85,35 @@ export class Sounds {
       if (!this.ctx) {
         this.ctx = new AudioContext();
         this.synth = new Synth(this.ctx);
+        void this.decode(this.ctx);
       }
       if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
     };
     for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(type, wake, { capture: true });
   }
 
+  private async decode(ctx: AudioContext) {
+    for (const clip of Object.values(VOICES)) {
+      // A clip the browser can't read only leaves its message unspoken.
+      const buffer = await ctx.decodeAudioData(bytesOf(clip)).catch(() => null);
+      if (buffer) this.voices.set(clip, buffer);
+    }
+  }
+
   play(cues: Cue[]) {
+    if (cues.length) this.start((synth) => cues.forEach((cue) => synth.play(cue)));
+  }
+
+  /** Says a message, if there is a voice for it. */
+  say(word: string) {
+    const buffer = this.voices.get(voiceFor(word) ?? '');
+    if (buffer) this.start((synth) => synth.say(buffer));
+  }
+
+  private start(sound: (synth: Synth) => void) {
     const { ctx, synth } = this;
-    if (this.muted || !ctx || !synth || !cues.length) return;
-    const start = () => cues.forEach((cue) => synth.play(cue));
+    if (this.muted || !ctx || !synth) return;
+    const start = () => sound(synth);
     if (ctx.state === 'running') return start();
     const asked = performance.now();
     ctx.resume().then(() => performance.now() - asked < LATE_MS && start(), () => {});
@@ -162,7 +197,8 @@ const note = (base: number, i: number) => semitones(base, SCALE[i % 5] + 12 * Ma
 
 /** Builds each sound out of tones and filtered noise. */
 export class Synth {
-  private out: AudioNode;
+  private out: GainNode;
+  private limiter: AudioNode;
   private hiss: AudioBuffer;
 
   constructor(private ctx: BaseAudioContext) {
@@ -172,6 +208,7 @@ export class Synth {
     const soften = new WaveShaperNode(ctx, { curve: Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(i / 512 - 1)) });
     volume.connect(limiter).connect(soften).connect(ctx.destination);
     this.out = volume;
+    this.limiter = limiter;
     this.hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const samples = this.hiss.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -180,6 +217,18 @@ export class Synth {
   play({ sound, at, size, volume = 1, beams = [] }: Cue) {
     if (sound === 'ball') this.ball(this.ctx.currentTime + at / 1000, beams);
     else this[sound](this.ctx.currentTime + at / 1000, size, volume);
+  }
+
+  /** Speaks over the other sounds, which come back up as it ends. */
+  say(buffer: AudioBuffer) {
+    const t = this.ctx.currentTime;
+    const { gain } = this.out;
+    gain.cancelScheduledValues(t);
+    gain.setTargetAtTime(VOLUME * DUCKED, t, 0.03);
+    gain.setTargetAtTime(VOLUME, t + buffer.duration * 0.85, 0.12);
+    const voice = new AudioBufferSourceNode(this.ctx, { buffer });
+    voice.connect(new GainNode(this.ctx, { gain: VOICE_VOLUME })).connect(this.limiter);
+    voice.start(t);
   }
 
   /** A quick rising chime. */

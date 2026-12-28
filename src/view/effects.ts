@@ -54,6 +54,8 @@ interface Star {
 /** Everything that flashes and fades above the pieces. Coordinates are board units, 100 to a cell. */
 export class Effects {
   readonly layer = new Container();
+  /** Called as a message appears. */
+  onMessage: (word: string) => void = () => {};
   private stars: Star[] = [];
   private spare: Sprite[] = [];
   /** Messages share the middle of the board, so they take turns. */
@@ -408,6 +410,7 @@ export class Effects {
   praise(word: string, onShow = () => {}): Promise<void> {
     return this.inTurn(async () => {
       onShow();
+      this.onMessage(word);
       const text = this.words(word);
       await this.tweens.to(MESSAGE_MS, (t) => this.pop(text, t * MESSAGE_MS), { ease: (t) => t });
       text.destroy({ texture: true, textureSource: true });

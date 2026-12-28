@@ -10,7 +10,8 @@ const LEVELS = [
 /** From this level on, a combo is big enough for the huge kiss. A casual player sees about one a game level. */
 export const BIG_COMBO = 2;
 
-const WORDS = [
+/** Each one is also spoken, so a new message needs a clip from `tools/voices.py`. */
+export const WORDS = [
   ['Sweet!', 'Cute move!', 'Hey, you!', 'Ooh la la!'],
   ['Charming!', 'So smooth!', 'Heart flutter!', 'Total crush!'],
   ['Smitten!', 'Mwah!', 'What a kiss!', 'Swoon!'],

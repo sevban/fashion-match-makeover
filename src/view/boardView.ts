@@ -173,6 +173,7 @@ export class BoardView {
     this.host.append(this.app.canvas);
     this.tweens = new Tweens(this.app.ticker);
     this.effects = new Effects(this.app.ticker, this.tweens, () => this.motion.matches);
+    this.effects.onMessage = (word) => this.sounds.say(word);
     for (const word of this.words) this.effects.expect(word);
     orderEndings();
 

@@ -220,6 +220,11 @@ The story knows levels only by number, so levels can change without touching it.
 The settings offer three looks for the level numbers and the top bar: Glass, Metal and Plain. They are listed in `src/city/looks.ts`,
 and the pick is kept with the saved game. The main buttons have three styles of their own, Glossy, Metallic and Flat, drawn in `src/style.css`.
 
+## Voice
+
+A woman says each combo message as it appears. The game holds 16 short MP3 clips in `src/view/voices`, about 100 KB in all, and no speech
+software. `tools/voices.py` recorded them with the Kokoro speech model, which is Apache 2.0, and says how to add one for a new message.
+
 ## Settings for testing
 
 The gear opens the settings. Under "For testing", "Unlock all albums" shows every photo of every girl without touching the levels beaten,
