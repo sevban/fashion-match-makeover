@@ -9,12 +9,12 @@ import { goalsText } from '../src/ui';
 const level = (count: number, moves = 2): Level => ({ moves, kinds: [0, 1, 2, 3, 4], goals: [{ type: 'collect', kind: 0, count }] });
 
 describe('gold', () => {
-  it('pays most for a first win, more for stars, and a bonus for the last level of a chapter', () => {
-    expect([reward(1, 1, 0), reward(1, 3, 0), reward(15, 1, 0)]).toEqual([60, 80, 210]);
-    expect([reward(1, 2, 2), reward(1, 3, 2), reward(15, 1, 3)]).toEqual([15, 25, 15]);
+  it('pays the same for every first win, and less for a replay unless it earns new stars', () => {
+    expect([reward(1, 0), reward(3, 0)]).toEqual([50, 50]);
+    expect([reward(2, 2), reward(3, 2), reward(1, 3)]).toEqual([15, 25, 15]);
   });
   it('pays for levels beaten before gold existed', () => {
-    expect(newWallet([3, 1]).gold).toBe(newWallet([]).gold + 140);
+    expect(newWallet([3, 1]).gold).toBe(newWallet([]).gold + 100);
   });
   it('buys only what the player can afford', () => {
     const w = newWallet([]);
@@ -93,7 +93,7 @@ describe('the saved game', () => {
   it('gives an old save its gold, and keeps its level', () => {
     const { extra: _e, unlimited: _u, ...run } = new Run(2, LEVELS[1], seeded(2)).save();
     data.set('match-3-dating:v1', JSON.stringify({ stars: [3], run }));
-    expect(load()).toMatchObject({ stars: [3], run: { level: 2 }, wallet: { gold: 180 } });
+    expect(load()).toMatchObject({ stars: [3], run: { level: 2 }, wallet: { gold: 150 } });
   });
   it('keeps gold, items and an unlimited level with no moves left', () => {
     const save = load();

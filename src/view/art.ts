@@ -286,6 +286,7 @@ export const bubbleTexture = () => textures.get('bubble')!;
 /** A star earned at the end of a level. */
 export const goldStarTexture = () => textures.get('gold-star')!;
 export const emptyStarTexture = () => textures.get('empty-star')!;
+export const coinTexture = () => textures.get('coin')!;
 export const handTexture = () => textures.get('hand')!;
 export const starTexture = () => textures.get('star')!;
 export const heartTexture = () => textures.get('heart')!;
@@ -390,6 +391,7 @@ export async function loadTextures() {
     ['balloon', [icon('balloon')]],
     ['bouquet', [icon('bouquet')]],
     ['empty-star', [icon('star-empty')]],
+    ['coin', [icon('coin')]],
     ['puckered', [icon('lips-puckered')], LIPS_PX, false],
     ['relaxed', [icon('lips-relaxed')], LIPS_PX, false],
     ['belt', [BELT], TEXTURE_PX, false],

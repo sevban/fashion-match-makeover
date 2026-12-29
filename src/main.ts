@@ -18,7 +18,7 @@ import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
 import { loadAfter, loadPicture, pictureReady } from './story/ahead';
 import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, playingHtml, sceneHtml, swipeHtml } from './story/album';
-import { $, AD_ICON, anyLevelHtml, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, coachHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, lessonTrayHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, testTrayHtml, trayHtml } from './ui';
+import { $, AD_ICON, anyLevelHtml, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, coachHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, lessonTrayHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, testTrayHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView, tallness, type Aim } from './view/boardView';
 import { ENDINGS } from './view/finale';
@@ -199,6 +199,7 @@ async function showGame(reveal?: () => Promise<unknown>, lesson: typeof course =
   // It stays on after the lesson, so that the board keeps its place.
   document.body.classList.toggle('taught', !!lesson);
   $('coach').hidden = !lesson;
+  won.hidden = true;
   if (lesson) showCoach();
   view.wakeUp();
   const { endless } = run!.level;
@@ -589,6 +590,7 @@ function leaveAlbum() {
   else albums.close();
 }
 
+$('won-double').insertAdjacentHTML('afterbegin', AD_ICON);
 $('albums-back').innerHTML = BACK_ICON;
 $('albums-back').addEventListener('click', leaveAlbum);
 albums.addEventListener('cancel', (e) => {
@@ -687,10 +689,13 @@ function openPhoto(level: number) {
 
 const CLOSE = { label: 'Close', then: () => {} };
 
-/** Opened by the gear. It waits for the board, because a level that just ended has its own dialog. */
+/** Whether the level that is open can be left, or covered by the settings. One that is just ending has to finish first. */
+const canLeave = () => !dialog.open && (run!.status === 'playing' || !won.hidden);
+
+/** Opened by the gear. */
 async function openSettings() {
   await view.whenIdle();
-  if (dialog.open || (document.body.dataset.screen === 'game' && run!.status !== 'playing')) return;
+  if (dialog.open || (document.body.dataset.screen === 'game' && !canLeave())) return;
   ask(settingsHtml(save), 'Help', openHelp, CLOSE, true);
 }
 
@@ -835,39 +840,52 @@ async function settled() {
     };
     return;
   }
+  const lines = number % CHAPTER === 0 ? ENDINGS.chapter : ENDINGS.level;
+  const { stars } = run!;
+  const last = number === LEVELS.length;
   if (trial) {
     store(save);
-    await view.finale({ lines: number % CHAPTER === 0 ? ENDINGS.chapter : ENDINGS.level, stars: run!.stars });
-    const more = number < LEVELS.length;
-    ask(`<h2>Level ${number} complete</h2><div>${starsHtml(run!.stars)}</div><p>Opened from the testing menu, so it earns no stars or gold.</p>`, more ? 'Next level' : 'Play again', () => void tryLevel(more ? number + 1 : number));
-    return;
+    await view.finale({ lines, stars });
+    return showWon(last ? 'Play again' : 'Next level', () => void tryLevel(last ? number : number + 1), stars);
   }
-  const isNew = !save.stars[number - 1];
-  const earned = reward(number, run!.stars, save.stars[number - 1] ?? 0);
-  wallet.gold += earned;
-  save.stars[number - 1] = Math.max(save.stars[number - 1] ?? 0, run!.stars);
+  const gold = reward(stars, save.stars[number - 1] ?? 0);
+  wallet.gold += gold;
+  save.stars[number - 1] = Math.max(save.stars[number - 1] ?? 0, stars);
   store(save);
-  await view.finale({ lines: number % CHAPTER === 0 ? ENDINGS.chapter : ENDINGS.level, stars: run!.stars });
-  const last = number === LEVELS.length;
-  const text = last ? 'That was the last level. You have beaten them all!' : run!.unlimited ? 'Beaten with unlimited moves.' : `${run!.movesLeft} ${run!.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
-  const kept = isNew && pictureFor(number) ? '<p>The photo is in your album now.</p>' : '';
+  await view.finale({ lines, stars, gold });
   const onward = () => void (last ? leave() : offerNext(number + 1));
   const next = unlockedBy(number);
-  const meet = () => ask(meetHtml(next!, number + 1, last), last ? 'Back to the map' : `Meet ${next!.name}`, onward);
-  const ending = endingHtml(number);
+  if (!next) return showWon(last ? 'Back to the map' : 'Next level', onward, stars, gold);
+  // The only way on from the end of a chapter is to meet the next girl.
+  const meet = () => ask(meetHtml(next, number + 1, last), last ? 'Back to the map' : `Meet ${next.name}`, onward);
   const who: Button = { label: 'Who’s next?', then: meet, leadsOn: true };
-  const after: Button = ending ? { label: 'Continue', then: () => {
+  const ending = endingHtml(number);
+  if (!ending) return showWon(who.label, who.then, stars, gold);
+  showWon('Continue', () => {
     ask(ending, who.label, who.then, who, true);
     fillScreen();
-  } } : who;
-  ask(
-    `<h2>Level ${number} complete</h2><div>${starsHtml(run!.stars)}<p class="earned">${goldHtml(`+${earned}`)}</p></div><p>${text}</p>${kept}`,
-    next ? after.label : last ? 'Back to the map' : 'Next level',
-    next ? after.then : onward,
-    // The only way on from the end of a chapter is to meet the next girl.
-    next && after,
-    !!next && !ending,
-  );
+  }, stars, gold);
+}
+
+const won = $('won');
+/** The way on from a level that was won, in place of the power-ups. A video doubles the gold, once. */
+function showWon(action: string, then: () => void, stars: number, gold = 0) {
+  const [next, double] = [$('won-next'), $('won-double')];
+  next.textContent = action;
+  next.onclick = then;
+  double.hidden = !gold;
+  double.onclick = async () => {
+    if (!(await watchVideo('gold')) || double.hidden) return;
+    double.hidden = true;
+    wallet.gold += gold;
+    store(save);
+    view.pay(gold * 2);
+    $('won-says').textContent = `You earned ${gold * 2} gold.`;
+    next.focus({ preventScroll: true });
+  };
+  won.hidden = false;
+  $('won-says').textContent = `Level complete. ${stars} of 3 stars.${gold ? ` You earned ${gold} gold.` : ''}`;
+  next.focus({ preventScroll: true });
 }
 
 $('path').addEventListener('click', (e) => {
@@ -896,8 +914,7 @@ dialog.addEventListener('cancel', (e) => {
 });
 $('home').addEventListener('click', async () => {
   await view.whenIdle();
-  // The level may have just ended, and then its dialog leads on.
-  if (run!.status === 'playing' && !dialog.open) void leave();
+  if (canLeave()) void leave();
 });
 $('continue').addEventListener('click', resume);
 $('tray').addEventListener('click', (e) => {

@@ -8,7 +8,7 @@ export type IconName =
   | 'bubble' | 'lock' | 'wall' | 'wall-cracked' | 'gift' | 'gift-torn' | 'gift-open' | 'ivy' | 'door' | 'key'
   | 'portal-1' | 'portal-2' | 'portal-3' | 'bouquet'
   | 'belt' | 'dark' | 'cake' | 'clock' | 'ice' | 'diary' | 'wheel' | 'wheel-tile' | 'wheel-disc' | 'potion' | 'rival'
-  | 'partner-1' | 'partner-2' | 'partner-3' | 'star-empty' | 'lips-puckered' | 'lips-relaxed';
+  | 'partner-1' | 'partner-2' | 'partner-3' | 'star-empty' | 'coin' | 'lips-puckered' | 'lips-relaxed';
 
 const urlOf = (name: IconName) => FILES[`./icons/${name}.webp`];
 

@@ -42,22 +42,19 @@ export interface Wallet {
 /** Gold for watching a video, when there isn't enough for a boost. */
 export const VIDEO_GOLD = 100;
 const FIRST_WIN = 50;
-const PER_STAR = 10;
 const REPLAY = 15;
-const CHAPTER_BONUS = 150;
+const PER_NEW_STAR = 10;
 export const CHAPTER = 15;
 
 /** Gold for beating a level. `before` is the best stars so far, or 0 the first time. */
-export function reward(level: number, stars: number, before: number): number {
-  const better = Math.max(0, stars - before) * PER_STAR;
-  if (before > 0) return REPLAY + better;
-  return FIRST_WIN + better + (level % CHAPTER === 0 ? CHAPTER_BONUS : 0);
+export function reward(stars: number, before: number): number {
+  return before ? REPLAY + Math.max(0, stars - before) * PER_NEW_STAR : FIRST_WIN;
 }
 
 /** What a player starts with. Levels beaten before gold existed are paid for here. */
 export function newWallet(stars: number[]): Wallet {
   return {
-    gold: stars.reduce((sum, s, i) => sum + reward(i + 1, s, 0), 100),
+    gold: stars.reduce((sum, s) => sum + reward(s, 0), 100),
     items: { kiss: 1, switch: 1, mixtape: 1, moves: 1, unlimited: 0, wings: 0, arrow: 0, firework: 0, ball: 0 },
   };
 }
