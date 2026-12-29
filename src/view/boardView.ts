@@ -251,6 +251,7 @@ export class BoardView {
     await this.whenIdle();
     this.busy = true;
     this.locked = false;
+    this.effects.clearFinale();
     this.guide(null);
     this.board = board;
     this.aim(null);
@@ -661,7 +662,13 @@ export class BoardView {
     return true;
   }
 
-  /** Plays the end of a level. Resolves when it is over, or when the player taps to move on. */
+  /** Changes the gold shown under the stars of a level that was won. */
+  pay(gold: number) {
+    this.effects.pay(gold);
+    this.sounds.create();
+  }
+
+  /** Plays the end of a level. Resolves when it is over, or when the player taps to move on. After a win its message stays until the next board. */
   async finale(ending: Ending) {
     const listening = new AbortController();
     await this.effects.finale(ending, () => {
@@ -687,11 +694,11 @@ export class BoardView {
     return new Promise((done) => {
       // A tap meant for the board, just as the level ended, doesn't count.
       const skip = () => performance.now() - from > SKIP_AFTER_MS && done();
-      // A click rather than a press, so letting go can't land on the dialog that opens.
+      // A click rather than a press, so letting go can't land on what comes next.
       window.addEventListener('click', skip, { signal });
       window.addEventListener('keydown', (e) => {
         if (!['Enter', ' ', 'Escape'].includes(e.key)) return;
-        // The same press must not go on to push the dialog's button.
+        // The same press must not go on to push the next button.
         e.preventDefault();
         if (!e.repeat) skip();
       }, { signal });

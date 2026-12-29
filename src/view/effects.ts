@@ -3,7 +3,7 @@ import { BEAM_MS, FLY_MS, LASER_CHARGE_MS, LASER_END_MS, LASER_PATH, LASER_STEP_
 import { COLS, ROWS, type Blast } from '../core/types';
 import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, laserTexture, starTexture, textureFor, wingTexture } from './art';
 import { playCupid } from './cupid';
-import { playFinale, type Ending } from './finale';
+import { playFinale, type Ending, type Won } from './finale';
 import { messageSprite, orderMessage, paintAhead } from './glassText';
 import { CELL, centerX, centerY } from './grid';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
@@ -60,6 +60,8 @@ export class Effects {
   onMessage: (word: string) => number = () => 0;
   private stars: Star[] = [];
   private spare: Sprite[] = [];
+  /** The message of a level that was won, while it is on the board. */
+  private won: Won | null = null;
   /** Messages share the middle of the board, so they take turns. */
   private showing = Promise.resolve();
 
@@ -471,12 +473,23 @@ export class Effects {
 
   /** The message at the end of a level. It waits for a last combo to have its moment. */
   finale(ending: Ending, onShow: () => Promise<void>): Promise<void> {
-    return this.inTurn(() =>
-      playFinale(this.layer, this.tweens, ending, this.calm(), onShow(), (x, y) => {
+    return this.inTurn(async () => {
+      this.won = await playFinale(this.layer, this.tweens, ending, this.calm(), onShow(), (x, y) => {
         this.sparkle(x, y, GOLD, 8);
         this.sparkle(x, y, PINK, 6, 1, heartTexture());
-      }),
-    );
+      });
+    });
+  }
+
+  /** Changes the gold in the message of a level that was won. */
+  pay(gold: number) {
+    this.won?.pay(gold);
+  }
+
+  /** Takes that message off the board. */
+  clearFinale() {
+    this.won?.clear();
+    this.won = null;
   }
 
   /** Resolves once the last message has gone. */

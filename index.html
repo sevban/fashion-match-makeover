@@ -35,6 +35,11 @@
   <div id="stage">
     <div id="board" tabindex="0" role="application" aria-label="Game board. Move with the arrow keys, press Enter to pick up an item, then an arrow key to swap it. Press Enter twice on a special piece to set it off."></div>
   </div>
+  <div id="won" role="group" aria-label="Level complete" hidden>
+    <button id="won-next" type="button">Next level</button>
+    <button id="won-double" type="button" aria-label="Double gold, after a video">Double gold</button>
+    <p id="won-says" class="sr" role="status"></p>
+  </div>
   <div id="tray" role="group" aria-label="Power-ups"></div>
   <p id="message" role="status"><span id="tip">Swap to match three. Tap special pieces.</span></p>
 </main>

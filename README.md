@@ -66,8 +66,8 @@ From six cascades or 40 items, `src/view/cupid.ts` plays instead: a huge heart b
 
 ## The end of a level
 
-`src/view/finale.ts` plays "Level complete!" with the stars earned, or "Out of moves!", before the dialog opens. A last combo finishes
-first, and a tap or Enter skips ahead. Level 15 of each chapter says "Chapter complete!".
+`src/view/finale.ts` plays "Level complete!" with the stars earned, or "Out of moves!", after a last combo has finished.
+A tap or Enter skips ahead. A win's message stays on the board with the gold earned under the stars, and the buttons that lead on take the place of the power-ups. A loss opens a dialog. Level 15 of each chapter says "Chapter complete!".
 
 Curtains (`src/curtain.ts`) then close over the board from both sides. They part on the next level's picture, or on the map, once it is ready behind them. Play fades from the picture to the level.
 
@@ -211,7 +211,7 @@ draining it, unlimited moves stop the drain, and bought moves top it up to half.
 
 `src/core/shop.ts` holds every price and reward.
 
-- A first win pays 50 gold plus 10 a star, and the last level of a chapter pays 150 more. A replay pays 15, plus 10 for each new star.
+- A first win pays 50 gold, whatever the level or the stars. A replay pays 15, plus 10 for each new star. A video after a win doubles what it paid, once.
 - **Power-ups** are used during a level and never cost a move: Hammer, Switch, Mixtape, Five moves and Unlimited moves.
 - **Boosts** are picked before a level: Wings, Arrow, Firework or Disco ball, one for each special piece. Each shows how many the player has, or a checkmark once it is picked, and tapping one with none left opens a pop-up that sells as many as the gold is enough for. Without enough for one, it offers a video for 100 gold, once for each level played.
 - Bought moves don't count towards stars, and a level beaten with unlimited moves earns one star.
@@ -225,7 +225,7 @@ Every level opens on a picture that fills the screen, with the goals, the boosts
 - `src/story/scenes.ts`: the scene before each level. Chapters 1 and 2 have drawings, and `later.ts` has the words for chapters 3 to 20, which show alone until they get a picture.
 - `src/story/figure.ts`, `places.ts`, `props.ts`: the drawings, made in code in a comic-book style. `ink.ts` has the ink lines and brush strokes they share. To use finished art for a level, add `src/story/pictures/7.webp` (or `.jpg`, `.png`, `.svg`), named by level number. Make it 3:4, and save it at about 810x1080 so the game stays small.
 - `src/story/endings/`: an animation that fills the screen once a girl's last level is beaten. It is an MP4 video or an animated WebP named by chapter, so `1.webp` ends Mia's story and `2.mp4` ends Leila's. A video is sharper and far smaller. Save it at 720x1280 without sound, because it plays muted.
-- `src/ads.ts`: the video a player watches before a photo can be downloaded, or for gold. It is a stand-in with a countdown until the game has an ad service, which replaces `watchVideo`. A photo stays unlocked once its video is watched.
+- `src/ads.ts`: the video a player watches before a photo can be downloaded, or for gold, or to double the gold of a win. It is a stand-in with a countdown until the game has an ad service, which replaces `watchVideo`. A photo stays unlocked once its video is watched.
 - `src/download.ts`: saves a photo to the device as a JPEG.
 
 The pictures and endings are files of their own in the build, so the page stays small however many there are. `src/story/ahead.ts` loads each one
