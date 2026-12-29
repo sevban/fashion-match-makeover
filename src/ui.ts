@@ -69,16 +69,16 @@ export const goldHtml = (amount: number | string) => `<span class="gold">${COIN}
 /** What it takes to use an item now: one the player owns, or its price. */
 const costHtml = (wallet: Wallet, id: ItemId) => (wallet.items[id] ? `<span class="own">You have ${wallet.items[id]}</span>` : goldHtml(SHOP[id].price));
 
+/** Each item is one big button: its picture, how many the player has, and the price. Only screen readers get its name. */
 export function shopHtml(wallet: Wallet): string {
-  const row = (id: ItemId) => {
-    const { name, about, price } = SHOP[id];
-    const own = wallet.items[id] ? `<span class="own">You have ${wallet.items[id]}</span>` : '';
-    return `<li><i>${itemSvg(id)}</i><p><b>${name}</b>${about} ${own}</p>
-      <button type="button" data-buy="${id}" aria-label="Buy ${name} for ${price} gold" ${wallet.gold < price ? 'disabled' : ''}>${goldHtml(price)}</button></li>`;
+  const tile = (id: ItemId) => {
+    const { name, price } = SHOP[id];
+    const own = wallet.items[id];
+    return `<li><button type="button" data-buy="${id}" aria-label="Buy ${name} for ${price} gold${own ? `, you have ${own}` : ''}" ${wallet.gold < price ? 'disabled' : ''}><i>${itemSvg(id)}</i>${own ? `<span class="count">${own}</span>` : ''}<span class="price">${goldHtml(price)}</span></button></li>`;
   };
   return `<h2>Shop</h2><p class="purse">You have ${goldHtml(wallet.gold)}</p>
-    <h3>Power-ups, to use during a level</h3><ul class="shop">${POWERUPS.map(row).join('')}</ul>
-    <h3>Boosts, to start a level with</h3><ul class="shop">${BOOSTS.map(row).join('')}</ul>`;
+    <h3>Power-ups, to use during a level</h3><ul class="shop">${POWERUPS.map(tile).join('')}</ul>
+    <h3>Boosts, to start a level with</h3><ul class="shop">${BOOSTS.map(tile).join('')}</ul>`;
 }
 
 const HELP = [

@@ -243,7 +243,8 @@ body:has(#dialog[open]:not(.full, [data-closing=away]))::after { opacity: 1; }
   @keyframes pop { from { opacity: 0; transform: translateY(90px) scale(.7); } 45% { opacity: 1; } }
   @keyframes dim { from { opacity: 0; } }
 }
-:is(#dialog-body, #buy-body) { display: grid; min-height: 0; overflow-y: auto; gap: 12px; margin-bottom: 20px; font-size: 17px; }
+/* Positioned, so that the words in it for screen readers (.sr) scroll with it. Otherwise they make the whole pop-up scroll. */
+:is(#dialog-body, #buy-body) { position: relative; display: grid; min-height: 0; overflow-y: auto; gap: 12px; margin-bottom: 20px; font-size: 17px; }
 :is(#dialog-body, #buy-body) h2 { font: 400 37px/1.1 Lobster, Georgia, serif; }
 dialog .goals svg { width: 64px; height: 64px; }
 dialog .goals li { font-size: 22px; }
@@ -303,14 +304,27 @@ main:has(#won:not([hidden])) { overflow-y: clip; }
 .own { color: #0b6b3a; font-weight: 700; }
 #dialog-body h3 { font-size: 16px; font-weight: 700; }
 .big svg { display: block; width: 88px; height: 88px; margin: auto; }
-.shop { display: grid; gap: 10px; padding: 0; list-style: none; text-align: left; font-size: 15px; line-height: 1.25; }
-.shop li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+dialog:has(.shop) { padding-inline: 16px; }
+/* As wide as the pop-up, so that its edge doesn't cut off the shadows. */
+#dialog-body:has(.shop) { margin-inline: -16px; padding-inline: 16px; }
+/* Five to a row, with room above for the counts. */
+.shop { display: flex; justify-content: center; gap: 8px; padding: 7px 5px 12px; list-style: none; }
+.shop li { flex: 0 1 min(72px, (100% - 32px) / 5); min-width: 0; }
+.shop button { position: relative; display: grid; gap: 6px; width: 100%; padding: 0; background: none; color: inherit; }
+.shop i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 18px; background: linear-gradient(rgb(255 255 255 / .85), rgb(255 255 255 / .55)); box-shadow: var(--rim), var(--lift); }
+.shop i svg { display: block; width: 78%; height: 78%; }
+.shop .price { display: grid; place-items: center; height: 30px; border-radius: 15px; background: var(--wine); color: #fff; font-size: 14px; }
+.shop .gold { gap: 3px; }
+@media (max-width: 350px) {
+  .shop { gap: 5px; padding-inline: 0; }
+  .shop li { flex-basis: calc((100% - 20px) / 5); }
+  .shop .price { font-size: 12px; }
+  .shop .gold { gap: 2px; }
+}
 .help { display: grid; gap: 12px; padding: 0; list-style: none; text-align: left; font-size: 16px; line-height: 1.25; }
 .help li { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 12px; }
 .help svg { display: block; width: 56px; height: 56px; }
-.shop i svg { display: block; width: 48px; height: 48px; }
-:is(.shop, .help) b { display: block; font-size: 16px; }
-.shop button { background: var(--wine); padding: 0 10px; }
+.help b { display: block; font-size: 16px; }
 .switch { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 3px solid #f3c3a5; background: #fff; color: var(--wine); font-size: 18px; }
 .switch svg { width: 30px; height: 30px; fill: currentColor; }
 .switch .line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
@@ -349,7 +363,7 @@ button:active { transform: translateY(2px); }
 button, .styles i { --top: #3d0b28; --middle: #611740; --low: #86265c; --glow: #ff9ccb; --mirror: .3; --under: rgb(74 16 48 / .4); --shine: #c98bb0; --metal: #6b2450; --dark: #2c0619; --pool: #a04a80; --rim-light: #f3cfe2; --rim-dark: #5e1b43; }
 :is(#continue, #won-next, #dialog-yes, #buy-yes), .styles i { --top: #e3204f; --middle: #f22a58; --low: #ff5a72; --glow: #ffbe82; --under: rgb(225 20 75 / .4); --shine: #ff9cf4; --metal: #ff3fd0; --dark: #8a0f6c; --pool: #ff5fd8; --rim-light: #ffd9f6; --rim-dark: #b3126f; }
 /* Glass: a window mirrored along the upper edge, light gathering at the bottom, and a coloured glow underneath. */
-body[data-buttons=glossy] :is(#continue, #won button, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button, #album [data-ending]), .styles [data-style=glossy] i {
+body[data-buttons=glossy] :is(#continue, #won button, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop .price, #swipe div button, #album [data-ending]), .styles [data-style=glossy] i {
   border: 0; border-radius: 30px;
   background:
     radial-gradient(76% 170% at 56% 192%, #0000 99.4%, rgb(255 255 255 / calc(var(--mirror) * .8)) 100%, rgb(255 255 255 / .8) 128%),
@@ -361,7 +375,7 @@ body[data-buttons=glossy] :is(#continue, #won button, #dialog-yes, #buy-yes, #pu
     0 5px 12px var(--under);
 }
 /* Polished metal, lit from above, like the metal level numbers. */
-body[data-buttons=metallic] :is(#continue, #won button, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button, #album [data-ending]), .styles [data-style=metallic] i {
+body[data-buttons=metallic] :is(#continue, #won button, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop .price, #swipe div button, #album [data-ending]), .styles [data-style=metallic] i {
   border: 3px solid #0000; border-radius: 30px;
   background:
     radial-gradient(46% 26% at 50% 4%, rgb(255 255 255 / .85), #0000) padding-box,
@@ -371,7 +385,7 @@ body[data-buttons=metallic] :is(#continue, #won button, #dialog-yes, #buy-yes, #
   box-shadow: 0 4px 10px var(--under);
 }
 /* Letters on dark glass or metal need an edge of their own. */
-body:not([data-buttons=flat]) :is(#continue, #won button, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button, #album [data-ending]) { text-shadow: 0 1px 2px rgb(60 0 35 / .7); }
+body:not([data-buttons=flat]) :is(#continue, #won button, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop .price, #swipe div button, #album [data-ending]) { text-shadow: 0 1px 2px rgb(60 0 35 / .7); }
 button:disabled { opacity: .5; }
 :focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
 #stage { position: relative; min-height: 0; }
