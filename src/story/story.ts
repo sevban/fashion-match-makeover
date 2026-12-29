@@ -1,4 +1,5 @@
 import { CHAPTER } from '../core/shop';
+import { bytesOf } from '../dataUrl';
 import { figure } from './figure';
 import { GIRLS, type Girl } from './girls';
 import { place } from './places';
@@ -19,11 +20,30 @@ export const unlockedBy = (level: number): Girl | undefined => (level % CHAPTER 
 /** Finished art: `pictures/7.webp` takes the place of the drawing for level 7. */
 const FINAL = import.meta.glob<string>('./pictures/*.{webp,jpg,png,svg}', { eager: true, query: '?url', import: 'default' });
 
-/** The animation that ends a girl's story, named by chapter: `endings/1.webp` plays after level 15. */
-const ENDINGS = import.meta.glob<string>('./endings/*.webp', { eager: true, query: '?url', import: 'default' });
+/** The animation that ends a girl's story, named by chapter: `endings/1.webp` or `endings/2.mp4` plays after her last level. */
+const ENDINGS = import.meta.glob<string>('./endings/*.{webp,mp4}', { eager: true, query: '?url', import: 'default' });
 
-/** The address of the animation after the last level of a chapter, or null if there is none. */
-export const endingFor = (level: number): string | null => (level % CHAPTER === 0 && ENDINGS[`./endings/${chapterOf(level)}.webp`]) || null;
+/** Phones don't reliably play a video from a data URL, so one built into the page gets an address of its own. */
+const videos = new Map<string, string>();
+function videoAt(url: string): string {
+  if (!url.startsWith('data:')) return url;
+  if (!videos.has(url)) videos.set(url, URL.createObjectURL(new Blob([bytesOf(url)], { type: 'video/mp4' })));
+  return videos.get(url)!;
+}
+
+export interface Animation {
+  url: string;
+  video: boolean;
+}
+
+/** The animation after the last level of a chapter, or null if there is none. */
+export function endingFor(level: number): Animation | null {
+  if (level % CHAPTER) return null;
+  const video = ENDINGS[`./endings/${chapterOf(level)}.mp4`];
+  if (video) return { url: videoAt(video), video: true };
+  const image = ENDINGS[`./endings/${chapterOf(level)}.webp`];
+  return image ? { url: image, video: false } : null;
+}
 
 const cache = new Map<string, string>();
 /** Each picture is an image of its own, so the ids inside one can't clash with another's. */
