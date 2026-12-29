@@ -225,8 +225,8 @@ Every level opens on a picture that fills the screen, with the goals, the boosts
 - `src/story/scenes.ts`: the scene before each level. Chapters 1 and 2 have drawings, and `later.ts` has the words for chapters 3 to 20. Chapter 3 has finished art, and the later words show alone until they get a picture.
 - `src/story/figure.ts`, `places.ts`, `props.ts`: the drawings, made in code in a comic-book style. `ink.ts` has the ink lines and brush strokes they share. To use finished art for a level, add `src/story/pictures/7.webp` (or `.jpg`, `.png`, `.svg`), named by level number. Make it 3:4, and save it at about 810x1080 so the game stays small.
 - `src/story/endings/`: an animation that fills the screen once a girl's last level is beaten. It is an MP4 video or an animated WebP named by chapter, so `1.webp` ends Mia's story, `2.mp4` ends Leila's and `3.mp4` ends Ingrid's. A video is sharper and far smaller. Save it at 720x1280 without sound, because it plays muted. Once all of a girl's photos are in her album, a button below them plays it again in a pop-up.
-- `src/ads.ts`: the video a player watches before a photo can be downloaded, or for gold, or to double the gold of a win. It is a stand-in with a countdown until the game has an ad service, which replaces `watchVideo`. A photo stays unlocked once its video is watched.
-- `src/download.ts`: saves a photo to the device as a JPEG.
+- `src/ads.ts`: the video a player watches before a photo or an ending can be downloaded, or for gold, or to double the gold of a win. It is a stand-in with a countdown until the game has an ad service, which replaces `watchVideo`. A photo or an ending stays unlocked once its video is watched.
+- `src/download.ts`: saves a photo to the device as a JPEG, and an ending as the file it is.
 
 The pictures and endings are files of their own in the build, so the page stays small however many there are. `src/story/ahead.ts` loads each one
 before it is needed: the next level's picture while a level is played, and the ending during a chapter's last level.

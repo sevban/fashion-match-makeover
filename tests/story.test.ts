@@ -72,5 +72,7 @@ describe('the story', () => {
     expect(plays(4, 60)).toBe(false);
     expect(swipeHtml(3, 45)).not.toContain('Play ending');
     expect([filmHtml(1), filmHtml(2), filmHtml(3)].map((film) => film.includes('<video'))).toEqual([false, true, true]);
+    // It can be downloaded after a video, and from then on without one.
+    expect([filmHtml(3), filmHtml(3, true)].map((film) => film.includes('Download, after a video'))).toEqual([true, false]);
   });
 });

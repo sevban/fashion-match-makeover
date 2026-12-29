@@ -42,6 +42,7 @@ function thumbnail(level: number): string {
 
 /** What the download button says. The ad icon means a video plays first. */
 export const downloadHtml = (free: boolean) => `${free ? DOWNLOAD_ICON : AD_ICON}Download`;
+const downloadButton = (free: boolean) => `<button type="button" data-do="download"${free ? '' : ' aria-label="Download, after a video"'}>${downloadHtml(free)}</button>`;
 
 /** One girl's pictures so far at full size, each a pop-up of its own on a page of its own to scroll through. `free` are the ones that can be downloaded. */
 export function swipeHtml(chapter: number, beaten: number, free: number[] = []): string {
@@ -50,7 +51,7 @@ export function swipeHtml(chapter: number, beaten: number, free: number[] = []):
   const slides = levels.map((level, i) => {
     const picture = pictureFor(level);
     const name = girlFor(level)!.name;
-    const download = picture ? `<button type="button" data-do="download"${free.includes(level) ? '' : ' aria-label="Download, after a video"'}>${downloadHtml(free.includes(level))}</button>` : '';
+    const download = picture ? downloadButton(free.includes(level)) : '';
     const more = i < levels.length - 1 ? `<button type="button" data-do="next" aria-label="Next photo">${MORE_ICON}</button>` : '';
     return `<li data-level="${level}"><article${picture ? '' : ' class="words"'}>${picture ? `<img src="${picture}" alt="">` : ''}<p>${sceneFor(level)!.text}</p>
       <div><b aria-label="${name}, photo ${i + 1} of ${CHAPTER}">${two(i + 1)}/${CHAPTER}</b>${download}</div>
@@ -59,9 +60,10 @@ export function swipeHtml(chapter: number, beaten: number, free: number[] = []):
   return `<ul id="swipe" tabindex="0" aria-label="Album, scroll for more">${slides.join('')}</ul>`;
 }
 
-/** The animation that ends a girl's story, in a pop-up of its own with the same white edge all round. */
-export const filmHtml = (chapter: number) =>
+/** The animation that ends a girl's story, in a pop-up of its own with the same white edge all round. `free` means it can be downloaded. */
+export const filmHtml = (chapter: number, free = false) =>
   `<div id="swipe" tabindex="-1"><article class="film">${playingHtml(endingFor(chapter * CHAPTER)!)}
+    <div>${downloadButton(free)}</div>
     <button type="button" data-do="close" aria-label="Close">${CLOSE_ICON}</button></article></div>`;
 
 /** The levels of a girl's story, first to last. */
