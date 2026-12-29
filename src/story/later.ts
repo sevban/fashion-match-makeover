@@ -1,6 +1,6 @@
 /**
  * What happens before each level from 31 on: 15 captions for each girl, in the order of GIRLS from the third.
- * They have no drawing yet, so the game shows the words alone until a picture is added.
+ * They have no drawing in code. The game shows the words alone until a level has finished art in `pictures/`.
  */
 export const LATER: string[][] = [
   // Ingrid, architect
@@ -13,7 +13,7 @@ export const LATER: string[][] = [
     'The museum is closed. That was not in the plan. She laughs anyway.',
     'You take the wrong tram on purpose. She pretends not to notice.',
     'You find a bakery that is on no map. She draws it on hers.',
-    'You build a bookshelf together. There are four screws left over. She is not calm.',
+    'You build a bookshelf together. There are five screws left over. She is not calm.',
     'It rains on the picnic. She folds the plan into a paper hat for you.',
     'She takes you up her newest bridge at sunrise. The whole city is below you.',
     'You dance in her empty office. The desks were in the way, so she moved them.',

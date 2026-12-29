@@ -19,16 +19,16 @@ describe('the story', () => {
   it('keeps captions short enough for a phone', () => {
     for (const { text } of SCENES.flat()) expect(text.length).toBeLessThanOrEqual(105);
   });
-  it('gives each drawn level its own picture', () => {
-    const pictures = SCENES.slice(0, 2).flat().map((_, i) => pictureFor(i + 1));
+  it('gives each level of the first three girls its own picture', () => {
+    const pictures = SCENES.slice(0, 3).flat().map((_, i) => pictureFor(i + 1));
     expect(pictures).not.toContain(null);
-    expect(new Set(pictures).size).toBe(30);
+    expect(new Set(pictures).size).toBe(45);
   });
   it('shows the words alone while a scene has no picture', () => {
-    expect(pictureFor(31)).toBeNull();
-    expect(sceneHtml(31, '').split(sceneFor(31)!.text)).toHaveLength(2);
-    expect(sceneHtml(31, '')).not.toContain('<img');
-    expect(albumHtml(3, 31) + girlsHtml(31)).not.toContain('null');
+    expect(pictureFor(46)).toBeNull();
+    expect(sceneHtml(46, '').split(sceneFor(46)!.text)).toHaveLength(2);
+    expect(sceneHtml(46, '')).not.toContain('<img');
+    expect(albumHtml(4, 46) + girlsHtml(46)).not.toContain('null');
   });
   it("ends Mia's and Leila's stories with an animation after their last levels, and no other level", () => {
     expect(endingHtml(15)).toContain('You and Mia');
