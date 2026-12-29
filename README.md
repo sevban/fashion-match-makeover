@@ -67,7 +67,7 @@ From six cascades or 40 items, `src/view/cupid.ts` plays instead: a huge heart b
 ## The end of a level
 
 `src/view/finale.ts` plays "Level complete!" with the stars earned, or "Out of moves!", after a last combo has finished.
-A tap or Enter skips ahead. A win's message stays on the board with the gold earned under the stars, and a panel with the buttons that lead on slides up over the power-ups. A loss opens a dialog. Level 15 of each chapter says "Chapter complete!".
+A tap or Enter skips ahead. A win's message stays on the board with the gold earned under the stars, and a panel with the buttons that lead on slides up in place of the power-ups. A loss opens a dialog. Level 15 of each chapter says "Chapter complete!".
 
 Curtains (`src/curtain.ts`) then close over the board from both sides. They part on the next level's picture, or on the map, once it is ready behind them. Play fades from the picture to the level.
 

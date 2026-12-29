@@ -274,16 +274,20 @@ dialog > button { flex: none; width: 100%; white-space: normal; }
 .count { position: absolute; top: -7px; right: -5px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--wine); color: #fff; font-size: 14px; font-weight: 800; line-height: 22px; }
 .count.none { background: #0b6b3a; }
 
-/* The way on from a level that was won: a panel like the one a level opens on, which slides up over the power-ups and the line under them. They keep their size, so the board does too. */
-#won { position: fixed; z-index: 4; inset: auto 0 0; display: grid; align-content: center; justify-items: center; gap: 8px; min-height: calc(140px + env(safe-area-inset-bottom, 0px)); padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); border-radius: 26px 26px 0 0; background: var(--paper); box-shadow: 0 -8px 24px rgb(150 20 90 / .25), inset 0 1.5px 1px rgb(255 255 255 / .95); }
-#won button { display: flex; justify-content: center; align-items: center; gap: 10px; width: min(420px, 100%); min-height: 52px; border-radius: 30px; font-size: 20px; }
+/* The way on from a level that was won: glass like the panel at the top, which slides up into the place of the power-ups and the line under them. It is no taller than they are, so the board keeps its size. */
+#tray { grid-area: 3 / 1; }
+#message { grid-area: 4 / 1; }
+#won { grid-area: 3 / 1 / 5 / 2; z-index: 1; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 10px 14px; border-radius: 26px; background: linear-gradient(rgb(255 255 255 / .62), rgb(255 255 255 / .36)); box-shadow: var(--rim), var(--lift); }
+#won button { display: flex; justify-content: center; align-items: center; gap: 10px; width: min(420px, 100%); min-height: 46px; border-radius: 30px; font-size: 19px; }
 #won-next { background: var(--red); }
 #won svg { flex: none; }
+/* The panel starts below the page, which must not get longer for it. */
+main:has(#won:not([hidden])) { overflow-y: clip; }
 #won:not([hidden]) ~ :is(#tray, #message) { opacity: 0; visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   #won { animation: rise .5s cubic-bezier(.2, .8, .3, 1) backwards; }
   #won:not([hidden]) ~ :is(#tray, #message) { transition: opacity .3s, visibility .3s; }
-  @keyframes rise { from { transform: translateY(100%); } }
+  @keyframes rise { from { transform: translateY(var(--below, 150%)); } }
 }
 
 .boosts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
@@ -400,8 +404,8 @@ button:disabled { opacity: .5; }
 .compact #goals svg { width: min(38px, 100%); height: 38px; }
 .compact #tray { padding-top: 4px; }
 .compact #tray button { height: 46px; }
-.compact #won { gap: 6px; min-height: calc(110px + env(safe-area-inset-bottom, 0px)); padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
-.compact #won button { min-height: 44px; font-size: 18px; }
+.compact #won { gap: 4px; padding: 6px 12px; border-radius: 22px; }
+.compact #won button { min-height: 42px; font-size: 18px; }
 .compact #tray i svg { width: 38px; height: 38px; }
 .compact #message { font-size: 14px; padding-top: 4px; height: calc(2.7em + 4px); }
 
@@ -417,8 +421,7 @@ button:disabled { opacity: .5; }
   #tray, #tray.testing { grid-area: 3 / 1; grid-template-columns: repeat(3, 64px); gap: 12px; padding: 0; }
   #stage { grid-area: 1 / 2 / -1 / 3; height: 100%; }
   #message { grid-area: 4 / 1; }
-  /* Under the level's own column, so that it stays off the board. */
-  #won { left: calc(50% - min(550px, 50%) + 28px); right: auto; width: 260px; }
+  #won { --below: 100vh; grid-area: 3 / 1 / 5 / 2; align-self: start; padding: 16px; }
   #till, .taught #till { grid-template: auto / minmax(0, 1fr) auto; gap: 18px 12px; padding: 24px; }
   .lesson #till > :not(#coach, #meter) { display: none; }
   #coach { grid-area: 1 / 1 / 2 / -1; contain: none; gap: 12px; font-size: 20px; text-align: left; }
@@ -468,8 +471,7 @@ button:disabled { opacity: .5; }
   #tray button { height: 46px; }
   #tray i svg { width: 38px; height: 38px; }
   #message { grid-area: 3 / 2; padding: 0; }
-  /* The same column as the score, so that it stays off the board. */
-  #won { left: auto; right: calc(50% - min(320px, 50%) + 12px); width: 250px; min-height: 0; padding: 12px; }
+  #won { grid-area: 2 / 2 / 4 / 3; padding: 8px 12px; }
   #won button { min-height: 44px; font-size: 18px; }
 }
 /* Dialogs get smaller before they need to scroll. */
