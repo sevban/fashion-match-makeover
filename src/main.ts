@@ -15,9 +15,9 @@ import { download, prepare } from './download';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
 import { GIRLS } from './story/girls';
-import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
+import { chapterOf, girlFor, pictureFor, unlockedBy } from './story/story';
 import { loadAfter, loadPicture, pictureReady } from './story/ahead';
-import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, playingHtml, sceneHtml, swipeHtml } from './story/album';
+import { albumHtml, downloadHtml, endingHtml, filmHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
 import { $, AD_ICON, anyLevelHtml, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, coachHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, lessonTrayHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, testTrayHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView, tallness, type Aim } from './view/boardView';
@@ -602,6 +602,7 @@ $('album').addEventListener('click', (e) => {
   const level = Number(clicked(e, 'photo'));
   if (girl) showAlbum(girl);
   else if (level) openPhoto(level);
+  else if ((e.target as HTMLElement).closest('[data-ending]')) openEnding(album);
 });
 
 const viewer = $<HTMLDialogElement>('viewer');
@@ -643,11 +644,7 @@ function openPhoto(level: number) {
     }
     saving = false;
   };
-  /** Puts the picture back in place of a playing ending. */
-  let still = () => {};
   swipe.onscroll = () => {
-    // Drawing the animation can slow a swipe down so much that it snaps back.
-    still();
     const now = Math.round(swipe.scrollTop / swipe.clientHeight) + first;
     if (!slides[now - first] || now === at) return;
     at = now;
@@ -661,17 +658,6 @@ function openPhoto(level: number) {
     // Outside the pop-up is the album, so a tap there goes back to it.
     else if (!card || action === 'close') closeViewer();
     else if (action === 'download') void get(at, card.querySelector('[data-do=download]')!);
-    else if (action === 'ending') {
-      still();
-      const picture = card.querySelector('img')!;
-      picture.insertAdjacentHTML('afterend', playingHtml(endingFor(at)!));
-      const playing = picture.nextElementSibling!;
-      picture.remove();
-      still = () => {
-        playing.replaceWith(picture);
-        still = () => {};
-      };
-    }
   };
   viewer.onclose = () => {
     $('photo').innerHTML = '';
@@ -685,6 +671,18 @@ function openPhoto(level: number) {
   new ResizeObserver(() => go(at, 'instant')).observe(swipe);
   // The arrow keys move between pictures too.
   swipe.focus({ preventScroll: true });
+}
+
+/** The end of a girl's story in a pop-up over her album. A tap outside it goes back. */
+function openEnding(chapter: number) {
+  $('photo').innerHTML = filmHtml(chapter);
+  $('note').textContent = '';
+  $('swipe').onclick = (e) => {
+    if (clicked(e, 'do') || !(e.target as HTMLElement).closest('article')) closeViewer();
+  };
+  viewer.onclose = () => void ($('photo').innerHTML = '');
+  viewer.className = '';
+  viewer.showModal();
 }
 
 const CLOSE = { label: 'Close', then: () => {} };

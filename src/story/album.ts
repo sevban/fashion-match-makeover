@@ -50,15 +50,19 @@ export function swipeHtml(chapter: number, beaten: number, free: number[] = []):
   const slides = levels.map((level, i) => {
     const picture = pictureFor(level);
     const name = girlFor(level)!.name;
-    const ending = endingFor(level) ? '<button type="button" data-do="ending">Play ending</button>' : '';
     const download = picture ? `<button type="button" data-do="download"${free.includes(level) ? '' : ' aria-label="Download, after a video"'}>${downloadHtml(free.includes(level))}</button>` : '';
     const more = i < levels.length - 1 ? `<button type="button" data-do="next" aria-label="Next photo">${MORE_ICON}</button>` : '';
-    return `<li data-level="${level}"><article${picture ? '' : ' class="words"'}>${picture ? `<img src="${picture}" alt="">` : ''}${ending}<p>${sceneFor(level)!.text}</p>
-      <div><b aria-label="${name}, photo ${i + 1} of ${CHAPTER}">${two(i + 1)}/${CHAPTER}</b>${ending}${download}</div>
+    return `<li data-level="${level}"><article${picture ? '' : ' class="words"'}>${picture ? `<img src="${picture}" alt="">` : ''}<p>${sceneFor(level)!.text}</p>
+      <div><b aria-label="${name}, photo ${i + 1} of ${CHAPTER}">${two(i + 1)}/${CHAPTER}</b>${download}</div>
       <button type="button" data-do="close" aria-label="Close">${CLOSE_ICON}</button></article>${more}</li>`;
   });
   return `<ul id="swipe" tabindex="0" aria-label="Album, scroll for more">${slides.join('')}</ul>`;
 }
+
+/** The animation that ends a girl's story, in a pop-up of its own with the same white edge all round. */
+export const filmHtml = (chapter: number) =>
+  `<div id="swipe" tabindex="-1"><article class="film">${playingHtml(endingFor(chapter * CHAPTER)!)}
+    <button type="button" data-do="close" aria-label="Close">${CLOSE_ICON}</button></article></div>`;
 
 /** The levels of a girl's story, first to last. */
 const levelsOf = (chapter: number) => Array.from({ length: CHAPTER }, (_, i) => (chapter - 1) * CHAPTER + 1 + i);
@@ -77,12 +81,14 @@ export function girlsHtml(beaten: number): string {
   return `<ul class="girls">${covers.join('')}</ul>`;
 }
 
-/** One girl's pictures so far, with a gap for each one still to come. */
+/** One girl's pictures so far, with a gap for each one still to come. Once she has them all, her ending can be played below them. */
 export function albumHtml(chapter: number, beaten: number): string {
   const photos = levelsOf(chapter).map((level) =>
     level <= beaten
       ? `<li><button type="button" data-photo="${level}" aria-label="Picture from level ${level}">${thumbnail(level)}</button></li>`
       : `<li class="empty" aria-label="Beat level ${level} to see this">${level}</li>`,
   );
-  return `<ul class="album">${photos.join('')}</ul>`;
+  const last = chapter * CHAPTER;
+  const ending = beaten >= last && endingFor(last) ? '<button type="button" data-ending>Play ending</button>' : '';
+  return `<ul class="album">${photos.join('')}</ul>${ending}`;
 }

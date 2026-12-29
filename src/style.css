@@ -349,7 +349,7 @@ button:active { transform: translateY(2px); }
 button, .styles i { --top: #3d0b28; --middle: #611740; --low: #86265c; --glow: #ff9ccb; --mirror: .3; --under: rgb(74 16 48 / .4); --shine: #c98bb0; --metal: #6b2450; --dark: #2c0619; --pool: #a04a80; --rim-light: #f3cfe2; --rim-dark: #5e1b43; }
 :is(#continue, #won-next, #dialog-yes, #buy-yes), .styles i { --top: #e3204f; --middle: #f22a58; --low: #ff5a72; --glow: #ffbe82; --under: rgb(225 20 75 / .4); --shine: #ff9cf4; --metal: #ff3fd0; --dark: #8a0f6c; --pool: #ff5fd8; --rim-light: #ffd9f6; --rim-dark: #b3126f; }
 /* Glass: a window mirrored along the upper edge, light gathering at the bottom, and a coloured glow underneath. */
-body[data-buttons=glossy] :is(#continue, #won button, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button), .styles [data-style=glossy] i {
+body[data-buttons=glossy] :is(#continue, #won button, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button, #album [data-ending]), .styles [data-style=glossy] i {
   border: 0; border-radius: 30px;
   background:
     radial-gradient(76% 170% at 56% 192%, #0000 99.4%, rgb(255 255 255 / calc(var(--mirror) * .8)) 100%, rgb(255 255 255 / .8) 128%),
@@ -361,7 +361,7 @@ body[data-buttons=glossy] :is(#continue, #won button, #dialog-yes, #buy-yes, #pu
     0 5px 12px var(--under);
 }
 /* Polished metal, lit from above, like the metal level numbers. */
-body[data-buttons=metallic] :is(#continue, #won button, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button), .styles [data-style=metallic] i {
+body[data-buttons=metallic] :is(#continue, #won button, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button, #album [data-ending]), .styles [data-style=metallic] i {
   border: 3px solid #0000; border-radius: 30px;
   background:
     radial-gradient(46% 26% at 50% 4%, rgb(255 255 255 / .85), #0000) padding-box,
@@ -371,7 +371,7 @@ body[data-buttons=metallic] :is(#continue, #won button, #dialog-yes, #buy-yes, #
   box-shadow: 0 4px 10px var(--under);
 }
 /* Letters on dark glass or metal need an edge of their own. */
-body:not([data-buttons=flat]) :is(#continue, #won button, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button) { text-shadow: 0 1px 2px rgb(60 0 35 / .7); }
+body:not([data-buttons=flat]) :is(#continue, #won button, #dialog-yes, #buy-yes, #purse button, #till button, #set-gold, .shop button, #swipe div button, #album [data-ending]) { text-shadow: 0 1px 2px rgb(60 0 35 / .7); }
 button:disabled { opacity: .5; }
 :focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
 #stage { position: relative; min-height: 0; }
@@ -504,6 +504,7 @@ button:disabled { opacity: .5; }
 .album { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 14px; padding: 0; list-style: none; }
 .album li { aspect-ratio: 3 / 4; }
 .album button { width: 100%; height: 100%; min-height: 0; padding: 3px; border-radius: 6px; background: #fff; box-shadow: 0 2px 0 #f3c3a5; }
+#album [data-ending] { display: block; width: 100%; max-width: 420px; margin: 16px auto 0; }
 .album img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
 .album .empty { display: grid; place-items: center; border: 2px dashed #d9668f; border-radius: 6px; color: #a83a63; font: 400 23px/1 Lobster, Georgia, serif; }
 @media (min-width: 560px) and (max-height: 479px) {
@@ -651,11 +652,11 @@ dialog:is(.story, .offer) { padding: 0; background: linear-gradient(100deg, #ffe
 #swipe { position: relative; height: 100%; margin: 0; padding: 0; overflow: hidden auto; list-style: none; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: none; }
 #swipe li { display: grid; grid-template-rows: minmax(44px, 1fr) auto minmax(44px, 1fr); justify-items: center; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 /* The white starts behind the picture. Any higher, and a line of it could show above the picture. */
-#swipe article { position: relative; grid-row: 2; display: flex; flex-direction: column; width: var(--wide); max-height: calc(100dvh - 88px); border-radius: 16px; background: linear-gradient(#0000 40%, #fff 40%); box-shadow: 0 10px 32px rgb(40 6 24 / .5); overflow: hidden; container-type: inline-size; }
+#swipe article { position: relative; grid-row: 2; display: flex; flex-direction: column; width: var(--wide); max-height: calc(100dvh - 88px); border-radius: 16px; background: linear-gradient(#0000 40%, #fff 40%); box-shadow: 0 10px 32px rgb(40 6 24 / .5); overflow: hidden; }
 #swipe .words { min-height: var(--wide); background: #fff; }
 #swipe:focus-visible article { outline: 3px solid var(--gold); }
 /* With larger text the picture gets smaller, so that the words and the controls still fit. */
-#swipe :is(img, video) { display: block; flex: 0 1000 auto; width: 100%; height: auto; min-height: 96px; background: #fff; object-fit: contain; pointer-events: none; }
+#swipe img { display: block; flex: 0 1000 auto; width: 100%; height: auto; min-height: 96px; background: #fff; object-fit: contain; pointer-events: none; }
 #swipe p { display: grid; place-content: safe center; flex: 0 1 auto; overflow-y: auto; min-height: 72px; padding: 8px 14px 0; font-weight: 600; line-height: 1.3; }
 #swipe .words p { flex: 1; padding: 34px 24px 0; font-size: 22px; }
 #swipe div { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; flex: none; min-height: 64px; padding: 8px 12px 12px; }
@@ -663,17 +664,15 @@ dialog:is(.story, .offer) { padding: 0; background: linear-gradient(100deg, #ffe
 #swipe div button { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
 #swipe svg { flex: none; }
 #swipe [data-do=download] { background: var(--red); }
-/* A narrow pop-up has no room for three things in a row, so the ending's button sits on the corner of the picture. */
-#swipe :is(img, video) + button { display: none; }
-@container (max-width: 345px) {
-  #swipe div [data-do=ending] { display: none; }
-  #swipe :is(img, video) + button { display: block; flex: none; z-index: 1; align-self: flex-end; height: 44px; margin: -52px 12px 8px; }
-}
 /* The X is part of the corner. Its tap area is larger than it looks. */
 #swipe [data-do=close] { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 0 16px 0 12px; background: #fff; color: var(--wine); }
 #swipe [data-do=close]::after { content: ''; position: absolute; inset: 0 0 -10px -10px; }
 #swipe [data-do=close] svg { width: 20px; height: 20px; }
 #swipe [data-do=close]:active { transform: none; }
+/* A girl's ending is taller than the photos, so its pop-up takes its shape from the video, with an even white edge. */
+div#swipe { display: grid; place-items: center; min-height: 0; padding: 0; }
+div#swipe article.film { --edge: 12px; display: block; grid-row: auto; width: auto; height: auto; padding: var(--edge); background: #fff; }
+#swipe .film > :first-child { display: block; width: min(400px - 2 * var(--edge), 100vw - 32px - 2 * var(--edge), (100dvh - 88px - 2 * var(--edge)) * 9 / 16); height: auto; min-height: 0; aspect-ratio: 9 / 16; border-radius: 6px; background: #ffe3ec; object-fit: cover; pointer-events: none; }
 /* A faint hint that there is more below. */
 #swipe [data-do=next] { grid-row: 3; align-self: start; display: grid; place-items: center; width: 64px; height: 44px; padding: 0; background: none; opacity: .35; }
 #swipe [data-do=next] svg { width: 30px; height: 30px; }
@@ -690,7 +689,7 @@ dialog:is(.story, .offer) { padding: 0; background: linear-gradient(100deg, #ffe
   #swipe article { height: calc(100dvh - 88px); }
   #swipe article.words { min-height: 0; }
   #swipe article:not(.words) { display: grid; grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr); background: linear-gradient(90deg, #0000 30%, #fff 30%); }
-  #swipe :is(img, video) { grid-row: 1 / 3; width: auto; height: 100%; }
+  #swipe img { grid-row: 1 / 3; width: auto; height: 100%; }
   #swipe p { padding: 34px 20px 0; }
   #note { bottom: 60px; }
 }
