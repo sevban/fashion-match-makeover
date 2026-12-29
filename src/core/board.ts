@@ -38,6 +38,8 @@ export const LASER_END_MS = LASER_CHARGE_MS + LASER_PATH.length * LASER_STEP_MS;
 export const FLY_MS = 900;
 /** How often to try for a move in every section before one anywhere will do. */
 const MAX_TRIES = 400;
+/** How often to pick new items again when they leave a section with no moves. */
+const EASE_TRIES = 60;
 /** What a golden portal can drop. */
 const GOLDEN: Special[] = ['row', 'col', 'firework', 'wings'];
 /** Ivy stops spreading once it fills this share of a section, so there is always room to play. */
@@ -876,6 +878,24 @@ export class Board {
     return count.indexOf(Math.max(...count));
   }
 
+  /** Pick the new items again if they leave a section with no moves, so it seldom has to be shuffled. Nobody has seen them yet. */
+  private easeIn(step: Step) {
+    const fresh = new Set(step.spawns.flatMap(({ piece }) => (piece.special === 'none' ? [piece] : [])));
+    if (!fresh.size || findMatches(this.grid).length) return;
+    for (const section of this.stuck()) {
+      const pieces = section.map((cell) => this.grid[cell]!).filter((p) => fresh.has(p));
+      if (!pieces.length) continue;
+      const first = pieces.map((p) => p.kind);
+      const movesHere = () => this.moves().filter((m) => section.includes(m.a)).length;
+      let tries = 0;
+      do {
+        for (const p of pieces) p.kind = this.make().kind;
+        // A few moves are better than one, if they can be had.
+      } while (++tries < EASE_TRIES && (findMatches(this.grid).length || movesHere() < (tries < EASE_TRIES / 2 ? 3 : 1)));
+      if (tries === EASE_TRIES) for (const [i, p] of pieces.entries()) p.kind = first[i];
+    }
+  }
+
   /** Place new special pieces, let everything fall, and top up the board. */
   private finish(step: Step): Step {
     for (const { cell, piece } of step.created) this.grid[cell] = piece;
@@ -909,6 +929,7 @@ export class Board {
         step.sent += crossed(-1, route.indexOf(to));
       });
     }
+    this.easeIn(step);
     const bonus = step.created.reduce((sum, c) => sum + CREATE_BONUS[c.piece.special], 0);
     step.points = ((step.clears.length + step.breaks.length) * POINTS_PER_PIECE + step.delivered.length * POINTS_PER_BOUQUET + bonus) * step.chain;
     return step;

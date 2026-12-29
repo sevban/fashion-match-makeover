@@ -161,7 +161,7 @@ export const chapter5: Level[] = [
     ],
   },
   {
-    moves: 38, kinds: ALL, goals: [deliver(2), clear('bubble', 8)],
+    moves: 48, kinds: ALL, goals: [deliver(2), clear('bubble', 8)],
     layout: [
       '....#...',
       '....#...',
@@ -197,7 +197,7 @@ export const chapter5: Level[] = [
     ],
   },
   {
-    moves: 41, kinds: ALL, goals: [deliver(2), clear('wall', 10)],
+    moves: 51, kinds: ALL, goals: [deliver(2), clear('wall', 10)],
     layout: [
       '...#....',
       '.@.#..@.',
@@ -233,13 +233,13 @@ export const chapter5: Level[] = [
     ],
   },
   {
-    moves: 34, kinds: ALL, goals: [deliver(5), clear('wall', 8), clear('gift', 2), send(25)],
+    moves: 32, kinds: without('ticket'), goals: [deliver(5), clear('wall', 8), clear('gift', 2), send(40)],
     tip: 'Five bouquets and three parts. Clear a path before you send them down.',
     layout: [
       '@@.@..@@',
       '..OggO..',
-      '........',
       '########',
+      '....#...',
       '....#...',
       '.oO.#Oo.',
       '..o.#o..',
@@ -247,10 +247,10 @@ export const chapter5: Level[] = [
     ],
     portals: [
       '....*...',
-      '........',
       '.A....B.',
       '........',
       '.b....a.',
+      '........',
       '........',
       '........',
       '........',

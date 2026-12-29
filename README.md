@@ -99,8 +99,9 @@ fall through in order, which are the columns when a level has no portals.
 
 From level 31, gaps (`#` in a level's `layout`) can split the board into sections. Items can't be swapped across a gap, but
 they drop past it, and wings, arrows and portals reach over it. `Board.sections` lists the parts, and `panels.ts` outlines
-each one so that it is drawn as a glass panel of its own. A part that runs out of
-moves is shuffled by itself.
+each one so that it is drawn as a glass panel of its own. New items are picked so that they
+leave moves in the part they land in. A part that still runs out of moves is shuffled by itself. That happens most in small parts that are filled
+from the part above, so keep those to 15 squares or more, or use five kinds of items.
 
 ## Golden portals
 
