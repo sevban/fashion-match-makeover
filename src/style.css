@@ -274,10 +274,10 @@ dialog > button { flex: none; width: 100%; white-space: normal; }
 .count { position: absolute; top: -7px; right: -5px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--wine); color: #fff; font-size: 14px; font-weight: 800; line-height: 22px; }
 .count.none { background: #0b6b3a; }
 
-/* The way on from a level that was won: glass like the panel at the top, which slides up into the place of the power-ups and the line under them. It is no taller than they are, so the board keeps its size. */
+/* The way on from a level that was won: glass like the panel at the top, which slides up into the place of the power-ups and the line under them. It takes a little of the space round them, and no more room than they do, so the board keeps its size. */
 #tray { grid-area: 3 / 1; }
 #message { grid-area: 4 / 1; }
-#won { grid-area: 3 / 1 / 5 / 2; z-index: 1; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 10px 14px; border-radius: 26px; background: linear-gradient(rgb(255 255 255 / .62), rgb(255 255 255 / .36)); box-shadow: var(--rim), var(--lift); }
+#won { grid-area: 3 / 1 / 5 / 2; z-index: 1; display: grid; align-content: center; justify-items: center; gap: 16px; margin-top: -4px; padding: 8px 14px; border-radius: 26px; background: linear-gradient(rgb(255 255 255 / .62), rgb(255 255 255 / .36)); box-shadow: var(--rim), var(--lift); }
 #won button { display: flex; justify-content: center; align-items: center; gap: 10px; width: min(420px, 100%); min-height: 46px; border-radius: 30px; font-size: 19px; }
 #won-next { background: var(--red); }
 #won svg { flex: none; }
@@ -404,8 +404,8 @@ button:disabled { opacity: .5; }
 .compact #goals svg { width: min(38px, 100%); height: 38px; }
 .compact #tray { padding-top: 4px; }
 .compact #tray button { height: 46px; }
-.compact #won { gap: 4px; padding: 6px 12px; border-radius: 22px; }
-.compact #won button { min-height: 42px; font-size: 18px; }
+.compact #won { margin-block: -3px; padding: 5px 12px; border-radius: 22px; }
+.compact #won button { min-height: 40px; font-size: 18px; }
 .compact #tray i svg { width: 38px; height: 38px; }
 .compact #message { font-size: 14px; padding-top: 4px; height: calc(2.7em + 4px); }
 
@@ -421,7 +421,7 @@ button:disabled { opacity: .5; }
   #tray, #tray.testing { grid-area: 3 / 1; grid-template-columns: repeat(3, 64px); gap: 12px; padding: 0; }
   #stage { grid-area: 1 / 2 / -1 / 3; height: 100%; }
   #message { grid-area: 4 / 1; }
-  #won { --below: 100vh; grid-area: 3 / 1 / 5 / 2; align-self: start; padding: 16px; }
+  #won { --below: 100vh; grid-area: 3 / 1 / 5 / 2; align-self: start; margin: 0; padding: 16px; }
   #till, .taught #till { grid-template: auto / minmax(0, 1fr) auto; gap: 18px 12px; padding: 24px; }
   .lesson #till > :not(#coach, #meter) { display: none; }
   #coach { grid-area: 1 / 1 / 2 / -1; contain: none; gap: 12px; font-size: 20px; text-align: left; }
@@ -471,8 +471,8 @@ button:disabled { opacity: .5; }
   #tray button { height: 46px; }
   #tray i svg { width: 38px; height: 38px; }
   #message { grid-area: 3 / 2; padding: 0; }
-  #won { grid-area: 2 / 2 / 4 / 3; padding: 8px 12px; }
-  #won button { min-height: 44px; font-size: 18px; }
+  #won { grid-area: 2 / 2 / 4 / 3; margin: 0; padding: 8px 12px; }
+  #won button { min-height: 42px; font-size: 18px; }
 }
 /* Dialogs get smaller before they need to scroll. */
 @media (max-height: 640px) {
