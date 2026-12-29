@@ -2,7 +2,7 @@ import { CHAPTER } from '../core/shop';
 import { AD_ICON, CLOSE_ICON, DOWNLOAD_ICON, MORE_ICON } from '../ui';
 import type { Girl } from './girls';
 import { GIRLS } from './girls';
-import { endingFor, girlFor, pictureFor, portrait, sceneFor } from './story';
+import { endingFor, girlFor, pictureFor, portrait, sceneFor, type Animation } from './story';
 
 /** A blurred copy of a picture, for the space beside it on a screen of another shape. */
 const behindHtml = (picture: string) => `<img class="behind" src="${picture}" alt="" decoding="sync">`;
@@ -16,11 +16,16 @@ export function sceneHtml(level: number, rest: string): string {
   return `<div class="scene">${top}</div><div class="sheet">${picture ? `<p class="caption">${text}</p>` : ''}${rest}</div>`;
 }
 
+/** An animation that plays by itself, over and over, without sound. */
+export const playingHtml = ({ url, video }: Animation) =>
+  video ? `<video src="${url}" autoplay muted loop playsinline disablepictureinpicture aria-hidden="true"></video>` : `<img src="${url}" alt="" decoding="sync">`;
+
 /** The animation that ends a girl's story, or nothing if this level has none. With reduced motion it is the level's picture. */
 export function endingHtml(level: number): string {
   const ending = endingFor(level);
   if (!ending) return '';
-  return `<div class="scene ending">${behindHtml(pictureFor(level)!)}<picture><source media="(prefers-reduced-motion: reduce)" srcset="${pictureFor(level)}"><img src="${ending}" alt="" decoding="sync"></picture></div><div class="sheet"><h2>You and ${girlFor(level)!.name}</h2></div>`;
+  const picture = pictureFor(level)!;
+  return `<div class="scene ending">${behindHtml(picture)}<img class="calm" src="${picture}" alt="" decoding="sync">${playingHtml(ending)}</div><div class="sheet"><h2>You and ${girlFor(level)!.name}</h2></div>`;
 }
 
 /** The next girl, once the last level of a chapter is beaten. `soon` means her levels aren't in the game yet. */

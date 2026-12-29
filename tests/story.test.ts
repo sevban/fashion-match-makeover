@@ -30,9 +30,11 @@ describe('the story', () => {
     expect(sceneHtml(31, '')).not.toContain('<img');
     expect(albumHtml(3, 31) + girlsHtml(31)).not.toContain('null');
   });
-  it("ends Mia's story with an animation after level 15, and no other level", () => {
+  it("ends Mia's and Leila's stories with an animation after their last levels, and no other level", () => {
     expect(endingHtml(15)).toContain('You and Mia');
-    expect([1, 14, 16, 30].map(endingHtml)).toEqual(['', '', '', '']);
+    expect(endingHtml(30)).toContain('You and Leila');
+    expect(endingHtml(30)).toContain('<video');
+    expect([1, 14, 16, 29, 45].map(endingHtml)).toEqual(['', '', '', '', '']);
   });
   it('unlocks the next girl after every 15th level, and nobody after the last', () => {
     expect([girlFor(1), girlFor(15), girlFor(16)]).toEqual([GIRLS[0], GIRLS[0], GIRLS[1]]);

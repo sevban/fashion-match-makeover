@@ -1,3 +1,4 @@
+import { bytesOf } from '../dataUrl';
 import { BEAM_MS, FLY_MS, LASER_CHARGE_MS, LASER_END_MS, LASER_PATH, LASER_STEP_MS } from '../core/board';
 import { ROWS, type Blast, type Step } from '../core/types';
 
@@ -69,7 +70,6 @@ export const voiceFile = (word: string) => word.toLowerCase().replace(/[^a-z ]/g
 /** The clip's data, or undefined for a message nobody says. */
 export const voiceFor = (word: string): string | undefined => VOICES[`./voices/${voiceFile(word)}.mp3`];
 
-const bytesOf = (dataUrl: string) => Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
 
 /** Plays the sounds. All but the voice are made with Web Audio as they are needed, so there are no files to load. */
 export class Sounds {

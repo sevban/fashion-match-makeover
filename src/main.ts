@@ -16,7 +16,7 @@ import { itemSvg } from './itemArt';
 import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
-import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
+import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, playingHtml, sceneHtml, swipeHtml } from './story/album';
 import { $, AD_ICON, anyLevelHtml, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, coachHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, lessonTrayHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, testTrayHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView, tallness, type Aim } from './view/boardView';
@@ -656,11 +656,13 @@ function openPhoto(level: number) {
     else if (!card || action === 'close') closeViewer();
     else if (action === 'download') void get(at, card.querySelector('[data-do=download]')!);
     else if (action === 'ending') {
-      const image = card.querySelector('img')!;
-      const picture = image.src;
-      image.src = endingFor(at)!;
+      still();
+      const picture = card.querySelector('img')!;
+      picture.insertAdjacentHTML('afterend', playingHtml(endingFor(at)!));
+      const playing = picture.nextElementSibling!;
+      picture.remove();
       still = () => {
-        image.src = picture;
+        playing.replaceWith(picture);
         still = () => {};
       };
     }

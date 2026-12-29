@@ -539,16 +539,18 @@ dialog:is(.story, .offer) { padding: 0; background: linear-gradient(100deg, #ffe
 .story #dialog-body { display: contents; }
 /* The panel's round corners lie over the lowest 26px, which the picture stays out of. */
 .scene { position: relative; flex: 0 1000 calc(100vw * 4 / 3 + 26px); min-height: 32dvh; padding-bottom: 26px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; container-type: size; --ratio: 3 / 4; background: var(--wall); overflow: hidden; }
-.scene picture { display: contents; }
-.scene source { display: none; }
 /* Always the whole picture, as large as fits. */
-.scene img { grid-area: 1 / 1; position: relative; width: min(100cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio); box-shadow: 0 0 24px rgb(40 6 24 / .45); pointer-events: none; }
+.scene :is(img, video) { grid-area: 1 / 1; position: relative; width: min(100cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio); box-shadow: 0 0 24px rgb(40 6 24 / .45); pointer-events: none; }
 .scene .behind { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); aspect-ratio: auto; object-fit: cover; box-shadow: none; filter: blur(16px) brightness(.85); }
 .scene p { align-self: center; padding: 56px 28px 14px; font: 400 clamp(26px, 8.2vw, 40px)/1.3 Lobster, Georgia, serif; text-wrap: balance; }
 /* The ending has little to say, so its picture gets the room. */
 .scene.ending { flex: 1 1 0; }
 /* The animation is taller than the pictures. With reduced motion there is a picture in its place. */
-@media (prefers-reduced-motion: no-preference) { .scene.ending { --ratio: 9 / 16; } }
+@media (prefers-reduced-motion: no-preference) {
+  .scene.ending { --ratio: 9 / 16; }
+  .ending .calm { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ending .calm ~ * { display: none; } }
 .ending + .sheet { flex: none; }
 .sheet { position: relative; flex: 1 1 auto; min-height: 0; margin-top: -26px; border-radius: 26px 26px 0 0; overflow-y: auto; }
 /* What a level starts with, in sections as wide as the panel. A dark line with a light one under it makes a bevelled edge between them. */
@@ -633,7 +635,7 @@ dialog:is(.story, .offer) { padding: 0; background: linear-gradient(100deg, #ffe
 #swipe .words { min-height: var(--wide); background: #fff; }
 #swipe:focus-visible article { outline: 3px solid var(--gold); }
 /* With larger text the picture gets smaller, so that the words and the controls still fit. */
-#swipe img { display: block; flex: 0 1000 auto; width: 100%; height: auto; min-height: 96px; background: #fff; object-fit: contain; pointer-events: none; }
+#swipe :is(img, video) { display: block; flex: 0 1000 auto; width: 100%; height: auto; min-height: 96px; background: #fff; object-fit: contain; pointer-events: none; }
 #swipe p { display: grid; place-content: safe center; flex: 0 1 auto; overflow-y: auto; min-height: 72px; padding: 8px 14px 0; font-weight: 600; line-height: 1.3; }
 #swipe .words p { flex: 1; padding: 34px 24px 0; font-size: 22px; }
 #swipe div { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; flex: none; min-height: 64px; padding: 8px 12px 12px; }
@@ -642,10 +644,10 @@ dialog:is(.story, .offer) { padding: 0; background: linear-gradient(100deg, #ffe
 #swipe svg { flex: none; }
 #swipe [data-do=download] { background: var(--red); }
 /* A narrow pop-up has no room for three things in a row, so the ending's button sits on the corner of the picture. */
-#swipe img + button { display: none; }
+#swipe :is(img, video) + button { display: none; }
 @container (max-width: 345px) {
   #swipe div [data-do=ending] { display: none; }
-  #swipe img + button { display: block; flex: none; z-index: 1; align-self: flex-end; height: 44px; margin: -52px 12px 8px; }
+  #swipe :is(img, video) + button { display: block; flex: none; z-index: 1; align-self: flex-end; height: 44px; margin: -52px 12px 8px; }
 }
 /* The X is part of the corner. Its tap area is larger than it looks. */
 #swipe [data-do=close] { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 0 16px 0 12px; background: #fff; color: var(--wine); }
@@ -668,7 +670,7 @@ dialog:is(.story, .offer) { padding: 0; background: linear-gradient(100deg, #ffe
   #swipe article { height: calc(100dvh - 88px); }
   #swipe article.words { min-height: 0; }
   #swipe article:not(.words) { display: grid; grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr); background: linear-gradient(90deg, #0000 30%, #fff 30%); }
-  #swipe img { grid-row: 1 / 3; width: auto; height: 100%; }
+  #swipe :is(img, video) { grid-row: 1 / 3; width: auto; height: 100%; }
   #swipe p { padding: 34px 20px 0; }
   #note { bottom: 60px; }
 }
