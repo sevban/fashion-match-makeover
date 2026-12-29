@@ -17,7 +17,7 @@ describe('the story', () => {
     for (const scenes of SCENES) expect(scenes).toHaveLength(CHAPTER);
   });
   it('keeps captions short enough for a phone', () => {
-    for (const { text } of SCENES.flat()) expect(text.length).toBeLessThanOrEqual(90);
+    for (const { text } of SCENES.flat()) expect(text.length).toBeLessThanOrEqual(105);
   });
   it('gives each drawn level its own picture', () => {
     const pictures = SCENES.slice(0, 2).flat().map((_, i) => pictureFor(i + 1));

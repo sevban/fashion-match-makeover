@@ -22,7 +22,7 @@ export const GIRLS: Girl[] = [
   },
   {
     name: 'Leila', age: 28, job: 'Travel photographer', about: 'Always has a bag packed. This time she is looking for a reason to stay.',
-    look: { skin: '#d99a6c', hair: 'long', fringe: 'middle', hairColor: '#2d1a1e', eyes: '#7a4a20', lips: '#c23a55', extras: ['hoops'] },
+    look: { skin: '#d99a6c', hair: 'curls', fringe: 'middle', hairColor: '#3a2018', eyes: '#7a4a20', lips: '#c23a55', extras: ['hoops', 'freckles'] },
     work: { cut: 'jacket', color: '#7a8a4a', second: '#fff4ec' }, casual: { cut: 'tee', color: '#ff8a4a', second: '#fff4ec' }, party: { cut: 'dress', color: '#c4304f', second: '#ffd34d' },
   },
   {
