@@ -1,5 +1,4 @@
 import { CHAPTER } from '../core/shop';
-import { bytesOf } from '../dataUrl';
 import { figure } from './figure';
 import { GIRLS, type Girl } from './girls';
 import { place } from './places';
@@ -23,14 +22,6 @@ const FINAL = import.meta.glob<string>('./pictures/*.{webp,jpg,png,svg}', { eage
 /** The animation that ends a girl's story, named by chapter: `endings/1.webp` or `endings/2.mp4` plays after her last level. */
 const ENDINGS = import.meta.glob<string>('./endings/*.{webp,mp4}', { eager: true, query: '?url', import: 'default' });
 
-/** Phones don't reliably play a video from a data URL, so one built into the page gets an address of its own. */
-const videos = new Map<string, string>();
-function videoAt(url: string): string {
-  if (!url.startsWith('data:')) return url;
-  if (!videos.has(url)) videos.set(url, URL.createObjectURL(new Blob([bytesOf(url)], { type: 'video/mp4' })));
-  return videos.get(url)!;
-}
-
 export interface Animation {
   url: string;
   video: boolean;
@@ -40,7 +31,7 @@ export interface Animation {
 export function endingFor(level: number): Animation | null {
   if (level % CHAPTER) return null;
   const video = ENDINGS[`./endings/${chapterOf(level)}.mp4`];
-  if (video) return { url: videoAt(video), video: true };
+  if (video) return { url: video, video: true };
   const image = ENDINGS[`./endings/${chapterOf(level)}.webp`];
   return image ? { url: image, video: false } : null;
 }
