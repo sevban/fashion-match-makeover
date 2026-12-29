@@ -30,8 +30,36 @@ const gameLast = (): Plugin => ({
   },
 });
 
-// One self-contained HTML file: it can be shared as a page now and packaged with Capacitor later.
+const STORY = /\/src\/story\/(pictures|endings)\/[^/]+$/;
+
+/**
+ * Keeps the story's pictures and videos as files beside the page, in `story/`. There will be hundreds, so they load one by one
+ * as they are needed. Everything else is built into the page.
+ */
+const storyApart = (): Plugin => ({
+  name: 'story-apart',
+  enforce: 'post',
+  config: (config) => {
+    config.build!.assetsInlineLimit = (file) => !STORY.test(file.split('\\').join('/'));
+  },
+});
+
+// One HTML file with the story's pictures beside it: it can be shared as a page now and packaged with Capacitor later.
 export default defineConfig({
   base: './',
-  plugins: [viteSingleFile(), gameLast()],
+  plugins: [viteSingleFile(), storyApart(), gameLast()],
+  build: {
+    rolldownOptions: {
+      output: {
+        assetFileNames: ({ originalFileNames }) => {
+          const folder = originalFileNames.map((name) => STORY.exec(`/${name}`)?.[1]).find(Boolean);
+          return folder ? `story/${folder}/[name][extname]` : '[name]-[hash][extname]';
+        },
+      },
+    },
+  },
+  experimental: {
+    // A plain address beside the page, because the code is inside the page.
+    renderBuiltUrl: (file, { hostType }) => (hostType === 'js' && file.startsWith('story/') ? { runtime: JSON.stringify(file) } : { relative: true }),
+  },
 });

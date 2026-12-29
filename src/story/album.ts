@@ -37,7 +37,7 @@ export function meetHtml(girl: Girl, from: number, soon: boolean): string {
 /** A small picture for the album, or the level number while there is none. */
 function thumbnail(level: number): string {
   const picture = pictureFor(level);
-  return picture ? `<img src="${picture}" alt="">` : `<b>${level}</b>`;
+  return picture ? `<img src="${picture}" alt="" loading="lazy">` : `<b>${level}</b>`;
 }
 
 /** What the download button says. The ad icon means a video plays first. */
@@ -70,7 +70,7 @@ export function girlsHtml(beaten: number): string {
     const first = i * CHAPTER + 1;
     const seen = Math.min(beaten - first + 1, CHAPTER);
     // The cover is her first picture. Before that there is only her initial.
-    const cover = seen ? `<img src="${pictureFor(first) ?? portrait(girl)}" alt="">` : `<i aria-hidden="true">${girl.name[0]}</i>`;
+    const cover = seen ? `<img src="${pictureFor(first) ?? portrait(girl)}" alt="" loading="lazy">` : `<i aria-hidden="true">${girl.name[0]}</i>`;
     return `<li><button type="button" data-girl="${i + 1}">${cover}<b>${girl.name}</b><span aria-label="${seen} of ${CHAPTER} photos">${seen}/${CHAPTER}</span></button></li>`;
   });
   if (open < GIRLS.length) covers.push(`<li class="secret"><i aria-hidden="true">?</i><span>Beat level ${open * CHAPTER} to meet her</span></li>`);

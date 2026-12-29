@@ -10,7 +10,7 @@ and having fun together. Every character is an adult.
 npm install
 npm run dev     # play at the address it prints
 npm test        # check the rules
-npm run build   # one self-contained page in dist/index.html
+npm run build   # the page in dist/index.html, and the story's pictures in dist/story/
 npm run lessons     # checks the lessons, and finds seeds for them
 npm run difficulty  # how often a casual player beats each level, or only some: -- 4 15
 ```
@@ -25,7 +25,7 @@ npm run difficulty  # how often a casual player beats each level, or only some: 
 
 ## The loading screen
 
-It is in `index.html`, with its styles, pictures and font in `src/loading/`. The whole game is one file of several megabytes, so `vite.config.ts`
+It is in `index.html`, with its styles, pictures and font in `src/loading/`. The page holds the whole game except the story's pictures, a few megabytes, so `vite.config.ts`
 puts the loading screen at the start of it and the code at the end. The screen shows while the rest is still arriving, so keep `src/loading/`
 small. `lobster.woff2` there has only the letters of the title: make it again with `pyftsubset` if the name changes.
 
@@ -227,6 +227,9 @@ Every level opens on a picture that fills the screen, with the goals, the boosts
 - `src/story/endings/`: an animation that fills the screen once a girl's last level is beaten. It is an MP4 video or an animated WebP named by chapter, so `1.webp` ends Mia's story and `2.mp4` ends Leila's. A video is sharper and far smaller. Save it at 720x1280 without sound, because it plays muted.
 - `src/ads.ts`: the video a player watches before a photo can be downloaded, or for gold. It is a stand-in with a countdown until the game has an ad service, which replaces `watchVideo`. A photo stays unlocked once its video is watched.
 - `src/download.ts`: saves a photo to the device as a JPEG.
+
+The pictures and endings are files of their own in the build, so the page stays small however many there are. `src/story/ahead.ts` loads each one
+before it is needed: the next level's picture while a level is played, and the ending during a chapter's last level.
 
 The story knows levels only by number, so levels can change without touching it.
 

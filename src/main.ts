@@ -16,6 +16,7 @@ import { itemSvg } from './itemArt';
 import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
+import { loadAfter, loadPicture, pictureReady } from './story/ahead';
 import { albumHtml, downloadHtml, endingHtml, girlsHtml, meetHtml, playingHtml, sceneHtml, swipeHtml } from './story/album';
 import { $, AD_ICON, anyLevelHtml, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, coachHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, lessonTrayHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, starsHtml, testTrayHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
@@ -299,6 +300,7 @@ function nextStep() {
 
 function play(number: number, boosts: Boost[], reveal?: () => Promise<unknown>) {
   trial = false;
+  loadAfter(number);
   begin(number, lessonDue(number), boosts, reveal);
   save.run = run!.save();
   store(save);
@@ -414,7 +416,9 @@ window.addEventListener('resize', fitStory);
 
 /** On to a level, from the map or from the one that just ended. The curtains close on that and open on the level's picture. */
 async function offerNext(number: number) {
+  void loadPicture(number);
   await closeCurtain(true);
+  await pictureReady(number);
   offer(number);
   dialog.classList.add('curtained');
   hangIn(dialog);
@@ -877,6 +881,7 @@ $('path').addEventListener('click', (e) => {
 function resume() {
   trial = false;
   const { level } = save.run!;
+  loadAfter(level);
   const lesson = save.run!.movesLeft === LEVELS[level - 1].moves && lessonDue(level);
   // The game was closed during the lesson, so it starts again.
   if (lesson) return begin(level, lesson, []);
@@ -938,6 +943,11 @@ $('dialog-body').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.target as HTMLElement).id === 'gold-amount') setGold();
 });
 
+// A picture that can't load, such as without a connection, leaves its place empty.
+document.addEventListener('error', (e) => {
+  if (e.target instanceof HTMLImageElement) e.target.style.visibility = 'hidden';
+}, { capture: true });
+
 async function boot() {
   layGround($('streets'));
   layNumbers();
@@ -951,6 +961,7 @@ async function boot() {
   showMap();
   arrange();
   await uncover();
+  void loadPicture(save.stars.length + 1);
 }
 
 /** Fades the loading screen away, once the map behind it is drawn. */
