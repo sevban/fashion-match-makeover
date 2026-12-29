@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTER } from '../src/core/shop';
-import { albumHtml, endingHtml, girlsHtml, sceneHtml, swipeHtml } from '../src/story/album';
+import { albumHtml, endingHtml, filmHtml, girlsHtml, sceneHtml, swipeHtml } from '../src/story/album';
 import { GIRLS } from '../src/story/girls';
 import { SCENES } from '../src/story/scenes';
 import { girlFor, pictureFor, sceneFor, unlockedBy } from '../src/story/story';
@@ -45,8 +45,6 @@ describe('the story', () => {
     const mia = swipeHtml(1, 16);
     expect(mia.match(/<li /g)).toHaveLength(CHAPTER);
     expect([mia.includes('>01/15<'), mia.includes('>15/15<'), mia.includes(sceneFor(16)!.text)]).toEqual([true, true, false]);
-    // The last photo has its button twice, and the pop-up's width decides which one shows.
-    expect(mia.match(/data-do="ending"/g)).toHaveLength(2);
     const leila = swipeHtml(2, 17);
     expect(leila.match(/<li /g)).toHaveLength(2);
     expect([leila.includes('>02/15<'), leila.includes(sceneFor(17)!.text), leila.includes(sceneFor(18)!.text)]).toEqual([true, true, false]);
@@ -65,5 +63,16 @@ describe('the story', () => {
   it("shows only one girl's pictures reached so far in her album", () => {
     const shown = (chapter: number, beaten: number) => albumHtml(chapter, beaten).match(/data-photo/g)?.length ?? 0;
     expect([shown(1, 0), shown(1, 3), shown(1, 40), shown(2, 15), shown(2, 17)]).toEqual([0, 3, 15, 0, 2]);
+  });
+
+  it('plays an ending from the bottom of an album once all its pictures are there', () => {
+    const plays = (chapter: number, beaten: number) => albumHtml(chapter, beaten).endsWith('Play ending</button>');
+    expect([plays(1, 14), plays(1, 15), plays(2, 29), plays(2, 30), plays(3, 45)]).toEqual([false, true, false, true, true]);
+    // The fourth girl has no ending yet.
+    expect(plays(4, 60)).toBe(false);
+    expect(swipeHtml(3, 45)).not.toContain('Play ending');
+    expect([filmHtml(1), filmHtml(2), filmHtml(3)].map((film) => film.includes('<video'))).toEqual([false, true, true]);
+    // It can be downloaded after a video, and from then on without one.
+    expect([filmHtml(3), filmHtml(3, true)].map((film) => film.includes('Download, after a video'))).toEqual([true, false]);
   });
 });

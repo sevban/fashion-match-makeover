@@ -34,27 +34,36 @@ async function jpeg(url: string): Promise<Blob> {
 
 const BLOCKED = 'This app can’t save files. Open the game in your phone’s browser to download.';
 /** What to tell the player when claude.ai didn't save the file. */
-function reason(code = 'unknown'): string {
+function reason(thing: string, code = 'unknown'): string {
   if (code === 'declined') return 'Download cancelled.';
   if (code === 'rate_limited') return 'Wait a moment, then try again.';
   if (/unavailable|granted|capability/.test(code)) return `${BLOCKED} (${code})`;
-  return `The photo didn’t save. Try again. (${code})`;
+  return `The ${thing} didn’t save. Try again. (${code})`;
 }
 
 /** Saves a picture to the player's device, and says how that went in words for the player. */
-export async function download(url: string, name: string): Promise<string> {
-  const filename = `${name}.jpg`;
+export const downloadPhoto = (url: string, name: string) => download('photo', `${name}.jpg`, () => jpeg(url));
+
+/** Saves an ending as the file it is, an MP4 or an animated WebP. */
+export const downloadEnding = (url: string, name: string, type: 'mp4' | 'webp') =>
+  download('video', `${name}.${type}`, async () => {
+    const file = await fetch(url);
+    if (!file.ok) throw new Error('No video');
+    return file.blob();
+  });
+
+async function download(thing: 'photo' | 'video', filename: string, read: () => Promise<Blob>): Promise<string> {
   let data: Blob;
   try {
-    data = await jpeg(url);
+    data = await read();
   } catch {
-    return reason('picture');
+    return reason(thing, 'file');
   }
   const host = prepare();
   if (host || framed) {
     const downloads = await Promise.race([host ?? null, late()]);
-    if (!downloads) return reason('unavailable');
-    return downloads.save({ filename, data }).then(() => 'Photo saved.', (error) => reason(error?.code));
+    if (!downloads) return reason(thing, 'unavailable');
+    return downloads.save({ filename, data }).then(() => `${thing === 'photo' ? 'Photo' : 'Video'} saved.`, (error) => reason(thing, error?.code));
   }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(data);

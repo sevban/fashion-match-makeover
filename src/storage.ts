@@ -22,6 +22,8 @@ export interface Save {
   buttons: ButtonStyle;
   /** The levels whose picture can be downloaded, because the player watched the video for it. */
   downloads: number[];
+  /** The chapters whose ending can be downloaded, for the same reason. */
+  endings: number[];
   /** The player got gold for a video, and has to play a level before the next one. */
   paid: boolean;
   /** For testing: every photo shows in the albums, whatever has been beaten. */
@@ -125,9 +127,9 @@ export function load(): Save {
     const stars = Array.isArray(raw.stars) ? raw.stars.filter((s: unknown) => count(s) && s >= 1 && s <= 3).slice(0, LEVELS.length) : [];
     // The firework used to be a gift box.
     for (const cell of raw.run?.board?.cells ?? []) if (cell[1] === 'box') cell[1] = 'firework';
-    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null, wallet: readWallet(raw.wallet, stars), muted: raw.muted === true, look: Object.hasOwn(LOOKS, raw.look) ? raw.look : 'glass', buttons: Object.hasOwn(BUTTONS, raw.buttons) ? raw.buttons : 'glossy', downloads: Array.isArray(raw.downloads) ? raw.downloads.filter(count) : [], paid: raw.paid === true, allAlbums: raw.allAlbums === true, taught: Array.isArray(raw.taught) ? raw.taught.filter(count) : [] };
+    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null, wallet: readWallet(raw.wallet, stars), muted: raw.muted === true, look: Object.hasOwn(LOOKS, raw.look) ? raw.look : 'glass', buttons: Object.hasOwn(BUTTONS, raw.buttons) ? raw.buttons : 'glossy', downloads: Array.isArray(raw.downloads) ? raw.downloads.filter(count) : [], endings: Array.isArray(raw.endings) ? raw.endings.filter(count) : [], paid: raw.paid === true, allAlbums: raw.allAlbums === true, taught: Array.isArray(raw.taught) ? raw.taught.filter(count) : [] };
   } catch {
-    return { stars: [], run: null, wallet: newWallet([]), muted: false, look: 'glass', buttons: 'glossy', downloads: [], paid: false, allAlbums: false, taught: [] };
+    return { stars: [], run: null, wallet: newWallet([]), muted: false, look: 'glass', buttons: 'glossy', downloads: [], endings: [], paid: false, allAlbums: false, taught: [] };
   }
 }
 
