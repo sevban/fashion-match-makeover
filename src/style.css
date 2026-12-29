@@ -671,8 +671,13 @@ dialog:is(.story, .offer) { padding: 0; background: linear-gradient(100deg, #ffe
 #swipe [data-do=close]:active { transform: none; }
 /* A girl's ending is taller than the photos, so its pop-up takes its shape from the video, with an even white edge. */
 div#swipe { display: grid; place-items: center; min-height: 0; padding: 0; }
-div#swipe article.film { --edge: 12px; display: block; grid-row: auto; width: auto; height: auto; padding: var(--edge); background: #fff; }
-#swipe .film > :first-child { display: block; width: min(400px - 2 * var(--edge), 100vw - 32px - 2 * var(--edge), (100dvh - 88px - 2 * var(--edge)) * 9 / 16); height: auto; min-height: 0; aspect-ratio: 9 / 16; border-radius: 6px; background: #ffe3ec; object-fit: cover; pointer-events: none; }
+#viewer:has(.film) { --edge: 12px; --film: min(400px - 2 * var(--edge), 100vw - 32px - 2 * var(--edge), (100dvh - 132px - 3 * var(--edge)) * 9 / 16); }
+div#swipe article.film { display: grid; gap: var(--edge); grid-row: auto; width: auto; height: auto; padding: var(--edge); background: #fff; }
+#swipe .film > :first-child { display: block; grid-row: 1; width: var(--film); height: auto; min-height: 0; aspect-ratio: 9 / 16; border-radius: 6px; background: #ffe3ec; object-fit: cover; pointer-events: none; }
+#swipe .film div { min-height: 0; padding: 0; }
+#swipe .film div button { flex: 1; justify-content: center; }
+/* What a download says stands on the lower end of the video. */
+#viewer:has(.film) #note { bottom: calc(50dvh - var(--film) * 8 / 9 + 50px); }
 /* A faint hint that there is more below. */
 #swipe [data-do=next] { grid-row: 3; align-self: start; display: grid; place-items: center; width: 64px; height: 44px; padding: 0; background: none; opacity: .35; }
 #swipe [data-do=next] svg { width: 30px; height: 30px; }
@@ -692,4 +697,7 @@ div#swipe article.film { --edge: 12px; display: block; grid-row: auto; width: au
   #swipe img { grid-row: 1 / 3; width: auto; height: 100%; }
   #swipe p { padding: 34px 20px 0; }
   #note { bottom: 60px; }
+  #viewer:has(.film) { --film: calc((100dvh - 88px - 2 * var(--edge)) * 9 / 16); }
+  div#swipe article.film { grid-template: auto / auto auto; align-items: end; }
+  #viewer:has(.film) #note { bottom: 112px; }
 }

@@ -11,11 +11,11 @@ import { layNumbers, type ButtonStyle, type Look } from './city/looks';
 import { drawPlaces, mapHtml, layGround } from './city/map';
 import { finished, shut } from './closing';
 import { close, drawn, hangIn, part } from './curtain';
-import { download, prepare } from './download';
+import { downloadEnding, downloadPhoto, prepare } from './download';
 import { itemSvg } from './itemArt';
 import { load, store } from './storage';
 import { GIRLS } from './story/girls';
-import { chapterOf, girlFor, pictureFor, unlockedBy } from './story/story';
+import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
 import { loadAfter, loadPicture, pictureReady } from './story/ahead';
 import { albumHtml, downloadHtml, endingHtml, filmHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
 import { $, AD_ICON, anyLevelHtml, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, coachHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, lessonTrayHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, testTrayHtml, trayHtml } from './ui';
@@ -612,44 +612,51 @@ viewer.addEventListener('cancel', (e) => {
   closeViewer();
 });
 
+/** What a download button in the viewer does. `unlocked` lists what the player has already watched a video for, and grows. */
+function downloader(thing: 'photo' | 'video', unlocked: number[], download: (wanted: number) => Promise<string>) {
+  const note = $('note');
+  let saving = false;
+  void prepare();
+  const get = async (wanted: number, button: HTMLElement) => {
+    if (saving) return;
+    saving = true;
+    note.textContent = '';
+    if (!unlocked.includes(wanted) && (await watchVideo(thing))) {
+      unlocked.push(wanted);
+      store(save);
+      button.innerHTML = downloadHtml(true);
+      button.removeAttribute('aria-label');
+    }
+    if (unlocked.includes(wanted)) {
+      note.textContent = 'Saving…';
+      const result = await download(wanted);
+      // The player may have closed the pop-up while it was saving.
+      if (!button.isConnected) return;
+      note.textContent = result;
+    }
+    saving = false;
+  };
+  return { get, busy: () => saving };
+}
+
 /** One picture in a pop-up over the album. Scrolling up or down brings the pop-up of the same girl's photo before or after it. */
 function openPhoto(level: number) {
   let at = level;
   const chapter = chapterOf(level);
   const first = (chapter - 1) * CHAPTER + 1;
-  let saving = false;
-  void prepare();
+  const saver = downloader('photo', save.downloads, (wanted) => downloadPhoto(pictureFor(wanted)!, `${girlFor(wanted)!.name.toLowerCase()}-${wanted}`));
   $('photo').innerHTML = swipeHtml(chapter, photosOpen(), save.downloads);
   const swipe = $('swipe');
   const slides = [...swipe.children] as HTMLElement[];
   const note = $('note');
   note.textContent = '';
   const go = (to: number, behavior: ScrollBehavior) => slides[to - first].scrollIntoView({ block: 'start', behavior });
-  const get = async (wanted: number, button: HTMLElement) => {
-    if (saving) return;
-    saving = true;
-    note.textContent = '';
-    if (!save.downloads.includes(wanted) && (await watchVideo('photo'))) {
-      save.downloads.push(wanted);
-      store(save);
-      button.innerHTML = downloadHtml(true);
-      button.removeAttribute('aria-label');
-    }
-    if (save.downloads.includes(wanted)) {
-      note.textContent = 'Saving…';
-      const result = await download(pictureFor(wanted)!, `${girlFor(wanted)!.name.toLowerCase()}-${wanted}`);
-      // The player may have closed the photo while it was saving.
-      if (!swipe.isConnected) return;
-      note.textContent = result;
-    }
-    saving = false;
-  };
   swipe.onscroll = () => {
     const now = Math.round(swipe.scrollTop / swipe.clientHeight) + first;
     if (!slides[now - first] || now === at) return;
     at = now;
     viewer.className = '';
-    if (!saving) note.textContent = '';
+    if (!saver.busy()) note.textContent = '';
   };
   swipe.onclick = (e) => {
     const action = clicked(e, 'do');
@@ -657,7 +664,7 @@ function openPhoto(level: number) {
     if (action === 'next') go(at + 1, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
     // Outside the pop-up is the album, so a tap there goes back to it.
     else if (!card || action === 'close') closeViewer();
-    else if (action === 'download') void get(at, card.querySelector('[data-do=download]')!);
+    else if (action === 'download') void saver.get(at, card.querySelector('[data-do=download]')!);
   };
   viewer.onclose = () => {
     $('photo').innerHTML = '';
@@ -675,10 +682,16 @@ function openPhoto(level: number) {
 
 /** The end of a girl's story in a pop-up over her album. A tap outside it goes back. */
 function openEnding(chapter: number) {
-  $('photo').innerHTML = filmHtml(chapter);
+  const saver = downloader('video', save.endings, () => {
+    const { url, video } = endingFor(chapter * CHAPTER)!;
+    return downloadEnding(url, `${GIRLS[chapter - 1].name.toLowerCase()}-ending`, video ? 'mp4' : 'webp');
+  });
+  $('photo').innerHTML = filmHtml(chapter, save.endings.includes(chapter));
   $('note').textContent = '';
   $('swipe').onclick = (e) => {
-    if (clicked(e, 'do') || !(e.target as HTMLElement).closest('article')) closeViewer();
+    const action = clicked(e, 'do');
+    if (action === 'download') void saver.get(chapter, $('swipe').querySelector('[data-do=download]')!);
+    else if (action === 'close' || !(e.target as HTMLElement).closest('article')) closeViewer();
   };
   viewer.onclose = () => void ($('photo').innerHTML = '');
   viewer.className = '';
