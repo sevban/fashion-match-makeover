@@ -108,6 +108,27 @@ describe('a section with no moves', () => {
   });
 });
 
+describe('new items', () => {
+  it('seldom leave the section they land in with no moves', () => {
+    let shuffled = 0;
+    let turns = 0;
+    for (const number of [45, 60, 75]) {
+      for (let seed = 0; seed < 8; seed++) {
+        const rng = seeded(number * 100 + seed);
+        const { board } = new Run(number, LEVELS[number - 1], rng);
+        for (let i = 0; i < 25; i++) {
+          const moves = board.moves();
+          const m = moves[Math.floor(rng() * moves.length)];
+          turns++;
+          if (board.swap(m.a, m.b).shuffle) shuffled++;
+        }
+      }
+    }
+    // It was one in three before new items were picked with care.
+    expect(shuffled / turns).toBeLessThan(0.15);
+  });
+});
+
 describe('a saved game', () => {
   const memory = new Map<string, string>();
   beforeEach(() => {

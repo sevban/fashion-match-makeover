@@ -32,7 +32,7 @@ export const chapter3: Level[] = [
     ],
   },
   {
-    moves: 25, kinds: without('rose'), goals: [send(20), collect('coffee', 15)],
+    moves: 26, kinds: without('rose'), goals: [send(20), collect('coffee', 15)],
     tip: 'A portal can carry items over a gap.',
     layout: [
       '....#...',
@@ -70,7 +70,7 @@ export const chapter3: Level[] = [
     ],
   },
   {
-    moves: 32, kinds: ALL, goals: [clear('lock', 4), collect('ticket', 16)],
+    moves: 35, kinds: ALL, goals: [clear('lock', 4), collect('ticket', 16)],
     layout: [
       '....#...',
       '....#...',
@@ -107,7 +107,7 @@ export const chapter3: Level[] = [
     ],
   },
   {
-    moves: 26, kinds: ALL, goals: [clear('wall', 8), collect('chocolates', 16)],
+    moves: 28, kinds: ALL, goals: [clear('wall', 8), collect('chocolates', 16)],
     layout: [
       '....#...',
       '....#...',
@@ -134,7 +134,7 @@ export const chapter3: Level[] = [
     ],
   },
   {
-    moves: 30, kinds: ALL, goals: [clear('gift', 4), collect('coffee', 20)],
+    moves: 34, kinds: ALL, goals: [clear('gift', 4), collect('coffee', 20)],
     layout: [
       '....#...',
       '....#...',
@@ -197,7 +197,7 @@ export const chapter3: Level[] = [
     ],
   },
   {
-    moves: 36, kinds: ALL, goals: [clear('bubble', 12), clear('gift', 2), collect('ticket', 14)],
+    moves: 42, kinds: ALL, goals: [clear('bubble', 12), clear('gift', 2), collect('ticket', 14)],
     layout: [
       '...#~~~~',
       '...#....',
@@ -233,13 +233,13 @@ export const chapter3: Level[] = [
     ],
   },
   {
-    moves: 31, kinds: ALL, goals: [clear('bubble', 14), clear('wall', 4), clear('lock', 4), send(30)],
+    moves: 27, kinds: without('ticket'), goals: [clear('bubble', 14), clear('wall', 4), clear('lock', 4), send(45)],
     tip: 'Three parts, with work to do in each of them.',
     layout: [
       '........',
       '.xo..ox.',
-      '........',
       '########',
+      '....#...',
       '~...#..~',
       '.xo.#ox.',
       '~~~~#~~~',
@@ -247,10 +247,10 @@ export const chapter3: Level[] = [
     ],
     portals: [
       '........',
-      '........',
       '.A....B.',
       '........',
       '.b....a.',
+      '........',
       '........',
       '........',
       '........',

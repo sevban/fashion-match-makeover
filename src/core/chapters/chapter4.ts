@@ -233,7 +233,7 @@ export const chapter4: Level[] = [
     ],
   },
   {
-    moves: 35, kinds: ALL, goals: [clear('gift', 4), clear('wall', 8), collect('rose', 18)],
+    moves: 40, kinds: ALL, goals: [clear('gift', 4), clear('wall', 8), collect('rose', 18)],
     layout: [
       '....#...',
       '....#...',
@@ -302,24 +302,24 @@ export const chapter4: Level[] = [
     ],
   },
   {
-    moves: 34, kinds: ALL, goals: [clear('wall', 10), clear('bubble', 14), clear('gift', 4), send(32)],
+    moves: 31, kinds: without('ticket'), goals: [clear('wall', 10), clear('bubble', 14), clear('gift', 4), send(45)],
     tip: 'Aim your golden pieces at whatever is hardest to reach.',
     layout: [
       '........',
-      '.OgOOgO.',
-      '........',
+      '..gOOg..',
       '########',
-      '~...#..~',
+      '....#...',
+      '~.O.#O.~',
       '~gOO#.g~',
       '~~oo#oo~',
       '~~~~#~~~',
     ],
     portals: [
       '...**...',
-      '........',
       '.A....B.',
       '........',
       '.b....a.',
+      '........',
       '........',
       '........',
       '........',
