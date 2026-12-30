@@ -1,3 +1,5 @@
+import { WORDS } from '../core/combo';
+import { language } from '../lang';
 import { BEAM_MS, FLY_MS, LASER_CHARGE_MS, LASER_END_MS, LASER_PATH, LASER_STEP_MS } from '../core/board';
 import { ROWS, type Blast, type Step } from '../core/types';
 
@@ -56,18 +58,22 @@ export function patter(landings: number[]): number[] {
 }
 
 /** A woman saying some of the combo messages, as short clips built into the page. */
-const VOICES = import.meta.glob<string>('./voices/*.mp3', { eager: true, query: '?inline', import: 'default' });
+const VOICES = import.meta.glob<string>('./voices/**/*.mp3', { eager: true, query: '?inline', import: 'default' });
 /** How far the other sounds are turned down under the voice. */
 const DUCKED = 0.4;
 const VOICE_BOOST = 1.6;
 /** How loud the voice is in the end. It has a limiter of its own, because a shared one would undo most of a change here. */
 const VOICE_VOLUME = 0.5;
 
-/** The clip for a message: 'Well, hello!' is `well-hello`. */
+/** The clip for a message in English: 'Well, hello!' is `well-hello`. */
 export const voiceFile = (word: string) => word.toLowerCase().replace(/[^a-z ]/g, '').replaceAll(' ', '-');
 
 /** The clip's data, or undefined for a message nobody says. */
-export const voiceFor = (word: string): string | undefined => VOICES[`./voices/${voiceFile(word)}.mp3`];
+export const voiceFor = (word: string): string | undefined => VOICES[`${voiceFolder()}${voiceFile(word)}.mp3`];
+/** Clips in another language have a folder of their own, such as `voices/tr/`, and the same names as the English ones. */
+const voiceFolder = () => (language() === 'en' ? './voices/' : `./voices/${language()}/`);
+/** Whether anything is spoken in the player's language. */
+export const hasVoices = () => WORDS.flat().some(voiceFor);
 
 const bytesOf = (dataUrl: string) => Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
 

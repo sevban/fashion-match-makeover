@@ -7,6 +7,8 @@ import { DOME_FOOT, FLOW_COLORS, GOLD, ITEM_SCALE, PARTNER_COLORS, PORTAL_COLORS
 import { DiscoBall } from './discoBall';
 import { CUPID_CUES } from './cupid';
 import { BALL_MERGE_MS, BIG_BALL, Effects, KISS_MS, KISS_SMACK_MS, middleOf } from './effects';
+import { t, type Words } from '../lang';
+import { dropUnpainted } from './glassText';
 import { STAR_GAP, orderEndings, starsAt, type Ending } from './finale';
 import { handTexture } from './art';
 import { CELL, centerX, centerY } from './grid';
@@ -94,7 +96,7 @@ const HELD = {
   rival: 'Match beside the rival three times to send them home.',
   gift: 'Match beside a gift box to unwrap it.',
   lock: 'Match this item where it is to open its lock.',
-};
+} satisfies Record<string, Words>;
 
 interface Node {
   sprite: Sprite;
@@ -227,8 +229,7 @@ export class BoardView {
     this.tweens = new Tweens(this.app.ticker);
     this.effects = new Effects(this.app.ticker, this.tweens, () => this.motion.matches);
     this.effects.onMessage = (word) => this.sounds.say(word);
-    for (const word of this.words) this.effects.expect(word);
-    orderEndings();
+    this.orderWords();
 
     this.hand = new Sprite({ texture: handTexture(), scale: PIECE_SCALE, alpha: 0 });
     // The fingertip, with the bleed round the drawing.
@@ -543,7 +544,7 @@ export class BoardView {
     // On ice, the item to push and the square it would reach.
     const { path } = this.board.slide(move.a, move.b);
     this.hint = [move.a, path.at(-1)!];
-    if (path.length > 2) this.on.onMessage('Push it along the ice.');
+    if (path.length > 2) this.on.onMessage(t('Push it along the ice.'));
   }
 
   // Input ------------------------------------------------------------------
@@ -656,10 +657,17 @@ export class BoardView {
     if (!held && !isGap(piece)) return false;
     this.select(null);
     if (!held) return true;
-    this.on.onMessage(HELD[held]);
+    this.on.onMessage(t(HELD[held]));
     const node = this.nodes.get(piece.id)!;
     void this.tweens.to(260, (t) => (node.scale = 1 + 0.1 * Math.sin(t * Math.PI)));
     return true;
+  }
+
+  /** Has the big messages painted ahead of time, in the language the game is in now. */
+  orderWords() {
+    dropUnpainted();
+    for (const word of this.words) this.effects.expect(word);
+    orderEndings();
   }
 
   /** Changes the gold shown under the stars of a level that was won. */
@@ -741,7 +749,7 @@ export class BoardView {
     await this.tweens.to(time, slide, { ease: easeInOut });
     if (!turn.valid) {
       await this.tweens.to(time, (t) => slide(1 - t), { ease: easeInOut });
-      this.on.onMessage('That swap doesn’t line up three. Try another.');
+      this.on.onMessage(t('That swap doesn’t line up three. Try another.'));
       this.free();
       return;
     }
@@ -750,8 +758,8 @@ export class BoardView {
   }
 
   private async hammer(cell: number) {
-    if (isBouquet(this.board.grid[cell]!)) return this.on.onMessage('A bouquet can’t be cleared. Hit something under it.');
-    if (heldBy(this.board.grid[cell]!) === 'door') return this.on.onMessage('The hammer can’t open a door. Hit the item with the key.');
+    if (isBouquet(this.board.grid[cell]!)) return this.on.onMessage(t('A bouquet can’t be cleared. Hit something under it.'));
+    if (heldBy(this.board.grid[cell]!) === 'door') return this.on.onMessage(t('The hammer can’t open a door. Hit the item with the key.'));
     const turn = this.board.zap(cell);
     if (!turn.valid) return;
     this.busy = true;
@@ -762,7 +770,7 @@ export class BoardView {
   }
 
   private put(cell: number, special: Special) {
-    if (!this.board.put(cell, special)) return this.on.onMessage('That can’t become a special piece. Tap a plain item.');
+    if (!this.board.put(cell, special)) return this.on.onMessage(t('That can’t become a special piece. Tap a plain item.'));
     const piece = this.board.grid[cell]!;
     const node = this.nodes.get(piece.id)!;
     this.dress(node, piece);
@@ -797,7 +805,7 @@ export class BoardView {
     this.showCounts();
     if (this.board.rang) this.shake(12);
     if (turn.shuffle) {
-      if (tool !== 'mixtape') this.on.onMessage(turn.part ? 'One part had no moves left, so it was shuffled.' : 'No moves left, so the items were shuffled.');
+      if (tool !== 'mixtape') this.on.onMessage(t(turn.part ? 'One part had no moves left, so it was shuffled.' : 'No moves left, so the items were shuffled.'));
       await this.rearrange(turn.shuffle, turn.part);
     }
     this.idle = 0;

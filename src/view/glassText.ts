@@ -158,6 +158,11 @@ function finish<T>(name: string, start: () => Work<T>): T {
   return job.made as T;
 }
 
+/** Forgets what has been asked for and not finished, because the language has changed. */
+export function dropUnpainted() {
+  for (const [name, job] of jobs) if (job.made === undefined) jobs.delete(name);
+}
+
 /** Spends about `ms` on what has been asked for ahead of time. */
 export function paintAhead(ms: number) {
   const until = performance.now() + ms;

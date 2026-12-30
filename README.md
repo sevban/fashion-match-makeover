@@ -21,6 +21,7 @@ npm run difficulty  # how often a casual player beats each level, or only some: 
 - `src/view/`: PixiJS. `BoardView` plays those steps back, `effects.ts` draws blasts and sparkles, `shockwave.ts` works out how a blast pushes the pieces around it, `icons/` holds the icons, `art.ts` puts them together with the badges and numbers that are drawn in code, and `sound.ts` makes the sound effects in code, so there are no audio files.
 - `src/core/level.ts`: goals, move limits, winning and losing. `src/core/levels.ts` lists the chapters, and `src/core/chapters/` has 15 levels in each.
 - `src/main.ts`, `src/ui.ts`, `src/storage.ts`: the level map, dialogs and saved game.
+- `src/lang/`: the Turkish words, and what picks the language.
 - `tools/`: a simulated casual player, used to set the move limits.
 
 ## The loading screen
@@ -244,6 +245,18 @@ and the pick is kept with the saved game. The main buttons have three styles of 
 A woman says a combo message as it appears, if it has a clip in `src/view/voices`. The others show without a voice. A clip is an MP3 named
 after its message, so `well-hello.mp3` goes with "Well, hello!". A longer clip keeps its message on screen until it ends.
 "Combo voiceovers" in the settings turns the voice off and leaves the other sounds on.
+
+It is in English only, so with another language the messages show without it, and the settings leave out the voiceover switch. Clips in Turkish
+go in `src/view/voices/tr/`, named after the English message, and the switch comes back by itself.
+
+## Languages
+
+The game is in English and Turkish. It starts in the language of the device, and the settings have a choice that is kept with the saved game.
+
+The code is written in English, and `src/lang/` looks the Turkish up by the English words: `tr.ts` has the screens, `trContent.ts` the levels, lessons, shop
+and city, and `trStory.ts` the girls and captions. Use `t()` for the words of a screen, which the type check wants translated, and `tr()` for text that comes from the levels or the
+story. After changing any English text, change its Turkish too. `tests/language.test.ts` lists what is missing. Goals are put together in `src/ui.ts`, because
+Turkish puts the verb last. Words in `index.html` are marked with `data-t`, or `data-t-label` for a label.
 
 ## Settings for testing
 
