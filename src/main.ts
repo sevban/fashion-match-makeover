@@ -1,9 +1,10 @@
 import '@fontsource/lobster/latin-400.css';
 import '@fontsource-variable/outfit/wght.css';
 import './style.css';
-import { LOVE_EACH, LOVE_FULL, Run, progress } from './core/level';
+import { LOVE_EACH, LOVE_FULL, Run, progress, type SavedRun } from './core/level';
 import { lessonFor, looksAt, startLesson, type Lesson } from './core/lessons';
 import { LEVELS } from './core/levels';
+import { MOST_LIVES, VIDEO_LIVES, addLives, clock, livesAt, loseLife, nextLifeIn } from './core/lives';
 import { PRACTICES, practice } from './core/practice';
 import { EXTRA_MOVES, CHAPTER, SHOP, VIDEO_GOLD, buy, reward, spend, startWith, type Boost, type ItemId, type PowerUp } from './core/shop';
 import { watchVideo } from './ads';
@@ -12,13 +13,13 @@ import { drawPlaces, mapHtml, layGround } from './city/map';
 import { finished, shut } from './closing';
 import { close, drawn, hangIn, part } from './curtain';
 import { downloadEnding, downloadPhoto, prepare } from './download';
-import { itemSvg } from './itemArt';
+import { HEART, itemSvg } from './itemArt';
 import { load, store } from './storage';
 import { GIRLS } from './story/girls';
 import { chapterOf, endingFor, girlFor, pictureFor, unlockedBy } from './story/story';
 import { loadAfter, loadPicture, pictureReady } from './story/ahead';
 import { albumHtml, downloadHtml, endingHtml, filmHtml, girlsHtml, meetHtml, sceneHtml, swipeHtml } from './story/album';
-import { $, AD_ICON, anyLevelHtml, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, coachHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, lessonTrayHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, testTrayHtml, trayHtml } from './ui';
+import { $, AD_ICON, anyLevelHtml, BACK_ICON, MOST_GOLD, boostsHtml, buyHtml, coachHtml, goalText, goalsHtml, goalsText, goldHtml, helpHtml, howManyHtml, lessonTrayHtml, lifeButtonHtml, livesHtml, meterHtml, rescueHtml, settingsHtml, shopHtml, testTrayHtml, trayHtml } from './ui';
 import { loadTextures } from './view/art';
 import { BoardView, tallness, type Aim } from './view/boardView';
 import { ENDINGS } from './view/finale';
@@ -151,6 +152,63 @@ function showGold() {
   $('gold').innerHTML = goldHtml(wallet.gold);
 }
 
+/** The lives the player has right now. */
+const livesNow = () => livesAt(save.lives, Date.now()).count;
+
+function takeLife() {
+  save.lives = loseLife(save.lives, Date.now());
+}
+
+/** Draws the pop-up of lives again when one comes back. Null while it isn't open. */
+let livesPopUp: { count: number; draw: () => void } | null = null;
+
+/** The heart in the top bar and the pop-up, if it is open. This runs every second, for the countdown. */
+function showLives() {
+  const now = Date.now();
+  if (document.body.dataset.screen === 'map') {
+    $('lives').innerHTML = lifeButtonHtml(save.lives, now);
+    $('lives').setAttribute('aria-label', `Lives: ${livesNow()} of ${MOST_LIVES}`);
+  }
+  if (!livesPopUp) return;
+  if (livesPopUp.count !== livesNow()) livesPopUp.draw();
+  else if (livesNow() < MOST_LIVES) $('wait').textContent = clock(nextLifeIn(save.lives, now));
+}
+setInterval(showLives, 1000);
+
+/** The lives, and a video for more when there are none. `then` is what the player needs one for. */
+function openLives(then?: () => void, no: Button = CLOSE) {
+  const yes = $('dialog-yes');
+  const close = (next?: () => void) => async () => {
+    if (!(await shut(dialog))) return;
+    livesPopUp = null;
+    next?.();
+  };
+  const draw = () => {
+    const count = livesNow();
+    livesPopUp = { count, draw };
+    $('dialog-body').innerHTML = livesHtml(save.lives, Date.now());
+    $('dialog-no').hidden = !!count && !then;
+    yes.innerHTML = count ? (then ? 'Play' : 'Close') : `${AD_ICON}Get ${VIDEO_LIVES} lives`;
+    yes.onclick = count ? close(then) : watch;
+  };
+  const watch = async () => {
+    if (!(await watchVideo('lives'))) return;
+    save.lives = addLives(save.lives, VIDEO_LIVES, Date.now());
+    store(save);
+    showLives();
+    if (then) await close(then)();
+  };
+  ask('', '', () => {}, no);
+  $('dialog-no').onclick = close(no.then);
+  draw();
+}
+
+/** Goes on if there is a life to play with, and otherwise says how to get one. */
+function withLife(then: () => void, no?: Button) {
+  if (livesNow()) then();
+  else openLives(then, no);
+}
+
 /** The map as it was last drawn. */
 let drawnMap = '';
 
@@ -159,6 +217,7 @@ function showMap() {
   document.body.dataset.screen = 'map';
   view.sleep();
   showGold();
+  showLives();
   // With hundreds of levels, drawing it takes a phone a few frames. Closing a dialog over the map changes nothing on it.
   const map = mapHtml(save.stars);
   if (map !== drawnMap) {
@@ -763,6 +822,15 @@ function setGold() {
   redrawSettings('set-gold');
 }
 
+/** For testing: shows what a player without lives sees. */
+async function useUpLives() {
+  if (!(await shut(dialog, { leadsOn: true }))) return;
+  save.lives = { count: 0, since: Date.now() };
+  store(save);
+  showLives();
+  openLives();
+}
+
 function openHelp() {
   ask(helpHtml(), 'Close', CLOSE.then, CLOSE);
 }
@@ -848,15 +916,20 @@ async function settled() {
     save.paid = false;
   }
   if (status === 'lost') {
+    // It is taken at once, so closing the page doesn't save it. Extra moves bring it back.
+    const before = save.lives;
+    if (!trial) takeLife();
     store(save);
     const left = level.goals.flatMap((g, i) => (run!.done[i] < g.count ? [goalText(g, g.count - run!.done[i])] : []));
     const rang = run!.board.rang && run!.movesLeft > 0;
     const cold = !rang && run!.heartbroken && run!.movesLeft > 0;
     await view.finale({ lines: rang ? ENDINGS.alarm : cold ? ENDINGS.love : ENDINGS.moves, stars: null });
-    ask(`<h2>${rang ? 'An alarm rang' : cold ? 'Out of love' : 'Out of moves'}</h2><ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}${run!.heartbroken ? ' Extra moves fill the love meter half way too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void (trial ? tryLevel(number, null) : offerAgain(number)));
+    ask(`<h2>${rang ? 'An alarm rang' : cold ? 'Out of love' : 'Out of moves'}</h2>${trial ? '' : `<p class="lost">${HEART}<span>You lost a life. <b>${livesNow()} left.</b> Keep going to get it back.</span></p>`}<ul class="goals">${goalsHtml(level, run!.done)}</ul><p>Still needed: ${left.join(', ')}.${run!.board.rang ? ' Extra moves set the clocks back too.' : ''}${run!.heartbroken ? ' Extra moves fill the love meter half way too.' : ''}</p><div id="rescue">${rescueHtml(wallet)}</div>`, 'Try again', () => void (trial ? tryLevel(number, null) : withLife(() => void offerAgain(number), { label: 'Back to the map', then: leave })), undefined, !trial && !livesNow());
     $('rescue').onclick = async (e) => {
       const id = clicked(e, 'rescue') as 'moves' | 'unlimited' | undefined;
-      if (id && (await shut(dialog))) giveMoves(id);
+      if (!id || !(await shut(dialog))) return;
+      if (!trial) save.lives = before;
+      giveMoves(id);
     };
     return;
   }
@@ -913,8 +986,23 @@ $('path').addEventListener('click', (e) => {
   if (!button) return;
   const number = Number(button.dataset.level);
   if (save.run?.level === number) resume();
-  else void offerNext(number);
+  else if (save.run && begun(save.run)) askToGiveUp(save.run.level, number);
+  else withLife(() => void offerNext(number));
 });
+
+/** Whether a move was made in a level that was left half way. */
+const begun = ({ level, movesLeft, extra = 0, unlimited }: SavedRun) => !!unlimited || movesLeft !== LEVELS[level - 1].moves + extra;
+
+/** Only one level can be half way, so playing another one gives it up. That costs a life, as losing it would. */
+function askToGiveUp(old: number, next: number) {
+  ask(`<h2>Give up level ${old}?</h2><p>You are half way through it. Playing level ${next} instead costs a life.</p><p class="lost">${HEART}<span>You have <b>${livesNow()}</b>.</span></p>`, 'Give up', () => {
+    takeLife();
+    save.run = null;
+    store(save);
+    showMap();
+    withLife(() => void offerNext(next));
+  }, { label: 'Not now', then: () => {} });
+}
 
 function resume() {
   trial = false;
@@ -953,14 +1041,16 @@ document.addEventListener('keydown', (e) => {
 const again = () => void test(async () => {});
 testBoard.addEventListener('change', again);
 $('test-new').addEventListener('click', again);
+$('lives').addEventListener('click', () => openLives());
 $('shop').addEventListener('click', openShop);
 $('photos').addEventListener('click', openPhotos);
 $('gear').addEventListener('click', () => void openSettings());
 $('dialog-body').addEventListener('click', (e) => {
-  const setting = (e.target as HTMLElement).closest('#sound, #voices, #all-albums, #set-gold, #test-level, #any-level')?.id;
+  const setting = (e.target as HTMLElement).closest('#sound, #voices, #all-albums, #set-gold, #no-lives, #test-level, #any-level')?.id;
   if (setting === 'any-level') return void openLevels();
   const any = clicked(e, 'any');
   if (any) return void pickLevel(Number(any));
+  if (setting === 'no-lives') return void useUpLives();
   if (setting === 'test-level') return void openTest();
   if (setting) return setting === 'sound' ? toggleSound() : setting === 'voices' ? toggleVoices() : setting === 'all-albums' ? toggleAlbums() : setGold();
   const look = clicked(e, 'look') as Look | undefined;

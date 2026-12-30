@@ -1,5 +1,6 @@
 import { BUTTONS, LOOKS, type ButtonStyle, type Look } from './city/looks';
 import { LEVELS } from './core/levels';
+import { MOST_LIVES, newLives, type Lives } from './core/lives';
 import { LOVE_FULL, LOVE_START, type SavedRun } from './core/level';
 import { ITEM_IDS, newWallet, type Wallet } from './core/shop';
 import { CAKE_SLICES, gapsIn, setsOf } from './core/board';
@@ -16,6 +17,8 @@ export interface Save {
   /** A level left half way. */
   run: SavedRun | null;
   wallet: Wallet;
+  /** As they were when the last one was lost or won. `livesAt` adds the ones that came back since. */
+  lives: Lives;
   /** The player turned the sound off. */
   muted: boolean;
   /** The combo messages are spoken as well as shown. */
@@ -122,6 +125,10 @@ function readWallet(raw: Partial<Wallet> | undefined, stars: number[]): Wallet {
   return wallet;
 }
 
+function readLives(raw: Partial<Lives> | undefined): Lives {
+  return raw && count(raw.count) && raw.count < MOST_LIVES && count(raw.since) ? { count: raw.count, since: raw.since } : newLives();
+}
+
 /** Storage can be blocked or hold something old, and the game must still start. */
 export function load(): Save {
   try {
@@ -129,9 +136,9 @@ export function load(): Save {
     const stars = Array.isArray(raw.stars) ? raw.stars.filter((s: unknown) => count(s) && s >= 1 && s <= 3).slice(0, LEVELS.length) : [];
     // The firework used to be a gift box.
     for (const cell of raw.run?.board?.cells ?? []) if (cell[1] === 'box') cell[1] = 'firework';
-    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null, wallet: readWallet(raw.wallet, stars), muted: raw.muted === true, voices: raw.voices !== false, look: Object.hasOwn(LOOKS, raw.look) ? raw.look : 'glass', buttons: Object.hasOwn(BUTTONS, raw.buttons) ? raw.buttons : 'glossy', downloads: Array.isArray(raw.downloads) ? raw.downloads.filter(count) : [], endings: Array.isArray(raw.endings) ? raw.endings.filter(count) : [], paid: raw.paid === true, allAlbums: raw.allAlbums === true, taught: Array.isArray(raw.taught) ? raw.taught.filter(count) : [] };
+    return { stars, run: validRun(raw.run, stars.length + 1) ? raw.run : null, wallet: readWallet(raw.wallet, stars), lives: readLives(raw.lives), muted: raw.muted === true, voices: raw.voices !== false, look: Object.hasOwn(LOOKS, raw.look) ? raw.look : 'glass', buttons: Object.hasOwn(BUTTONS, raw.buttons) ? raw.buttons : 'glossy', downloads: Array.isArray(raw.downloads) ? raw.downloads.filter(count) : [], endings: Array.isArray(raw.endings) ? raw.endings.filter(count) : [], paid: raw.paid === true, allAlbums: raw.allAlbums === true, taught: Array.isArray(raw.taught) ? raw.taught.filter(count) : [] };
   } catch {
-    return { stars: [], run: null, wallet: newWallet([]), muted: false, voices: true, look: 'glass', buttons: 'glossy', downloads: [], endings: [], paid: false, allAlbums: false, taught: [] };
+    return { stars: [], run: null, wallet: newWallet([]), lives: newLives(), muted: false, voices: true, look: 'glass', buttons: 'glossy', downloads: [], endings: [], paid: false, allAlbums: false, taught: [] };
   }
 }
 

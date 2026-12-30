@@ -218,6 +218,13 @@ draining it, unlimited moves stop the drain, and bought moves top it up to half.
 - Bought moves don't count towards stars, and a level beaten with unlimited moves earns one star.
 - Unlimited moves is sold for gold only. Keep it out of gifts, rewards and real-money offers.
 
+## Lives
+
+`src/core/lives.ts` holds the rules. A player has up to 5 lives, and a new one comes every 30 minutes, also while the game is closed.
+Losing a level costs one, and buying moves to keep going gives it back. A level left half way can be continued for free, but playing another
+one gives it up, which costs a life once a move was made. Winning costs nothing. Without lives no level can be started until one comes back,
+or the player watches a video for 2. The wait follows the device's clock. The testing levels never cost a life.
+
 ## Story
 
 Every level opens on a picture that fills the screen, with the goals, the boosts and Play below it. Trying again after a loss skips the picture. Beating the level adds the picture to the album behind the Album button on the map, and beating a chapter's last level unlocks the next girl.
@@ -226,7 +233,7 @@ Every level opens on a picture that fills the screen, with the goals, the boosts
 - `src/story/scenes.ts`: the scene before each level. Chapters 1 and 2 have drawings, and `later.ts` has the words for chapters 3 to 20. Chapter 3 has finished art, and the later words show alone until they get a picture.
 - `src/story/figure.ts`, `places.ts`, `props.ts`: the drawings, made in code in a comic-book style. `ink.ts` has the ink lines and brush strokes they share. To use finished art for a level, add `src/story/pictures/7.webp` (or `.jpg`, `.png`, `.svg`), named by level number. Make it 3:4, and save it at about 810x1080 so the game stays small.
 - `src/story/endings/`: an animation that fills the screen once a girl's last level is beaten. It is an MP4 video or an animated WebP named by chapter, so `1.webp` ends Mia's story, `2.mp4` ends Leila's and `3.mp4` ends Ingrid's. A video is sharper and far smaller. Save it at 720x1280 without sound, because it plays muted. Once all of a girl's photos are in her album, a button below them plays it again in a pop-up.
-- `src/ads.ts`: the video a player watches before a photo or an ending can be downloaded, or for gold, or to double the gold of a win. It is a stand-in with a countdown until the game has an ad service, which replaces `watchVideo`. A photo or an ending stays unlocked once its video is watched.
+- `src/ads.ts`: the video a player watches before a photo or an ending can be downloaded, or for gold or lives, or to double the gold of a win. It is a stand-in with a countdown until the game has an ad service, which replaces `watchVideo`. A photo or an ending stays unlocked once its video is watched.
 - `src/download.ts`: saves a photo to the device as a JPEG, and an ending as the file it is.
 
 The pictures and endings are files of their own in the build, so the page stays small however many there are. `src/story/ahead.ts` loads each one
@@ -252,9 +259,10 @@ and "Set gold" gives any amount up to 999,999. "Open the test level" is a board 
 leaves the saved game alone. Its tray puts any special piece on the item tapped next, and has a free Hammer, Switch and Mixtape. Its list
 picks the board: pairs of special pieces, a plain board, the obstacles, or the mechanic of a later chapter. Alarm clocks and the love meter
 are left out, because all they do is end a level. The boards are in `src/core/practice.ts`.
+"Use up all lives" shows what a player without lives sees.
 "Play any level" lists all 300 and starts the one you tap at once, without its picture or boosts. Such a level earns no stars or gold and
 doesn't move the story on, and a level left half way is still there to continue. Power-ups used in it are spent.
-Take all four settings out of `settingsHtml` in `src/ui.ts` before the game is released.
+Take all five settings out of `settingsHtml` in `src/ui.ts` before the game is released.
 
 ## Branches
 
