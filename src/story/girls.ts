@@ -31,7 +31,7 @@ export const GIRLS: Girl[] = [
     work: { cut: 'jacket', color: '#33415f', second: '#ffffff' }, casual: { cut: 'sweater', color: '#e8d7c3', second: '#c4304f' }, party: { cut: 'dress', color: '#2f4f9f', second: '#dfe6f2' },
   },
   {
-    name: 'Coco', age: 27, job: 'Stage magician', about: 'Can make anything vanish except her blush.',
+    name: 'Amara', age: 27, job: 'Stage magician', about: 'Can make anything vanish except her blush.',
     look: { skin: '#8d5634', hair: 'curls', fringe: 'side', hairColor: '#3a1a28', eyes: '#5a3015', lips: '#b3244a', extras: ['studs'] },
     work: { cut: 'jacket', color: '#5f27b0', second: '#ffffff' }, casual: { cut: 'tee', color: '#ffc533', second: '#5f27b0' }, party: { cut: 'dress', color: '#8443e0', second: '#ffd34d' },
   },

@@ -16,7 +16,7 @@ const DISTRICTS = [
   'airport/suitcase Airport, shop/coffee Coffee bar, park/map Old town, stall/noodles Night market, bridge/camera Bridge, hill Mountain, airport Night flight, house/pan Kitchen, beach Seaside, hill/coffee Sunrise hill, camp Campsite, house/map Rainy day, stage/music Dance hall, hall/camera Gallery, roof/rose Rooftop',
   // Ingrid
   'shop/coffee Corner table, bridge Her first bridge, park/clock Meeting point, hall/pencil Model city, tall/pencil Her office, hall/clock Museum, tram Tram stop, shop/bread Hidden bakery, house/wrench Bookshelf, park/bread Picnic, bridge/star New bridge, tall/music Empty office, house/plant Dream house, park/heart Weekend, roof/heart Balcony',
-  // Coco
+  // Amara
   'stage/card Magic show, stall/card Card table, house/phone Your home, cart/coffee Coffee cart, shop/card Magic shop, house/rabbit Gerald’s house, shop/noodles Dinner, park/key Secret garden, stage/star Trick stage, hall/star Backstage, tall/card Practice room, hall/ticket Rehearsal, stage/ticket Big theatre, street Lamp walk, park/card Queen of hearts',
   // Rosa
   'shop/rose Flower shop, cart/rose Flower cart, shop/plant Pot shop, glass/rose Flower school, hall/book Library, park/heart First yes, van/rose Deliveries, stall/rose Flower market, shop/rose Bouquet class, field Daisy field, hall/rose Wedding hall, glass/heart Tulip house, house/plant Window box, field Poppy field, house/rose Rosa’s home',
