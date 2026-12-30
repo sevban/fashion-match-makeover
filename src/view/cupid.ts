@@ -5,15 +5,25 @@ import { ARROW_HEIGHT, ARROW_LENGTH } from './cupidArt';
 import { CELL } from './grid';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
 
+/** How much faster everything here plays than the times below say. */
+const SPEED = 1.2;
+
 /** The big heart swells up, beats twice, is hit by Cupid's arrow and bursts into little hearts. The message shows after that. */
-export const BEATS_MS = [430, 730];
+const BEATS_MS = [430, 730];
 /** When the arrow leaves, and when its point meets the heart. */
-export const ARROW_MS = 1000;
+const ARROW_MS = 1000;
 const HIT_MS = 1130;
-export const BURST_MS = 1580;
-export const CUPID_MS = 1720;
+const BURST_MS = 1580;
+const CUPID_MS = 1720;
 /** The little hearts are still falling while the message is up. */
 const RAIN_MS = 1500;
+/** When each part really happens, in milliseconds from the start, for its sounds. */
+export const CUPID_CUES = {
+  beats: BEATS_MS.map((at) => at / SPEED),
+  arrow: ARROW_MS / SPEED,
+  burst: BURST_MS / SPEED,
+  message: CUPID_MS / SPEED,
+};
 /** Without motion, the picture only fades in and out. */
 const CALM_FADE_MS = 200;
 
@@ -56,7 +66,7 @@ export async function playCupid(layer: Container, tweens: Tweens, calm: boolean)
   if (calm) {
     heart.scale.set(size);
     behind.x = before.x = REST;
-    await tweens.to(CUPID_MS, (t) => {
+    await tweens.to(CUPID_MS / SPEED, (t) => {
       const ms = t * CUPID_MS;
       scene.alpha = part(ms, 0, CALM_FADE_MS) * (1 - part(ms, CUPID_MS - CALM_FADE_MS, CALM_FADE_MS));
     }, { ease: (t) => t });
@@ -95,13 +105,13 @@ export async function playCupid(layer: Container, tweens: Tweens, calm: boolean)
     ring(rings, part(ms, HIT_MS, 300), 260, 400, 14);
   };
   draw(0);
-  await tweens.to(BURST_MS, (t) => draw(t * BURST_MS), { ease: (t) => t });
+  await tweens.to(BURST_MS / SPEED, (t) => draw(t * BURST_MS), { ease: (t) => t });
 
   target.destroy({ children: true });
   const rain = Array.from({ length: BITS }, (_, i) => fallingHeart(scene, bits[i % bits.length], i));
   // It goes on under the message, so nothing waits for it.
   void tweens
-    .to(RAIN_MS, (t) => {
+    .to(RAIN_MS / SPEED, (t) => {
       const ms = t * RAIN_MS;
       for (const bit of rain) bit(ms);
       glow.setSize(HEART * (2.5 + easeOut(part(ms, 0, 260))));
@@ -111,7 +121,7 @@ export async function playCupid(layer: Container, tweens: Tweens, calm: boolean)
       ring(rings, part(ms, 90, 420), 120, 520, 12);
     }, { ease: (t) => t })
     .then(() => scene.destroy({ children: true }));
-  await tweens.after(CUPID_MS - BURST_MS);
+  await tweens.after((CUPID_MS - BURST_MS) / SPEED);
 }
 
 /** One heartbeat: a hard push and a softer one after it. */
