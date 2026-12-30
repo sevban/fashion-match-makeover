@@ -21,12 +21,12 @@ export const LATER: string[][] = [
     'A weekend with no plan. She unclasps her watch, sighs in relief, and leans onto you.',
     'Eyes full of love, she unrolls one last plan: two balcony chairs, and a circle for your cup.',
   ],
-  // Coco, stage magician
+  // Amara, stage magician
   [
     'A magician needs a volunteer. The spotlight stops on you.',
     'You pick the queen of hearts. She keeps the card and winks.',
     'You find the card in your coat at home. There is a phone number on it.',
-    'Her name is Coco. She pulls your coffee order out of thin air.',
+    'Her name is Amara. She pulls your coffee order out of thin air.',
     'She tries to teach you a trick. You drop all fifty-two cards.',
     'Her rabbit is called Gerald. Gerald approves of you.',
     'She makes your watch vanish. Then she asks if you have time for dinner.',
