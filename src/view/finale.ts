@@ -2,13 +2,12 @@ import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { COLS, ROWS } from '../core/types';
 import { coinTexture, emptyStarTexture, goldStarTexture, heartTexture } from './art';
 import { CELL } from './grid';
-import { t, type Words } from '../lang';
 import { backOut, easeOut, type Tweens } from './tween';
 import { PINK_GLASS, PURPLE_GLASS, fit, letterSprites, orderLetters } from './glassText';
 
 /** How a level ended. Each line of the message is short enough to fill the board. */
 export interface Ending {
-  lines: string[];
+  lines: [string, string];
   /** Stars earned, from 1 to 3, or null when the level was lost. */
   stars: number | null;
   /** Gold earned, shown under the stars. */
@@ -22,15 +21,14 @@ export interface Won {
   clear: () => void;
 }
 
-/** What the board can say. The line ends at the bar. */
+/** What the board can say. */
 export const ENDINGS = {
-  level: 'Level|complete!',
-  chapter: 'Chapter|complete!',
-  moves: 'Out of|moves!',
-  love: 'Out of|love!',
-  alarm: 'An alarm|rang!',
-} satisfies Record<string, Words>;
-export const linesOf = (ending: keyof typeof ENDINGS) => t(ENDINGS[ending]).split('|');
+  level: ['Level', 'complete!'],
+  chapter: ['Chapter', 'complete!'],
+  moves: ['Out of', 'moves!'],
+  love: ['Out of', 'love!'],
+  alarm: ['An alarm', 'rang!'],
+} satisfies Record<string, Ending['lines']>;
 
 const WIDTH = COLS * CELL;
 const HEIGHT = ROWS * CELL;
@@ -149,9 +147,8 @@ const sizeOf = (lines: string[]) => fit(lines, FONT_SIZE, WIDTH - 70);
 
 /** Asks for every ending to be painted ahead of time, the likeliest first. */
 export function orderEndings() {
-  for (const ending of Object.keys(ENDINGS) as (keyof typeof ENDINGS)[]) {
-    const lines = linesOf(ending);
-    const glass = ending === 'level' || ending === 'chapter' ? PINK_GLASS : PURPLE_GLASS;
+  for (const lines of Object.values(ENDINGS)) {
+    const glass = lines === ENDINGS.level || lines === ENDINGS.chapter ? PINK_GLASS : PURPLE_GLASS;
     for (const line of lines) orderLetters(line, sizeOf(lines), glass);
   }
 }

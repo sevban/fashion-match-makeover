@@ -1,5 +1,3 @@
-import { t } from './lang';
-
 interface Downloads {
   save(file: { filename: string; data: Blob }): Promise<unknown>;
 }
@@ -36,11 +34,11 @@ async function jpeg(url: string): Promise<Blob> {
 
 const BLOCKED = 'This app can’t save files. Open the game in your phone’s browser to download.';
 /** What to tell the player when claude.ai didn't save the file. */
-function reason(thing: 'photo' | 'video', code = 'unknown'): string {
-  if (code === 'declined') return t('Download cancelled.');
-  if (code === 'rate_limited') return t('Wait a moment, then try again.');
-  if (/unavailable|granted|capability/.test(code)) return `${t(BLOCKED)} (${code})`;
-  return `${t(`The ${thing} didn’t save. Try again.`)} (${code})`;
+function reason(thing: string, code = 'unknown'): string {
+  if (code === 'declined') return 'Download cancelled.';
+  if (code === 'rate_limited') return 'Wait a moment, then try again.';
+  if (/unavailable|granted|capability/.test(code)) return `${BLOCKED} (${code})`;
+  return `The ${thing} didn’t save. Try again. (${code})`;
 }
 
 /** Saves a picture to the player's device, and says how that went in words for the player. */
@@ -65,12 +63,12 @@ async function download(thing: 'photo' | 'video', filename: string, read: () => 
   if (host || framed) {
     const downloads = await Promise.race([host ?? null, late()]);
     if (!downloads) return reason(thing, 'unavailable');
-    return downloads.save({ filename, data }).then(() => t(thing === 'photo' ? 'Photo saved.' : 'Video saved.'), (error) => reason(thing, error?.code));
+    return downloads.save({ filename, data }).then(() => `${thing === 'photo' ? 'Photo' : 'Video'} saved.`, (error) => reason(thing, error?.code));
   }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(data);
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-  return t('Download started.');
+  return 'Download started.';
 }

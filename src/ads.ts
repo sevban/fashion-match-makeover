@@ -1,5 +1,3 @@
-import { t } from './lang';
-
 /**
  * The rewarded video. This is a stand-in: it shows a countdown where the ad will play.
  * A real ad service replaces `watchVideo` and nothing else in the game has to change.
@@ -7,16 +5,16 @@ import { t } from './lang';
 const SECONDS = 5;
 
 /** Plays a video over everything, for a `prize`. True if it was watched to the end, false if the player closed it early. */
-export function watchVideo(prize: 'gold' | 'photo' | 'video'): Promise<boolean> {
+export function watchVideo(prize: string): Promise<boolean> {
   const screen = document.createElement('dialog');
   screen.className = 'full video';
-  screen.setAttribute('aria-label', t('Test video'));
-  screen.innerHTML = `<div><h2>${t('Test video')}</h2><p>${t('A real ad will play here.')}</p><p><b></b></p><progress max="${SECONDS}" value="0" aria-label="${t('Video')}"></progress></div><button type="button">${t(`Close without the ${prize}`)}</button>`;
+  screen.setAttribute('aria-label', 'Test video');
+  screen.innerHTML = `<div><h2>Test video</h2><p>A real ad will play here.</p><p><b></b></p><progress max="${SECONDS}" value="0" aria-label="Video"></progress></div><button type="button">Close without the ${prize}</button>`;
   document.body.append(screen);
   return new Promise((resolve) => {
     let left = SECONDS;
     const show = () => {
-      screen.querySelector('b')!.textContent = t(left === 1 ? '1 second left' : '{n} seconds left', { n: left });
+      screen.querySelector('b')!.textContent = `${left} ${left === 1 ? 'second' : 'seconds'} left`;
       screen.querySelector('progress')!.value = SECONDS - left;
     };
     const end = (watched: boolean) => {
