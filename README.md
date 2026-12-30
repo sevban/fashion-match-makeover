@@ -243,6 +243,7 @@ and the pick is kept with the saved game. The main buttons have three styles of 
 
 A woman says a combo message as it appears, if it has a clip in `src/view/voices`. The others show without a voice. A clip is an MP3 named
 after its message, so `well-hello.mp3` goes with "Well, hello!". A longer clip keeps its message on screen until it ends.
+"Combo voiceovers" in the settings turns the voice off and leaves the other sounds on.
 
 ## Settings for testing
 
