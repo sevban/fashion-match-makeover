@@ -5,7 +5,7 @@ import { BIG_COMBO, COMBO_LEVELS, HUGE_COMBO, comboLevel, comboWord } from '../c
 import { CAKE, COLS, ROWS, adjacent, cellAt, colOf, heldBy, isBouquet, isFixed, isGap, rowOf, type Blast, type Break, type Piece, type Special, type Step, type Turn } from '../core/types';
 import { DOME_FOOT, FLOW_COLORS, GOLD, ITEM_SCALE, PARTNER_COLORS, PORTAL_COLORS, TEXTURE_UNITS, beltTexture, cakeTexture, clockTexture, colorOf, darkTexture, doorstepTexture, goldenTexture, hubTexture, iceTexture, partnerTexture, portalFlowTexture, portalTexture, potionTexture, bubbleTexture, textureFor, wheelTexture } from './art';
 import { DiscoBall } from './discoBall';
-import { ARROW_MS, BEATS_MS, BURST_MS, CUPID_MS } from './cupid';
+import { CUPID_CUES } from './cupid';
 import { BALL_MERGE_MS, BIG_BALL, Effects, KISS_MS, KISS_SMACK_MS, middleOf } from './effects';
 import { STAR_GAP, orderEndings, starsAt, type Ending } from './finale';
 import { handTexture } from './art';
@@ -834,10 +834,10 @@ export class BoardView {
     if (level >= HUGE_COMBO) {
       void this.effects.cupid(word, () =>
         this.sounds.play([
-          ...BEATS_MS.map((at): Cue => ({ sound: 'heartbeat', at, size: 0 })),
-          { sound: 'arrow', at: ARROW_MS, size: 0 },
-          { sound: 'heartburst', at: BURST_MS, size: 0 },
-          { sound: 'combo', at: CUPID_MS, size: level },
+          ...CUPID_CUES.beats.map((at): Cue => ({ sound: 'heartbeat', at, size: 0 })),
+          { sound: 'arrow', at: CUPID_CUES.arrow, size: 0 },
+          { sound: 'heartburst', at: CUPID_CUES.burst, size: 0 },
+          { sound: 'combo', at: CUPID_CUES.message, size: level },
         ]),
       );
       return;
