@@ -4,7 +4,6 @@ import { COLS, ROWS, type Blast } from '../core/types';
 import { bigKissTextures, colorOf, glowTexture, hammerTexture, heartTexture, laserTexture, starTexture, textureFor, wingTexture } from './art';
 import { playCupid } from './cupid';
 import { playFinale, type Ending, type Won } from './finale';
-import { tr } from '../lang';
 import { messageSprite, orderMessage, paintAhead } from './glassText';
 import { CELL, centerX, centerY } from './grid';
 import { backOut, easeInOut, easeOut, type Tweens } from './tween';
@@ -505,11 +504,11 @@ export class Effects {
 
   /** Gets a message ready to be shown later. */
   expect(word: string) {
-    orderMessage(tr(word), MESSAGE_ROOM);
+    orderMessage(word, MESSAGE_ROOM);
   }
 
   private words(word: string): Sprite {
-    const text = messageSprite(tr(word), MESSAGE_ROOM);
+    const text = messageSprite(word, MESSAGE_ROOM);
     text.rotation = -0.06;
     text.position.set(MIDDLE_X, MIDDLE_Y);
     this.layer.addChild(text);

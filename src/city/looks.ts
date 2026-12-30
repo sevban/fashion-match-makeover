@@ -1,14 +1,13 @@
-import type { Words } from '../lang';
 import { picture } from './canvas';
 import { GLASS, paintGlass } from './glass';
 import { METAL, paintMetal } from './metal';
 
 /** What the level numbers and the bar at the top are made of. The player picks one in the settings. */
-export const LOOKS = { glass: 'Glass', metal: 'Metal', plain: 'Plain' } satisfies Record<string, Words>;
+export const LOOKS = { glass: 'Glass', metal: 'Metal', plain: 'Plain' };
 export type Look = keyof typeof LOOKS;
 
 /** The styles of the main buttons, drawn in src/style.css. The player picks one in the settings. */
-export const BUTTONS = { glossy: 'Glossy', metallic: 'Metallic', flat: 'Flat' } satisfies Record<string, Words>;
+export const BUTTONS = { glossy: 'Glossy', metallic: 'Metallic', flat: 'Flat' };
 export type ButtonStyle = keyof typeof BUTTONS;
 
 /** Paints each kind of level number once, as a picture. Gradients in the styles would be drawn again for every number, which slows scrolling. */

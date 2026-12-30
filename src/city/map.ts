@@ -1,6 +1,5 @@
 import { CHAPTERS } from '../core/levels';
 import { CHAPTER } from '../core/shop';
-import { language, t, tr } from '../lang';
 import { girlFor } from '../story/story';
 import { starsHtml } from '../ui';
 import { CLOUDS_URL, FRONT, LAWNS, SHEET, groundUrl, placeUrl } from './buildings';
@@ -14,8 +13,8 @@ export function mapHtml(stars: number[]): string {
   const districts = open.map(({ brings }, c) => {
     const first = c * CHAPTER;
     const district = DISTRICTS[c];
-    const name = t('Chapter {n}: {name}', { n: c + 1, name: girlFor(first + 1)!.name });
-    const sign = `<h2 id="chapter${c + 1}" style="--y:${signAt(c)}">${name}<small>${t('New: {what}', { what: tr(brings).toLocaleLowerCase(language()) })}</small></h2>`;
+    const name = `Chapter ${c + 1}: ${girlFor(first + 1)!.name}`;
+    const sign = `<h2 id="chapter${c + 1}" style="--y:${signAt(c)}">${name}<small>New: ${brings.toLowerCase()}</small></h2>`;
     const levels = district.stops.map((stop, i) => levelHtml(first + i, stars, stop, district.lots[i])).join('');
     return `<section style="--high:${district.height};--lawn:var(--lawn${c % LAWNS.length});--shift:${sideShift(c)}">${groundHtml(district, stars.length - first + 1)}${sign}<ol aria-labelledby="chapter${c + 1}">${levels}</ol></section>`;
   });
@@ -34,8 +33,8 @@ function groundHtml({ height, roads, extras }: District, reached: number): strin
 function levelHtml(i: number, stars: number[], stop: Point, lot: Lot): string {
   const state = i < stars.length ? 'beaten' : i === stars.length ? 'next' : 'locked';
   const last = i % CHAPTER === CHAPTER - 1;
-  const name = tr(SPOTS[i].name);
-  const label = `${t('Level {n}', { n: i + 1 })}, ${name}${last ? `, ${t('the hardest')}` : ''}, ${state === 'beaten' ? t('{n} of 3 stars', { n: stars[i] }) : t(state === 'next' ? 'play now' : 'locked')}`;
+  const { name } = SPOTS[i];
+  const label = `Level ${i + 1}, ${name}${last ? ', the hardest' : ''}, ${state === 'beaten' ? `${stars[i]} of 3 stars` : state === 'next' ? 'play now' : 'locked'}`;
   // The drawing hangs from its bottom corner. A place that is nearer covers one that is further up.
   const [x, y] = [lot.x - stop.x - SHEET.x * lot.scale, stop.y - lot.y - (SHEET.y - FRONT) * lot.scale].map(Math.round);
   const depth = 1000 + Math.round((DISTRICTS[Math.floor(i / CHAPTER)].bottom + lot.y) / -50 + 900);
