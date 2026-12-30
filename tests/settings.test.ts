@@ -27,9 +27,9 @@ describe('the settings for testing', () => {
   it('show the albums switch and the gold as they are now', () => {
     const { wallet } = load();
     wallet.gold = 1234;
-    expect(settingsHtml({ muted: false, look: 'glass', buttons: 'glossy', allAlbums: true, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="true"/);
-    expect(settingsHtml({ muted: false, look: 'glass', buttons: 'glossy', allAlbums: false, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="false"/);
-    expect(settingsHtml({ muted: false, look: 'glass', buttons: 'glossy', allAlbums: false, wallet })).toContain('value="1234"');
+    expect(settingsHtml({ muted: false, voices: true, look: 'glass', buttons: 'glossy', allAlbums: true, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="true"/);
+    expect(settingsHtml({ muted: false, voices: true, look: 'glass', buttons: 'glossy', allAlbums: false, wallet })).toMatch(/id="all-albums"[^>]*aria-checked="false"/);
+    expect(settingsHtml({ muted: false, voices: true, look: 'glass', buttons: 'glossy', allAlbums: false, wallet })).toContain('value="1234"');
   });
   it('list every level once, with the one reached marked', () => {
     const html = anyLevelHtml(7);
@@ -66,5 +66,26 @@ describe('the look', () => {
     expect(save).toMatchObject({ look: 'plain', buttons: 'metallic' });
     expect(settingsHtml(save)).toContain('data-style="metallic" aria-pressed="true"');
     expect(saved().buttons).toBe('glossy');
+  });
+});
+
+describe('the combo voiceovers', () => {
+  const saved = (game: object) => {
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(game) });
+    const save = load();
+    vi.unstubAllGlobals();
+    return save;
+  };
+
+  it('are on until the player turns them off, also in a game saved before the setting', () => {
+    expect(saved({}).voices).toBe(true);
+    expect(saved({ voices: false }).voices).toBe(false);
+  });
+  it('have a switch, which waits while all sound is off', () => {
+    const switchOf = (game: object) => settingsHtml(saved(game)).match(/<button id="voices"[^>]*>/)![0];
+    expect(switchOf({})).toContain('aria-checked="true"');
+    expect(switchOf({})).not.toContain('disabled');
+    expect(switchOf({ voices: false })).toContain('aria-checked="false"');
+    expect(switchOf({ muted: true })).toContain('disabled');
   });
 });

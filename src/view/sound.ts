@@ -74,6 +74,8 @@ const bytesOf = (dataUrl: string) => Uint8Array.from(atob(dataUrl.slice(dataUrl.
 /** Plays the sounds. All but the voice are made with Web Audio as they are needed, so there are no files to load. */
 export class Sounds {
   muted = false;
+  /** Whether the combo messages are spoken. */
+  spoken = true;
   private ctx: AudioContext | null = null;
   private synth: Synth | null = null;
   /** The spoken messages, by their data, decoded once there is audio to decode them with. */
@@ -109,7 +111,7 @@ export class Sounds {
   /** Says a message, if there is a voice for it. Returns how many milliseconds that takes, or 0 for silence. */
   say(word: string): number {
     const buffer = this.voices.get(voiceFor(word) ?? '');
-    if (!buffer || this.muted) return 0;
+    if (!buffer || this.muted || !this.spoken) return 0;
     this.start((synth) => synth.say(buffer));
     return buffer.duration * 1000;
   }

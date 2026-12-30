@@ -110,8 +110,10 @@ const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z"/>';
 const WAVES = '<path class="line" d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>';
 const CROSS = '<path class="line" d="M16 9l6 6M22 9l-6 6"/>';
 
-const switchHtml = (id: string, label: string, on: boolean, icon = '') =>
-  `<button id="${id}" class="switch" type="button" role="switch" aria-checked="${on}" aria-label="${label}">${icon}${label}<b>${on ? 'On' : 'Off'}</b></button>`;
+const BUBBLE = '<path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4.500V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>';
+
+const switchHtml = (id: string, label: string, on: boolean, icon = '', disabled = false) =>
+  `<button id="${id}" class="switch" type="button" role="switch" aria-checked="${on}" aria-label="${label}"${disabled ? ' disabled' : ''}>${icon}${label}<b>${on ? 'On' : 'Off'}</b></button>`;
 
 /** The most gold the testing setting gives. */
 export const MOST_GOLD = 999_999;
@@ -120,8 +122,9 @@ export const MOST_GOLD = 999_999;
 const choicesHtml = (what: 'look' | 'style', title: string, names: Record<string, string>, picked: string) =>
   `<h3 id="${what}s">${title}</h3><div class="looks${what === 'style' ? ' styles' : ''}" role="group" aria-labelledby="${what}s">${Object.entries(names).map(([id, name]) => `<button id="${what}-${id}" type="button" data-${what}="${id}" aria-pressed="${id === picked}"><i></i>${name}</button>`).join('')}</div>`;
 
-export const settingsHtml = ({ muted, look, buttons, allAlbums, wallet }: Pick<Save, 'muted' | 'look' | 'buttons' | 'allAlbums' | 'wallet'>) =>
+export const settingsHtml = ({ muted, voices, look, buttons, allAlbums, wallet }: Pick<Save, 'muted' | 'voices' | 'look' | 'buttons' | 'allAlbums' | 'wallet'>) =>
   `<h2>Settings</h2>${switchHtml('sound', 'Sound', !muted, `<svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}${muted ? CROSS : WAVES}</svg>`)}
+    ${switchHtml('voices', 'Combo voiceovers', voices, `<svg viewBox="0 0 24 24" aria-hidden="true">${BUBBLE}</svg>`, muted)}
     ${choicesHtml('look', 'Look', LOOKS, look)}
     ${choicesHtml('style', 'Buttons', BUTTONS, buttons)}
     <h3>For testing</h3><button id="test-level" type="button">Open the test level</button>
