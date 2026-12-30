@@ -67,6 +67,7 @@ const view = new BoardView($('board'), {
 });
 
 view.sounds.muted = save.muted;
+view.sounds.spoken = save.voices;
 document.body.dataset.look = save.look;
 document.body.dataset.buttons = save.buttons;
 
@@ -718,6 +719,14 @@ function toggleSound() {
   redrawSettings('sound');
 }
 
+function toggleVoices() {
+  save.voices = view.sounds.spoken = !save.voices;
+  store(save);
+  // One message shows that the voice is back.
+  view.sounds.say('Sweet!');
+  redrawSettings('voices');
+}
+
 /** Shows the settings as they are now, with the keyboard still on the one that changed. */
 function redrawSettings(changed: string) {
   const at = $('dialog-body').scrollTop;
@@ -948,12 +957,12 @@ $('shop').addEventListener('click', openShop);
 $('photos').addEventListener('click', openPhotos);
 $('gear').addEventListener('click', () => void openSettings());
 $('dialog-body').addEventListener('click', (e) => {
-  const setting = (e.target as HTMLElement).closest('#sound, #all-albums, #set-gold, #test-level, #any-level')?.id;
+  const setting = (e.target as HTMLElement).closest('#sound, #voices, #all-albums, #set-gold, #test-level, #any-level')?.id;
   if (setting === 'any-level') return void openLevels();
   const any = clicked(e, 'any');
   if (any) return void pickLevel(Number(any));
   if (setting === 'test-level') return void openTest();
-  if (setting) return setting === 'sound' ? toggleSound() : setting === 'all-albums' ? toggleAlbums() : setGold();
+  if (setting) return setting === 'sound' ? toggleSound() : setting === 'voices' ? toggleVoices() : setting === 'all-albums' ? toggleAlbums() : setGold();
   const look = clicked(e, 'look') as Look | undefined;
   if (look) return setLook(look);
   const style = clicked(e, 'style') as ButtonStyle | undefined;
