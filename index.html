@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Flirt &amp; Match</title>
-<meta name="claude:search" content="A playable match-3 puzzle game with dating items: roses, coffees, love letters, chocolates, teddy bears and tickets. Swap neighbours to line up three; squares, fours, fives and L shapes make wings, arrows, fireworks and disco balls that clear more. Three hundred levels set goals within a move limit, and later ones add bubbles, love locks, stone walls and gift boxes to clear, then portals that carry items across the board and gaps that split it into sections, golden portals that drop special pieces, bouquets to bring down to the bottom, sushi belts that carry items along, ivy that spreads, dark squares that hide their items, doors that open with a key, party cakes that blast the whole board, balloons to pop as they float up, alarm clocks to turn off before they ring, ice that items slide across, secret diaries that open when the item on the cover is cleared beside them, Ferris wheels that turn with the items on them, dance partners that are cleared together, love potions that turn one item into another after every move, a rival who walks around taking items, portals that jump to new squares, and a love meter that drains with every move. Beating levels earns gold for power-ups, boosts and unlimited moves, and each one shows the next picture of a dating story. A new girl is unlocked after every 15 levels. Styled as frosted glass over a pink gradient with faint hearts. The level map is a city seen from above, with a shop, café, park or landmark from the story at each level. Similar to Candy Crush or Bejeweled.">
+<meta name="claude:search" content="A playable match-3 puzzle game with dating items: roses, coffees, love letters, chocolates, teddy bears and tickets. Swap neighbours to line up three; squares, fours, fives and L shapes make wings, arrows, fireworks and disco balls that clear more. Three hundred levels set goals within a move limit, and later ones add bubbles, love locks, stone walls and gift boxes to clear, then portals that carry items across the board and gaps that split it into sections, golden portals that drop special pieces, bouquets to bring down to the bottom, sushi belts that carry items along, ivy that spreads, dark squares that hide their items, doors that open with a key, party cakes that blast the whole board, balloons to pop as they float up, alarm clocks to turn off before they ring, ice that items slide across, secret diaries that open when the item on the cover is cleared beside them, Ferris wheels that turn with the items on them, dance partners that are cleared together, love potions that turn one item into another after every move, a rival who walks around taking items, portals that jump to new squares, and a love meter that drains with every move. Beating levels earns gold for power-ups, boosts and unlimited moves, and each one shows the next picture of a dating story. A new girl is unlocked after every 15 levels. Styled as frosted glass over a pink gradient with faint hearts. The level map is a city seen from above, with a shop, café, park or landmark from the story at each level. In English or Turkish, picked in the settings. Similar to Candy Crush or Bejeweled.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>@import './src/loading/loading.css';</style>
 </head>
@@ -12,35 +12,42 @@
   <b class="bevel" data-text="Flirt &amp; Match">Flirt &amp; Match</b>
   <div><img src="./src/loading/rose.webp" alt=""><img src="./src/loading/coffee.webp" alt=""><img src="./src/loading/letter.webp" alt=""><img src="./src/loading/teddy.webp" alt=""><img src="./src/loading/ticket.webp" alt=""></div>
   <p role="status">Loading…</p>
+  <script>
+    // The game itself is still arriving, so this looks up the language by itself, the same way as src/storage.ts.
+    try {
+      var picked = JSON.parse(localStorage.getItem('match-3-dating:v1') || '{}').language;
+      if ((picked || navigator.language.slice(0, 2)) === 'tr') document.querySelector('#loading p').textContent = 'Yükleniyor…';
+    } catch (e) {}
+  </script>
 </div>
 <header>
-  <button id="home" type="button" aria-label="Back to the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.6 2.9a2 2 0 0 1 2.8 0l8.3 8a1.25 1.25 0 0 1-.9 2.1H19.5v6.4a1.9 1.9 0 0 1-1.9 1.9H6.4a1.9 1.9 0 0 1-1.9-1.9V13H3.2a1.25 1.25 0 0 1-.9-2.1zM9.8 21.3h4.4v-5.2a1.2 1.2 0 0 0-1.2-1.2h-2a1.2 1.2 0 0 0-1.2 1.2z"/></svg></button>
+  <button id="home" type="button" aria-label="Back to the map" data-t-label><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.6 2.9a2 2 0 0 1 2.8 0l8.3 8a1.25 1.25 0 0 1-.9 2.1H19.5v6.4a1.9 1.9 0 0 1-1.9 1.9H6.4a1.9 1.9 0 0 1-1.9-1.9V13H3.2a1.25 1.25 0 0 1-.9-2.1zM9.8 21.3h4.4v-5.2a1.2 1.2 0 0 0-1.2-1.2h-2a1.2 1.2 0 0 0-1.2 1.2z"/></svg></button>
   <h1><span id="title" class="bevel" data-text="Flirt &amp; Match">Flirt &amp; Match</span></h1>
-  <button id="gear" type="button" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.3 4.6L10.5 1.3L13.5 1.3L13.7 4.6L16.0 5.6L18.5 3.4L20.6 5.5L18.4 8.0L19.4 10.3L22.7 10.5L22.7 13.5L19.4 13.7L18.4 16.0L20.6 18.5L18.5 20.6L16.0 18.4L13.7 19.4L13.5 22.7L10.5 22.7L10.3 19.4L8.0 18.4L5.5 20.6L3.4 18.5L5.6 16.0L4.6 13.7L1.3 13.5L1.3 10.5L4.6 10.3L5.6 8.0L3.4 5.5L5.5 3.4L8.0 5.6zM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2z"/></svg></button>
+  <button id="gear" type="button" aria-label="Settings" data-t-label aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.3 4.6L10.5 1.3L13.5 1.3L13.7 4.6L16.0 5.6L18.5 3.4L20.6 5.5L18.4 8.0L19.4 10.3L22.7 10.5L22.7 13.5L19.4 13.7L18.4 16.0L20.6 18.5L18.5 20.6L16.0 18.4L13.7 19.4L13.5 22.7L10.5 22.7L10.3 19.4L8.0 18.4L5.5 20.6L3.4 18.5L5.6 16.0L4.6 13.7L1.3 13.5L1.3 10.5L4.6 10.3L5.6 8.0L3.4 5.5L5.5 3.4L8.0 5.6zM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2z"/></svg></button>
 </header>
-<section id="map" aria-label="Levels">
-  <div id="purse"><span id="gold"></span><button id="shop" type="button">Shop</button><button id="photos" type="button">Album</button><p id="progress" hidden>Every level beaten. Replay any of them for more stars.</p></div>
+<section id="map" aria-label="Levels" data-t-label>
+  <div id="purse"><span id="gold"></span><button id="shop" type="button" data-t>Shop</button><button id="photos" type="button" data-t>Album</button><p id="progress" data-t hidden>Every level beaten. Replay any of them for more stars.</p></div>
   <div id="path"><div id="streets"></div></div>
   <button id="continue" type="button" hidden>Continue</button>
 </section>
 <main>
-  <section id="till" aria-label="This level">
+  <section id="till" aria-label="This level" data-t-label>
     <h2 id="level">Level 1</h2>
     <section id="coach" role="status" hidden></section>
     <span id="meter" hidden></span>
-    <ul id="goals" class="goals" aria-label="Still needed"></ul>
-    <fieldset id="test" hidden><select id="test-board" aria-label="Board to test on"></select><button id="test-new" type="button">New board</button></fieldset>
-    <p><b id="moves">0</b><span class="sr">moves left</span></p>
+    <ul id="goals" class="goals" aria-label="Still needed" data-t-label></ul>
+    <fieldset id="test" hidden><select id="test-board" aria-label="Board to test on" data-t-label></select><button id="test-new" type="button" data-t>New board</button></fieldset>
+    <p><b id="moves">0</b><span class="sr" data-t>moves left</span></p>
   </section>
   <div id="stage">
-    <div id="board" tabindex="0" role="application" aria-label="Game board. Move with the arrow keys, press Enter to pick up an item, then an arrow key to swap it. Press Enter twice on a special piece to set it off."></div>
+    <div id="board" tabindex="0" role="application" aria-label="Game board. Move with the arrow keys, press Enter to pick up an item, then an arrow key to swap it. Press Enter twice on a special piece to set it off." data-t-label></div>
   </div>
-  <div id="won" role="group" aria-label="Level complete" hidden>
-    <button id="won-next" type="button">Next level</button>
-    <button id="won-double" type="button" aria-label="Double gold, after a video">Double gold</button>
+  <div id="won" role="group" aria-label="Level complete" data-t-label hidden>
+    <button id="won-next" type="button" data-t>Next level</button>
+    <button id="won-double" type="button" aria-label="Double gold, after a video" data-t-label><span data-t>Double gold</span></button>
     <p id="won-says" class="sr" role="status"></p>
   </div>
-  <div id="tray" role="group" aria-label="Power-ups"></div>
+  <div id="tray" role="group" aria-label="Power-ups" data-t-label></div>
   <p id="message" role="status"><span id="tip">Swap to match three. Tap special pieces.</span></p>
 </main>
 <div id="curtain" aria-hidden="true" hidden><i></i><i></i></div>
@@ -56,9 +63,9 @@
 <dialog id="buy" aria-labelledby="buy-body">
   <div id="buy-body"></div>
   <button id="buy-yes" type="button"></button>
-  <button id="buy-no" type="button">Not now</button>
+  <button id="buy-no" type="button" data-t>Not now</button>
 </dialog>
-<dialog id="viewer" aria-label="Album">
+<dialog id="viewer" aria-label="Album" data-t-label>
   <div id="photo"></div>
   <p id="note" role="status"></p>
 </dialog>
