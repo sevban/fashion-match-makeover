@@ -554,6 +554,16 @@ function openShop() {
   ask(shopHtml(wallet), 'Done', showGold, { label: 'Done', then: showGold });
 }
 
+/** Offers an item of the shop in the pop-up, so that a stray tap never spends gold. */
+async function sell(id: ItemId) {
+  await offerToBuy(id);
+  // Even without buying, a video may have added gold.
+  const at = $('dialog-body').scrollTop;
+  $('dialog-body').innerHTML = shopHtml(wallet);
+  $('dialog-body').scrollTop = at;
+  $('dialog-body').querySelector<HTMLElement>(`[data-buy=${id}]`)!.focus({ preventScroll: true });
+}
+
 /** How many levels' photos the albums show: the ones beaten, or all of them while testing. */
 const photosOpen = () => (save.allAlbums ? LEVELS.length : save.stars.length);
 
@@ -967,13 +977,8 @@ $('dialog-body').addEventListener('click', (e) => {
   if (look) return setLook(look);
   const style = clicked(e, 'style') as ButtonStyle | undefined;
   if (style) return setButtons(style);
-  const id = clicked(e, 'buy') as keyof typeof SHOP | undefined;
-  if (!id || !buy(wallet, id)) return;
-  store(save);
-  const at = $('dialog-body').scrollTop;
-  $('dialog-body').innerHTML = shopHtml(wallet);
-  $('dialog-body').scrollTop = at;
-  $('dialog-body').querySelector<HTMLElement>(`[data-buy=${id}]`)!.focus({ preventScroll: true });
+  const id = clicked(e, 'buy') as ItemId | undefined;
+  if (id) void sell(id);
 });
 // Not a form, because a page inside another one may not be allowed to submit forms.
 $('dialog-body').addEventListener('keydown', (e) => {

@@ -314,6 +314,7 @@ dialog:has(.shop) { padding-inline: 16px; }
 .shop i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 18px; background: linear-gradient(rgb(255 255 255 / .85), rgb(255 255 255 / .55)); box-shadow: var(--rim), var(--lift); }
 .shop i svg { display: block; width: 78%; height: 78%; }
 .shop .price { display: grid; place-items: center; height: 30px; border-radius: 15px; background: var(--wine); color: #fff; font-size: 14px; }
+.shop .poor { opacity: .5; }
 .shop .gold { gap: 3px; }
 @media (max-width: 350px) {
   .shop { gap: 5px; padding-inline: 0; }
