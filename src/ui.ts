@@ -1,9 +1,10 @@
 import { BUTTONS, LOOKS } from './city/looks';
 import { LOVE_FULL, type Goal, type Level } from './core/level';
 import { CHAPTERS } from './core/levels';
+import { LIFE_MS, MOST_LIVES, VIDEO_LIVES, clock, livesAt, nextLifeIn, type Lives } from './core/lives';
 import { BOOSTS, CHAPTER, POWERUPS, SHOP, type Boost, type ItemId, type PowerUp, type Wallet } from './core/shop';
 import { KINDS, type KindName, type Obstacle } from './core/types';
-import { COIN, itemSvg } from './itemArt';
+import { COIN, HEART, itemSvg } from './itemArt';
 import type { Save } from './storage';
 import type { Aim } from './view/boardView';
 import { beltSvg, bouquetSvg, goldenSvg, iceSvg, loveSvg, movingSvg, obstacleSvg, pieceSvg, portalSvg, wheelSvg } from './view/art';
@@ -66,6 +67,20 @@ export const starsHtml = (n: number) =>
 
 export const goldHtml = (amount: number | string) => `<span class="gold">${COIN}<b>${amount}</b><span class="sr"> gold</span></span>`;
 
+/** The button in the top bar: a heart with the lives in it, and the wait for the next one below. */
+export const lifeButtonHtml = (lives: Lives, now: number) =>
+  `${HEART}<b>${livesAt(lives, now).count}</b><small>${nextLifeIn(lives, now) ? clock(nextLifeIn(lives, now)) : 'Full'}</small>`;
+
+/** The lives in a pop-up. The wait has an id of its own, so that it can count down by itself. */
+export function livesHtml(lives: Lives, now: number): string {
+  const { count } = livesAt(lives, now);
+  const minutes = LIFE_MS / 60_000;
+  const wait = count < MOST_LIVES ? `<p>Next life in <b id="wait">${clock(nextLifeIn(lives, now))}</b></p>` : '';
+  const more = !count ? `<p>Or watch a video to get ${VIDEO_LIVES} now.</p>` : `<p>Losing a level costs a life.${wait ? '' : ` A new one comes every ${minutes} minutes.`}</p>`;
+  return `<h2>${count ? (wait ? 'Your lives' : 'Lives are full') : 'Out of lives'}</h2>
+    <p class="hearts" role="img" aria-label="${count} of ${MOST_LIVES} lives">${Array.from({ length: MOST_LIVES }, (_, i) => `<i class="${i < count ? 'on' : ''}">${HEART}</i>`).join('')}</p>${wait}${more}`;
+}
+
 /** What it takes to use an item now: one the player owns, or its price. */
 const costHtml = (wallet: Wallet, id: ItemId) => (wallet.items[id] ? `<span class="own">You have ${wallet.items[id]}</span>` : goldHtml(SHOP[id].price));
 
@@ -82,6 +97,7 @@ export function shopHtml(wallet: Wallet): string {
 }
 
 const HELP = [
+  { icon: loveSvg(120), name: 'Lives', about: `Losing or giving up a level costs one. A new one comes every ${LIFE_MS / 60_000} minutes, up to ${MOST_LIVES}.` },
   { icon: pieceSvg(0, 'wings', 120), name: 'Wings', about: 'Match a 2x2 square. Clears a plus, then flies to one more.' },
   { icon: pieceSvg(1, 'row', 120), name: 'Arrow', about: 'Match 4 in a line. Clears a row or column.' },
   { icon: pieceSvg(4, 'firework', 120), name: 'Firework', about: 'Match an L or T. Explodes twice.' },
@@ -129,6 +145,7 @@ export const settingsHtml = ({ muted, voices, look, buttons, allAlbums, wallet }
     ${choicesHtml('style', 'Buttons', BUTTONS, buttons)}
     <h3>For testing</h3><button id="test-level" type="button">Open the test level</button>
     <button id="any-level" type="button">Play any level</button>
+    <button id="no-lives" type="button">Use up all lives</button>
     ${switchHtml('all-albums', 'Unlock all albums', allAlbums)}
     <div class="set-gold"><input id="gold-amount" type="number" inputmode="numeric" min="0" max="${MOST_GOLD}" step="1" value="${wallet.gold}" aria-label="Gold amount"><button id="set-gold" type="button">Set gold</button></div>
     <p role="status">You have ${goldHtml(wallet.gold)}</p>`;

@@ -99,9 +99,10 @@ h1 {
 .bar h2 { background: linear-gradient(100deg, #d3127a, #7a0f4c 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* The home button is there in a level only, because the map is home. */
 body:not([data-screen=game]) #home { display: none; }
-#home { left: 5px; }
+body:not([data-screen=map]) #lives { display: none; }
+:is(#home, #lives) { left: 5px; }
 #gear { right: 5px; }
-:is(#home, #gear) { position: absolute; top: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
+:is(#home, #lives, #gear) { position: absolute; top: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
 header svg { width: 26px; height: 26px; fill: var(--wine); }
 :is(header, .bar) button:focus-visible { outline-offset: -4px; }
 main {
@@ -255,6 +256,19 @@ dialog > button { flex: none; width: 100%; white-space: normal; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .gold { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; font-variant-numeric: tabular-nums; }
 .gold b { font-weight: 800; }
+.heart { width: 1.4em; height: 1.4em; background: url('./view/icons/heart.webp') center / contain no-repeat; }
+/* The lives in the top bar: how many in the heart, and the wait for the next one under it. */
+#lives { left: 9px; grid-template-rows: 30px 12px; align-content: center; color: var(--wine); }
+#lives .heart { grid-area: 1 / 1; width: 34px; height: 34px; }
+#lives b { grid-area: 1 / 1; color: #fff; font-size: 17px; font-weight: 800; text-shadow: 0 1px 2px rgb(110 0 40 / .8); }
+#lives small { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hearts { display: flex; justify-content: center; gap: 6px; }
+.hearts i { flex: 0 1 48px; }
+.hearts .heart { display: block; width: 100%; height: auto; }
+.hearts i:not(.on) { filter: grayscale(1); opacity: .3; }
+#wait { font-variant-numeric: tabular-nums; }
+.lost { display: flex; justify-content: center; align-items: center; gap: 8px; text-align: left; }
+.lost .heart { flex: none; width: 30px; height: 30px; }
 .coin { width: 1.25em; height: 1.25em; background: url('./view/icons/coin.webp') center / contain no-repeat; }
 /* Both stay in view while the city scrolls behind them. */
 #continue { position: absolute; z-index: 1; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; translate: -50%; display: block; width: min(320px, 100% - 32px); min-height: 56px; border: 3px solid #fff; border-radius: 30px; background: linear-gradient(#f5406a, #d81f49); font-size: 20px; box-shadow: var(--lift); }
@@ -299,8 +313,8 @@ main:has(#won:not([hidden])) { overflow-y: clip; }
 .many b { min-width: 2.2ch; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .many button { min-width: 48px; min-height: 48px; border: 3px solid #f3c3a5; background: #fff; color: var(--wine); font-size: 24px; }
 .many button:last-child { font-size: 16px; }
-#buy-yes { display: flex; justify-content: center; align-items: center; gap: 10px; }
-#buy-yes svg { flex: none; }
+:is(#dialog-yes, #buy-yes) { display: flex; justify-content: center; align-items: center; gap: 10px; }
+:is(#dialog-yes, #buy-yes) svg { flex: none; }
 .own { color: #0b6b3a; font-weight: 700; }
 #dialog-body h3 { font-size: 16px; font-weight: 700; }
 .big svg { display: block; width: 88px; height: 88px; margin: auto; }
@@ -459,10 +473,15 @@ button:disabled { opacity: .5; }
   :root { --island: 36px; }
   header { margin-bottom: 2px; }
   h1 { font-size: 20px; }
-  :is(#home, #gear) { top: 0; height: 36px; min-height: 0; }
+  :is(#home, #lives, #gear) { top: 0; height: 36px; min-height: 0; }
   header svg { width: 24px; height: 24px; }
+  /* The wait goes beside the heart, because there is no room under it. */
+  #lives { grid-template: auto / 30px auto; gap: 4px; width: auto; padding: 0 6px; border-radius: 18px; }
+  #lives .heart { width: 30px; height: 30px; }
+  #lives b { font-size: 15px; }
+  #lives small { font-size: 14px; }
   /* The bar is thin here, so its buttons reach past it to stay easy to tap. */
-  :is(#home, #gear)::after { content: ''; position: absolute; inset: 0 0 -14px; }
+  :is(#home, #lives, #gear)::after { content: ''; position: absolute; inset: 0 0 -14px; }
   main { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) 250px; gap: 8px 20px; padding-top: 6px; padding-bottom: 14px; }
   #stage { grid-area: 1 / 1 / 4 / 2; }
   #till, .taught #till { grid-area: 1 / 2; grid-template: auto / minmax(0, 1fr) auto; align-content: center; gap: 10px; }
