@@ -213,16 +213,11 @@ body:not([data-look=plain]) #streets {
 #curtain { position: fixed; inset: 0; z-index: 5; overflow: hidden; }
 /* On the way to a picture, which has no island. */
 #curtain.front { z-index: 20; }
-#curtain i {
-  position: absolute; inset: 0 auto 0 0; width: calc(50% + 1px); transform-origin: 0 50%; will-change: transform;
-  --fold: clamp(44px, 9vw, 84px);
-  background:
-    linear-gradient(#0000 calc(100% - 34px), #b8791a calc(100% - 34px) calc(100% - 31px), var(--gold) calc(100% - 31px) calc(100% - 12px), #0000 calc(100% - 12px)),
-    repeating-linear-gradient(90deg, #b8791a 0 2px, var(--gold) 2px 6px) 0 100% / 100% 12px no-repeat,
-    linear-gradient(rgb(40 6 24 / .45), #0000 30% 75%, rgb(40 6 24 / .3)),
-    repeating-linear-gradient(90deg, #86102f 0, #c21f45 calc(var(--fold) * .3), #ee4468 calc(var(--fold) * .5), #c21f45 calc(var(--fold) * .72), #86102f var(--fold));
-}
+#curtain i { position: absolute; inset: 0 auto 0 0; width: calc(50% + 1px); overflow: hidden; transform-origin: 0 50%; will-change: transform; background: #5a0a18; }
 #curtain i + i { inset: 0 0 0 auto; transform-origin: 100% 50%; }
+/* One picture as wide as the page, and each half shows its side of it. Folds past the sides of a phone are there for wide screens. */
+#curtain i::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(200% - 2px); background: url('./curtain.webp') 50% 100% / cover; }
+#curtain i + i::before { inset: 0 0 0 auto; }
 
 dialog[open] { display: flex; flex-direction: column; }
 dialog { width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px); margin: auto; padding: 30px 26px 26px; border: 0; border-radius: 26px; box-shadow: 0 10px 32px rgb(40 6 24 / .5); background: var(--paper); color: var(--wine); text-align: center; }
